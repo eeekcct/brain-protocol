@@ -4,13 +4,13 @@
 
 MUST denotes a requirement, SHOULD a recommendation with justified exceptions, and MAY an option. The protocol defines the meaning and exchange representation of knowledge. Storage services, authentication, transport, language models and UI are separate responsibilities. Reader, Writer and Maintainer are independent conformance profiles; implementations disclose unsupported features. The v0.1 interoperability target is a local file bundle. Git is optional. No network API is defined.
 
-## 2. Minimal file binding
+## 2. Identity and snapshots
 
-The root MUST contain `brain.json`. The canonical representation is `objects/<id>/object.json`, with content and attachments below that directory. The manifest's `objects` enumerates each live ID exactly once. Logical identity is `(brain_id, object_id)`, not a path. IDs are 1–64 ASCII lowercase letters, digits or hyphens, starting with a letter or digit. Stable IDs such as UUIDs are recommended. Title changes, relocation and revision MUST NOT change identity; retired IDs MUST NOT be reused. Other storage implementations can map to the same model. JSON MUST be UTF-8 without duplicate keys or non-finite numbers. Timestamps are RFC 3339 with offsets. `revision` is a positive integer and MUST increase for meaningful changes to the same ID. Publish multi-object updates atomically as snapshots.
+Logical identity is `(brain_id, object_id)`, not a path. IDs are 1–64 ASCII lowercase letters, digits or hyphens, starting with a letter or digit. Stable IDs such as UUIDs are recommended. Titles, moves and revisions MUST NOT change identity; retired IDs MUST NOT be reused. Timestamps are RFC 3339 with offsets. Revision is a positive integer that MUST increase for meaningful changes. See [Storage](storage.md) for exchange representation and atomic snapshots.
 
 ## 3. Objects
 
-Required common fields: `id`, `type`, `title`, `revision`, `status`, `created_at`, `updated_at`. Optional fields: `language`, `summary`, `tags`, `aliases`, `scope`, `temporal`, `content`, `relations`, `provenance`, `data`, `extensions`. Scope describes applicability. Temporal fields describe observed time and validity, distinct from storage timestamps. Predictions MUST NOT be presented as current facts.
+Required common fields: `id`, `type`, `title`, `revision`, `status`, `created_at`, `updated_at`. Optional fields: `language`, `summary`, `tags`, `aliases`, `scope`, `temporal`, `content`, `relations`, `provenance`, `data`, `retention`, `history`, `extensions`. Scope describes applicability. Temporal fields describe observed time and validity, distinct from storage timestamps. Predictions MUST NOT be presented as current facts.
 
 | Type | Meaning |
 |---|---|
@@ -25,6 +25,7 @@ Required common fields: `id`, `type`, `title`, `revision`, `status`, `created_at
 | dataset | Structured data |
 | asset | Image, audio, video, model or other media |
 | collection | Logical set and presentation definitions |
+| page | Ordered composition of object and collection sections |
 
 The type expresses the primary meaning, not an exclusive ontology. Do not create one object for every tiny fact; prefer useful semantic units. Status is `active`, `archived` or `superseded`. A `redirect` is a separate representation of a merged identity, with target and revision but no body. Retired IDs are recorded in manifest `tombstones`, except where privacy erasure requires otherwise. An isolated object is not necessarily invalid.
 
@@ -41,3 +42,5 @@ Relations are directed `{type,target}` pairs targeting same-brain IDs. Standard 
 ## 6. Extensions and compatibility
 
 Match manifest `protocol=brain` and `version=0.1.0-draft`. Do not interpret unknown versions as known ones. Extra data goes under namespaced `extensions` keys (e.g. `org.example:score`). Readers may ignore unsupported optional extensions; writers preserve unknown extensions. If required features are unsupported, refuse writes and explicitly limit reading. JSON Schema validates structure; semantic constraints require separate checks. Conformance is not a guarantee of authentication, encryption or security.
+
+See [Compaction](compaction.md) and [Conformance](conformance.md).

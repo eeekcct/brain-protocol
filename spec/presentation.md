@@ -6,7 +6,7 @@ Discover objects through the manifest and index metadata first. Bodies and attac
 
 ## 2. Collections
 
-A collection's `data` has `query` and `views`. Query combines type, tags_all, status and ids with AND. Within type/status/ids arrays use OR; tags_all requires all tags. Default status is active. Exclude the collection itself and redirects. Explicit ids still intersect other predicates. Sort by title, created_at, updated_at, observed_at or valid_from, ascending or descending; break ties by ascending ID and place missing values last. String ordering is Unicode code-point order, timestamps use actual time. An omitted query selects ordinary active objects. Do not execute SQL, JavaScript or arbitrary code.
+A collection's `data` has `query` and `views`. Query combines type, tags_all, status and ids with AND. Within type/status/ids arrays use OR; tags_all requires all tags. Default status is active. Exclude the collection itself and redirects. Resolve explicit IDs through redirects and deduplicate by canonical ID before intersecting other predicates. Unknown or tombstoned IDs are invalid references. Sort by title, created_at, updated_at, observed_at or valid_from, ascending or descending; break ties by ascending ID and place missing values last. String ordering is Unicode code-point order, timestamps use actual time. An omitted query selects ordinary active objects. Do not execute SQL, JavaScript or arbitrary code.
 
 | View kind | Meaning |
 |---|---|
@@ -19,7 +19,7 @@ A collection's `data` has `query` and `views`. Query combines type, tags_all, st
 | map | WGS84 latitude/longitude point coordinates; routes deferred |
 | gallery | Image assets and image covers or attachments |
 
-Views are ordered `{kind,label,...}` entries. Table/chart/map specify a dataset ID; chart specifies x/y; map specifies latitude/longitude; the dataset must be included by the collection query. Timeline specifies date_field. Unsupported views fall back to a list with a reason. Presentation hints do not prescribe layouts, colors, navigation or particular application identifiers.
+Views are ordered `{kind,label,...}` entries with optional stable `id`, unique within the collection. Table/chart/map specify a dataset ID; chart specifies x/y; map specifies latitude/longitude; the dataset must be included by the collection query. Timeline specifies date_field and optional history_of (subject ID); follow [Compaction](compaction.md) coverage rules. Unsupported views fall back to a list with a reason. Presentation hints do not prescribe layouts, colors, navigation or particular application identifiers.
 
 ## 3. Works and reading
 
@@ -33,4 +33,8 @@ UTF-8 CSV with headers is the initial binding. `data.path` references declared C
 
 Basic search covers title, aliases, tags, summary, type and ID. Full text, heading indexing, morphology and embeddings are extensions. Disclose search coverage; unavailable or unsupported data is not a definitive no-match result. Derive links, backlinks, sources and editions from shared data. Switch indexes atomically with snapshots. MCP and HTTP are future adapters.
 
-See the [composite presentation proposal](../proposals/composite-presentation.md) for future multi-view pages, route rendering, trees and other extensions. These are not current conformance requirements.
+## 6. Composite pages
+
+A page has `data.sections` (1–100 ordered entries), each with a unique stable `id`, `label` and either `object` (non-page, non-collection object shown in detail) or `collection` and `view` (stable view ID). Resolve redirects before type checking. Nested pages are not supported. A section references content rather than duplicating it. Optional manifest `home` lists page/collection IDs in order; resolve and deduplicate canonical IDs. When absent, expose active pages/collections alongside ordinary search. Layout is reader-owned. Unsupported sections fall back to safe links/list/metadata with a reason; distinguish empty, unavailable, partial and reduced coverage. Authorization applies to each section.
+
+Calendar, routes, model, comparison, kanban, diff, recipe and computed aggregations remain proposals. Precomputed typed datasets can be displayed now.

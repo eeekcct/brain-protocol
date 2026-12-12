@@ -1,0 +1,30 @@
+{
+  "id": "dashboard",
+  "type": "page",
+  "title": "Example dashboard",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "data": {
+    "sections": [
+      {
+        "id": "overview",
+        "label": "Current knowledge",
+        "object": "pv-note"
+      },
+      {
+        "id": "chart",
+        "label": "Measurements",
+        "collection": "activity",
+        "view": "chart"
+      },
+      {
+        "id": "learn",
+        "label": "Learning",
+        "collection": "learning",
+        "view": "list"
+      }
+    ]
+  }
+}

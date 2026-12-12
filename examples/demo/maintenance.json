@@ -10,7 +10,8 @@
     "supersede": "allow",
     "prune": "conditional",
     "conflict": "allow",
-    "purge": "deny"
+    "purge": "deny",
+    "compact": "conditional"
   },
   "protected_types": [
     "record",
@@ -21,6 +22,7 @@
   "review_budget": 20,
   "conditions": {
     "merge": "no_unique_information",
-    "prune": "no_unique_information"
+    "prune": "no_unique_information",
+    "compact": "no_unique_information"
   }
 }

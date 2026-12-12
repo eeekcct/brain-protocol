@@ -27,6 +27,7 @@ Distillation maintains canonical, useful knowledge, not an ever-growing collecti
 | archive | Exclude from ordinary search/listing while retaining history and unique information |
 | supersede | Link distinct replacement knowledge; mark old knowledge superseded |
 | prune | Remove unnecessary content with no unique meaning; retain a tombstone for retired IDs and handle incoming links |
+| compact | Reduce redundancy or detail under authorized retention constraints; enumerate dispositions |
 | conflict | Record unresolved contradictions as unreviewed or disputed |
 | purge | Request erasure including originals, caches and history; separately authorized, implemented and verified |
 
@@ -49,4 +50,4 @@ Daily: review new inputs and related objects plus a bounded slice of existing kn
 
 Change sets follow `schema/changeset.schema.json` and include base, operation, reason, target and expected revision. Record results separately after validation; distinguish plans from actual success. Report measurable counts (broken links, duplicate IDs, pending candidates, unreviewed provenance and coverage) separately from human or AI semantic judgments. Do not invent quality scores or require deletion quotas.
 
-The [compaction proposal](../proposals/compaction.md) extends these rules with explicit retention fidelity and history transitions. It is not yet part of the validated file binding.
+[Compaction](compaction.md) defines retention, actual history and loss reports. The no_unique_information condition may also apply to compact; it does not permit unique loss.

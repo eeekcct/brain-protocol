@@ -81,6 +81,13 @@
             "conditional",
             "deny"
           ]
+        },
+        "compact": {
+          "enum": [
+            "allow",
+            "conditional",
+            "deny"
+          ]
         }
       },
       "required": [],
@@ -100,7 +107,8 @@
           "work",
           "dataset",
           "asset",
-          "collection"
+          "collection",
+          "page"
         ]
       },
       "uniqueItems": true,
@@ -117,6 +125,9 @@
           "const": "no_unique_information"
         },
         "merge": {
+          "const": "no_unique_information"
+        },
+        "compact": {
           "const": "no_unique_information"
         }
       },

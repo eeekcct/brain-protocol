@@ -30,5 +30,19 @@
         "revision": 1
       }
     ]
+  },
+  "retention": {
+    "fidelity": "semantic",
+    "history": "snapshot",
+    "protect": [
+      {
+        "kind": "pointer",
+        "selector": "/provenance"
+      }
+    ]
+  },
+  "history": {
+    "mode": "snapshot",
+    "reduced": true
   }
 }

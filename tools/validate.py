@@ -14,7 +14,11 @@ def pairs(items):
     return d
 
 def finite(s): fail(f'non-finite JSON value: {s}')
-def load(p): return json.loads(p.read_text(encoding='utf-8'),object_pairs_hook=pairs,parse_constant=finite)
+def parse_float(s):
+    v=float(s)
+    if not math.isfinite(v): fail('non-finite JSON number')
+    return v
+def load(p): return json.loads(p.read_text(encoding='utf-8'),object_pairs_hook=pairs,parse_constant=finite,parse_float=parse_float)
 def check(kind,d):
     Draft202012Validator(load(SCHEMAS/f'{kind}.schema.json'),format_checker=FormatChecker()).validate(d)
 
@@ -35,6 +39,22 @@ def when(s): return datetime.fromisoformat(s.replace('Z','+00:00'))
 def matches(o,q):
     return o['type']!='redirect' and o['status'] in q.get('status',['active']) and ('type' not in q or o['type'] in q['type']) and ('ids' not in q or o['id'] in q['ids']) and set(q.get('tags_all',[]))<=set(o.get('tags',[]))
 
+def unit_value(root,o,u):
+    sel=u['selector']
+    if u['kind']=='file':
+        if not any(c['path']==sel for c in o.get('content',[])):fail('undeclared protected file')
+        return within(root/'objects'/o['id'],sel).read_bytes()
+    if not sel.startswith('/'):fail('invalid pointer')
+    import re
+    v=o
+    for token in sel[1:].split('/'):
+        if re.search(r'~(?![01])',token):fail('invalid pointer escape')
+        key=token.replace('~1','/').replace('~0','~')
+        if isinstance(v,dict) and key in v:v=v[key]
+        elif isinstance(v,list) and re.fullmatch(r'0|[1-9][0-9]*',key) and int(key)<len(v):v=v[int(key)]
+        else:fail('unresolved protected pointer')
+    return json.dumps(v,sort_keys=True,ensure_ascii=False,separators=(',',':'))
+
 def validate(root):
     root=Path(root).resolve(); m=load(within(root,'brain.json'));check('manifest',m)
     if m.get('required_features'): fail('unsupported required_features')
@@ -54,6 +74,9 @@ def validate(root):
         for c in o.get('content',[]):
             if c['path'] in files: fail(f'duplicate content path: {i}')
             files[c['path']]=c['media_type'];within(p.parent,c['path'])
+        for u in o.get('retention',{}).get('protect',[]):unit_value(root,o,u)
+        h=o.get('history',{})
+        if 'from' in h and 'until' in h and when(h['from'])>when(h['until']):fail('invalid history bounds')
         if o['type']=='dataset':
             d=o['data']; names=[c['name'] for c in d['columns']];unique(names,'column name');cols[i]={c['name']:c for c in d['columns']}
             if files.get(d['path'])!='text/csv': fail(f'undeclared CSV: {i}')
@@ -77,6 +100,8 @@ def validate(root):
             if not target or target['type']=='redirect': fail(f'invalid redirect: {i}')
             return target
         return o
+    for ident in m.get('home',[]):
+        if resolve(ident)['type'] not in ('page','collection'):fail('invalid home target')
     graph={}
     for i,o in objects.items():
         if o['type']=='redirect': resolve(i);continue
@@ -98,11 +123,12 @@ def validate(root):
                     if not any(f['role']=='primary' and f['media_type'].startswith('text/') for f in target.get('content',[])):fail(f'chapter lacks text body: {i}')
         if o['type']=='collection':
             d=o['data'];q=d.get('query',{})
-            for ident in q.get('ids',[]):
-                if ident not in objects or objects[ident]['type']=='redirect':fail(f'invalid collection ID: {ident}')
+            if 'ids' in q:q={**q,'ids':list({resolve(ident)['id'] for ident in q['ids']})}
+            unique([v['id'] for v in d['views'] if 'id' in v],'view ID')
             for v in d['views']:
+                if 'history_of' in v:resolve(v['history_of'])
                 if 'dataset' not in v: continue
-                did=v['dataset']; target=resolve(did)
+                target=resolve(v['dataset']);did=target['id']
                 if did not in cols or not matches(target,q):fail(f'dataset not in collection: {i}/{did}')
                 for field in ('x','y','latitude','longitude'):
                     if field not in v:continue
@@ -110,6 +136,14 @@ def validate(root):
                     if not c:fail(f'missing view column: {i}/{field}')
                     if field!='x' and c['type'] not in ('number','integer'):fail(f'non-numeric view column: {i}/{field}')
                     if field in ('latitude','longitude') and c.get('unit')!='degree':fail(f'map unit not degree: {i}/{field}')
+        if o['type']=='page':
+            sections=o['data']['sections'];unique([sec['id'] for sec in sections],'section ID')
+            for sec in sections:
+                if 'object' in sec:
+                    if resolve(sec['object'])['type'] in ('page','collection'):fail('invalid detail section')
+                else:
+                    target=resolve(sec['collection'])
+                    if target['type']!='collection' or not any(v.get('id')==sec['view'] for v in target['data']['views']):fail('invalid page view reference')
     seen=set(); visiting=set()
     def visit(i):
         if i in visiting:fail(f'part_of cycle: {i}')
@@ -120,11 +154,68 @@ def validate(root):
     for i in graph:visit(i)
     return len(objects)
 
+def compare(before,after):
+    # Conservative mechanical comparison, not approval or semantic verification.
+    before=Path(before).resolve();after=Path(after).resolve()
+    validate(before);validate(after)
+    bm=load(before/'brain.json');am=load(after/'brain.json')
+    if bm['id']!=am['id']:fail('different brains')
+    if not set(bm.get('tombstones',[]))<=set(am.get('tombstones',[])):fail('removed tombstone')
+    def objects(root,m):return {i:load(root/'objects'/i/'object.json') for i in m['objects']}
+    b=objects(before,bm);a=objects(after,am)
+    policy=load(within(before,bm['maintenance'])) if 'maintenance' in bm else {}
+    if bm.get('maintenance')!=am.get('maintenance') or ('maintenance' in bm and policy!=load(within(after,am['maintenance']))):fail('policy change requires separate review')
+    chapters={c['object'] for o in b.values() if o['type']=='work' for e in o['data']['editions'] for c in e['chapters']}
+    chapters={b[i]['target'] if b[i]['type']=='redirect' else i for i in chapters}
+    def body(root,o):return {c['path']:(c['role'],c['media_type'],within(root/'objects'/o['id'],c['path']).read_bytes()) for c in o.get('content',[])}
+    for i,o in b.items():
+        n=a.get(i);ret=o.get('retention');exact=(o['type'] in set(policy.get('protected_types',[]))|{'record','work','dataset','asset'} or i in chapters or (ret and ret['fidelity']=='exact'))
+        if n is None:
+            if exact or ret:fail('protected object removed')
+            if i not in am.get('tombstones',[]):fail('missing tombstone')
+            continue
+        if n['revision']<o['revision']:fail('revision decreased')
+        if (n!=o or body(before,o)!=body(after,n)) and n['revision']<=o['revision']:fail('changed without revision increase')
+        if ret and n.get('retention')!=ret:fail('retention change requires separate review')
+        for u in (ret or {}).get('protect',[]):
+            if unit_value(before,o,u)!=unit_value(after,n,u):fail('protected unit changed')
+        if exact and (n['type']!=o['type'] or body(before,o)!=body(after,n)):fail('exact object content changed')
+        if o['type']=='work':
+            if n['type']!='work' or any(e not in n['data']['editions'] for e in o['data']['editions']):fail('existing edition changed')
+            for e in o['data']['editions']:
+                for c in e['chapters']:
+                    ident=c['object'];old_target=b[ident].get('target',ident);new_target=a[ident].get('target',ident)
+                    if old_target!=new_target:fail('existing chapter target changed')
+        h=o.get('history');nh=n.get('history')
+        if h and (not nh or (h['reduced'] and not nh['reduced']) or (h['mode']!=nh['mode'] and not nh['reduced'])):fail('history coverage change not disclosed')
+    return len(a)
+
+def check_plan(d,root=None):
+    check('changeset',d)
+    for c in d['changes']:
+        unique([t['id'] for t in c['targets']],'change target')
+        units=c.get('units',[]);unique([(u['object'],u['unit']['kind'],u['unit']['selector']) for u in units],'affected unit')
+        for u in units:
+            if u['object'] not in {t['id'] for t in c['targets']}:fail('affected unit outside targets')
+            if u['disposition']=='transferred' and not u.get('destination'):fail('transfer destination required')
+        if root is not None:
+            root=Path(root).resolve();m=load(root/'brain.json');ids=set(m['objects'])
+            for t in c['targets']:
+                i=t['id'];expected=t['expected_revision']
+                if expected is None:
+                    if i in ids or i in m.get('tombstones',[]):fail('expected new ID exists or retired')
+                elif i not in ids or load(root/'objects'/i/'object.json')['revision']!=expected:fail('expected revision mismatch')
+            for u in units:
+                if u['disposition']=='unknown':fail('unknown loss blocks application')
+                if u['object'] not in ids:fail('unit missing from base')
+                unit_value(root,load(root/'objects'/u['object']/'object.json'),u['unit'])
+
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);p.add_argument('--changeset',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);p.add_argument('--changeset',type=Path);p.add_argument('--before',type=Path);a=p.parse_args()
     try:
         n=validate(a.root)
-        if a.changeset:check('changeset',load(a.changeset))
+        if a.before:compare(a.before,a.root)
+        if a.changeset:check_plan(load(a.changeset),a.before)
         print(f'PASS: {n} objects; structure and supported semantic checks')
     except Exception as e:print(f'FAIL: {e}',file=sys.stderr);return 1
     return 0

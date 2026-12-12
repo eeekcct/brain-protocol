@@ -12,10 +12,16 @@
     "novel",
     "pv-note",
     "source-01",
-    "storage"
+    "storage",
+    "dashboard"
   ],
   "tombstones": [
     "old-temp"
   ],
-  "maintenance": "maintenance.json"
+  "maintenance": "maintenance.json",
+  "home": [
+    "dashboard",
+    "library",
+    "learning"
+  ]
 }

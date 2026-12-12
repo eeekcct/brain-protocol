@@ -13,14 +13,20 @@
       ],
       "tags_all": [
         "kubernetes"
+      ],
+      "ids": [
+        "pv-note",
+        "storage"
       ]
     },
     "views": [
       {
-        "kind": "list"
+        "kind": "list",
+        "id": "list"
       },
       {
-        "kind": "graph"
+        "kind": "graph",
+        "id": "graph"
       }
     ]
   }

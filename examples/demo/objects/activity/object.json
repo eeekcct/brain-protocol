@@ -15,19 +15,22 @@
     "views": [
       {
         "kind": "table",
-        "dataset": "measurements"
+        "dataset": "measurements",
+        "id": "table"
       },
       {
         "kind": "chart",
         "dataset": "measurements",
         "x": "time",
-        "y": "value"
+        "y": "value",
+        "id": "chart"
       },
       {
         "kind": "map",
         "dataset": "measurements",
         "latitude": "lat",
-        "longitude": "lon"
+        "longitude": "lon",
+        "id": "map"
       }
     ]
   }

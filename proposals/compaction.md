@@ -1,5 +1,8 @@
 # Knowledge compaction — proposal
 
+**Historical proposal:** the core retention/page binding is now normative in [Compaction](../spec/compaction.md). Remaining ideas are non-normative; old field examples are not current contracts.
+
+
 Status: exploratory; not a validated v0.1 field or operation. The goal is to reduce redundant storage, context and display volume without losing protected information.
 
 ## Separate independent dimensions

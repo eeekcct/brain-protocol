@@ -3,11 +3,11 @@
 ## 1. 目的・適合性
 MUST は必須、SHOULD は理由のある例外を許す推奨、MAY は任意。規格は知識の意味と交換可能な表現を定める。保存基盤、認証、通信、LLM、UIは別責務とする。Reader、Writer、Maintainerを独立した適合プロファイルとし、未対応機能は明示する。v0.1の相互運用対象はローカルファイル束であり、Gitは任意。ネットワークAPIは定めない。
 
-## 2. 最小ファイルバインディング
-ルート `brain.json` は必須。`objects/<id>/object.json` を正本とし、本文・添付は同じディレクトリ以下に置く。`brain.json` の `objects` は全IDの索引（各IDを一度だけ列挙）。ファイル名ではなく `(brain_id, object_id)` が論理ID。ASCII小文字、数字、ハイフンで1–64字。UUID等の安定IDを推奨。タイトル変更・移動・改稿でIDを変えず、消したIDを再利用しない。バインディング外の実装も同じモデルへ写像できること。JSONはUTF-8、重複キー禁止、非有限数禁止。日付はRFC 3339のオフセット付き日時。`revision` は正整数、同じIDの意味のある変更で増加。複数更新はスナップショット単位で原子的に公開する。
+## 2. IDとスナップショット
+論理IDは `(brain_id, object_id)`。ASCII小文字、数字、ハイフンで1–64字、先頭は英数字。UUID等を推奨。改名・移動・改稿でIDを変えず廃止IDを再利用しない。日時はRFC 3339のオフセット付き。revisionは正整数で意味のある変更時に増加。交換形式と原子的公開は[Storage](storage.md)を参照。
 
 ## 3. Object
-共通必須属性は id, type, title, revision, status, created_at, updated_at。任意属性 language, summary, tags, aliases, scope, temporal, content, relations, provenance, data, extensions。`scope` は知識の適用範囲、`temporal` は観測日時・有効期間であり保存日時とは異なる。未来の推測を現在の事実にしない。
+共通必須属性は id, type, title, revision, status, created_at, updated_at。任意属性 language, summary, tags, aliases, scope, temporal, content, relations, provenance, data, retention, history, extensions。`scope` は知識の適用範囲、`temporal` は観測日時・有効期間であり保存日時とは異なる。未来の推測を現在の事実にしない。
 
 | type | 意味 |
 |---|---|
@@ -22,6 +22,7 @@ MUST は必須、SHOULD は理由のある例外を許す推奨、MAY は任意�
 | dataset | 構造化データ |
 | asset | 画像・音声・動画・3D等の実体 |
 | collection | 知識の論理的な集合と表示定義 |
+| page | Object・Collectionの順序付き複合ページ |
 
 型は主たる意味を表し、複合内容は許容する。小さな事実すべてを別オブジェクトにする必要はない。意味のあるまとまり単位を推奨。`status` は active / archived / superseded。`redirect` は統合されたIDの別表現で、本文を持たず target と revision を持つ。廃止IDは `brain.json` の tombstones で保持（プライバシー消去は例外）。孤立したオブジェクトは不正とは限らない。
 
@@ -35,3 +36,5 @@ provenance は `assertion`（observation / statement / inference / hypothesis / 
 
 ## 6. 拡張と互換性
 manifestの protocol=brain と version=0.1.0-draft を照合する。未知のバージョンを既知とみなさない。追加情報は extensions の名前空間付きキー（例 org.example:score）へ置く。Readerは未対応の拡張を無視でき、Writerは理解できない拡張を保存時に保持する。未知の必須機能が宣言された場合は書込みを拒否し、閲覧は可能範囲を明示する。JSON Schemaは構造検証、意味的制約は別の検証を必要とする。規格への適合は認証・暗号化・安全性の保証ではない。
+
+[Compaction](compaction.md)と[Conformance](conformance.md)も参照。
