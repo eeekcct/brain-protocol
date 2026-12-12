@@ -60,7 +60,8 @@ def unit_value(root,o,u):
 
 def validate(root, *, verify_index=True):
     root=Path(root).resolve(); m=load(within(root,'brain.json'));check('manifest',m)
-    if m.get('required_features'): fail('unsupported required_features')
+    from taxonomy import FEATURE
+    if set(m.get('required_features',[]))-{FEATURE}: fail('unsupported required_features')
     for field in ('maintenance','ingestion'):
         if m.get(field,'').startswith('index/'):fail('reserved index namespace')
     if 'maintenance' in m: check('maintenance',load(within(root,m['maintenance'])))
@@ -107,7 +108,8 @@ def validate(root, *, verify_index=True):
             if not target or target['type']=='redirect': fail(f'invalid redirect: {i}')
             return target
         return o
-    from taxonomy import Taxonomy
+    from taxonomy import Taxonomy,check_feature
+    check_feature(m,objects)
     taxonomy=Taxonomy(objects,resolve)
     for ident in m.get('home',[]):
         if resolve(ident)['type'] not in ('page','collection'):fail('invalid home target')
@@ -228,6 +230,7 @@ def compare(before,after):
     if not set(bm.get('tombstones',[]))<=set(am.get('tombstones',[])):fail('removed tombstone')
     def objects(root,m):return {i:load(root/'objects'/i/'object.json') for i in m['objects']}
     b=objects(before,bm);a=objects(after,am)
+    from taxonomy import is_category
     policy=load(within(before,bm['maintenance'])) if 'maintenance' in bm else {}
     if bm.get('maintenance')!=am.get('maintenance') or ('maintenance' in bm and policy!=load(within(after,am['maintenance']))):fail('policy change requires separate review')
     chapters={c['object'] for o in b.values() if o['type']=='work' for e in o['data']['editions'] for c in e['chapters']}
@@ -239,6 +242,9 @@ def compare(before,after):
         preserve_opaque(o.get('extensions',{}),(n or {}).get('extensions',{}),'object extension')
         preserve_opaque(opaque_profiles(o),opaque_profiles(n or {}),'profile')
         if not opaque_relations(o)<=opaque_relations(n or {}):fail('opaque relation changed')
+        if is_category(o):
+            if n is None or not is_category(a.get(n.get('target'),{}) if n['type']=='redirect' else n):
+                fail('category identity must remain a category or redirect to a category')
         if n is None:
             if exact or ret:fail('protected object removed')
             if i not in am.get('tombstones',[]):fail('missing tombstone')

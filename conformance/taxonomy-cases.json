@@ -1,0 +1,236 @@
+[
+  {
+    "id": "multi-parent-and-overlap",
+    "query": {
+      "type": [
+        "record"
+      ],
+      "categories_any": [
+        "technology",
+        "operations"
+      ],
+      "include_descendants": true
+    },
+    "expected": {
+      "kind": "objects",
+      "source": {
+        "object": "library",
+        "revision": 1
+      },
+      "matched": 3,
+      "returned": 3,
+      "items": [
+        {
+          "id": "note-a",
+          "title": "Storage note",
+          "classifications": [
+            "database-category",
+            "storage-category"
+          ]
+        },
+        {
+          "id": "note-b",
+          "title": "Database note",
+          "classifications": [
+            "database-category"
+          ]
+        },
+        {
+          "id": "note-d",
+          "title": "Operations note",
+          "classifications": [
+            "operations"
+          ]
+        }
+      ],
+      "stale_ids": [],
+      "groups": [
+        {
+          "key": "database-category",
+          "ids": [
+            "note-a",
+            "note-b"
+          ]
+        },
+        {
+          "key": "operations",
+          "ids": [
+            "note-d"
+          ]
+        },
+        {
+          "key": "storage-category",
+          "ids": [
+            "note-a"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "direct-only",
+    "query": {
+      "type": [
+        "record"
+      ],
+      "categories_any": [
+        "technology"
+      ]
+    },
+    "expected": {
+      "kind": "objects",
+      "source": {
+        "object": "library",
+        "revision": 1
+      },
+      "matched": 0,
+      "returned": 0,
+      "items": [],
+      "stale_ids": [],
+      "groups": []
+    }
+  },
+  {
+    "id": "descendant-all",
+    "query": {
+      "type": [
+        "record"
+      ],
+      "categories_all": [
+        "technology",
+        "operations"
+      ],
+      "include_descendants": true
+    },
+    "expected": {
+      "kind": "objects",
+      "source": {
+        "object": "library",
+        "revision": 1
+      },
+      "matched": 1,
+      "returned": 1,
+      "items": [
+        {
+          "id": "note-a",
+          "title": "Storage note",
+          "classifications": [
+            "database-category",
+            "storage-category"
+          ]
+        }
+      ],
+      "stale_ids": [],
+      "groups": [
+        {
+          "key": "database-category",
+          "ids": [
+            "note-a"
+          ]
+        },
+        {
+          "key": "storage-category",
+          "ids": [
+            "note-a"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "negation-and-unclassified",
+    "query": {
+      "type": [
+        "record"
+      ],
+      "categories_none": [
+        "technology"
+      ],
+      "include_descendants": true
+    },
+    "expected": {
+      "kind": "objects",
+      "source": {
+        "object": "library",
+        "revision": 1
+      },
+      "matched": 2,
+      "returned": 2,
+      "items": [
+        {
+          "id": "note-c",
+          "title": "Unclassified note",
+          "classifications": []
+        },
+        {
+          "id": "note-d",
+          "title": "Operations note",
+          "classifications": [
+            "operations"
+          ]
+        }
+      ],
+      "stale_ids": [],
+      "groups": [
+        {
+          "key": "operations",
+          "ids": [
+            "note-d"
+          ]
+        },
+        {
+          "key": null,
+          "ids": [
+            "note-c"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "redirect-query",
+    "query": {
+      "type": [
+        "record"
+      ],
+      "categories_any": [
+        "legacy-storage",
+        "storage-category"
+      ]
+    },
+    "expected": {
+      "kind": "objects",
+      "source": {
+        "object": "library",
+        "revision": 1
+      },
+      "matched": 1,
+      "returned": 1,
+      "items": [
+        {
+          "id": "note-a",
+          "title": "Storage note",
+          "classifications": [
+            "database-category",
+            "storage-category"
+          ]
+        }
+      ],
+      "stale_ids": [],
+      "groups": [
+        {
+          "key": "database-category",
+          "ids": [
+            "note-a"
+          ]
+        },
+        {
+          "key": "storage-category",
+          "ids": [
+            "note-a"
+          ]
+        }
+      ]
+    }
+  }
+]

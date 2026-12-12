@@ -11,3 +11,5 @@
 7. 移行承認後に切替。旧版を復元できるようにする。ただし明示的な消去要求を履歴保持で妨げない。
 
 確実な型/bindingがない資料は[Compatibility](compatibility.md)に従い、認可済み原本をrecord/assetで保持するか回復可能な移行記録付きで現状維持し、無理に分類しない。
+
+全directory名、tag、aliasを機械的にcategoryへ昇格しない。根拠があり有用な分類だけ安定category conceptにする。未分類資料は未割当で保持できる。[Taxonomy](taxonomy.md)参照。

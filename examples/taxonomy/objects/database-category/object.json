@@ -1,0 +1,32 @@
+{
+  "id": "database-category",
+  "type": "concept",
+  "title": "Database",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "provenance": {
+    "assertion": "statement",
+    "review": "unreviewed",
+    "sources": [
+      {
+        "locator": "Synthetic classification example"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:taxonomy": {
+      "version": 1,
+      "data": {
+        "kind": "category"
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "part_of",
+      "target": "technology"
+    }
+  ]
+}

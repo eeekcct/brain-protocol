@@ -45,6 +45,6 @@ dataset binding未対応の構造化形式（未変換JSON/Parquetなど）はre
 
 通常書換えで未知のmanifest extensions、Object extensions/profilesを同じ安定IDに保持し、未知relation pairも保持する。不透明値の変更・削除、Objectの削除/redirect化を解釈不能だけで正当化しない。merge/split/移動/pruneで不透明な意味や参照が変わり得るなら、互換実装と明示レビューで保持または適用可能な許可済み損失を確認するまで保留。許可済み消去は別契約で優先。
 
-参照snapshot比較器は保守的に既存manifest extensions、Object extensions、非brain profiles、未知relation pairの同一ID保持を検査し、喪失する削除/redirect化を拒否し追加を許可。第三者値は不透明として扱い、移行/拡張対応変換器ではない。record/assetの既存厳密バイト保護も維持。隠れた参照・権限・任意未登録ファイル・意味同等性は証明できず、Maintainerが別途確認。Reader起動や索引生成に全tree走査を追加しない。索引は派生でありextension/profile payloadを意図的に省略する。
+参照snapshot比較器は保守的に既存manifest extensions、Object extensions、非brain profiles、未知relation pairの同一ID保持を検査し、喪失する削除/redirect化を拒否し追加を許可。第三者値は不透明として扱い、移行/拡張対応変換器ではない。record/assetの既存厳密バイト保護も維持。隠れた参照・権限・任意未登録ファイル・意味同等性は証明できず、Maintainerが別途確認。Reader起動や索引生成に全tree走査を追加しない。索引は派生でありextensionと明示category marker以外のprofile payloadを意図的に省略する。[Taxonomy](taxonomy.md)参照。
 
 [Core](core.md)、[Profiles](profiles.md)、[Migration](migration.md)、[Ingestion](ingestion.md)、[Compaction](compaction.md)、[Presentation](presentation.md)、[Index](index.md)参照。

@@ -1,0 +1,6 @@
+{
+  "id": "legacy-storage",
+  "type": "redirect",
+  "target": "storage-category",
+  "revision": 2
+}

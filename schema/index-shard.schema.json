@@ -347,7 +347,9 @@
                                 ]
                               }
                             },
-                            "required": [],
+                            "required": [
+                              "kind"
+                            ],
                             "additionalProperties": false
                           }
                         },

@@ -18,8 +18,8 @@ def encoded(value):
 def metadata(o):
     if o['type']=='redirect':return dict(o)
     result={k:o[k] for k in FIELDS if k in o}
-    taxonomy=o.get('profiles',{}).get('brain:taxonomy')
-    if taxonomy is not None:result['profiles']={'brain:taxonomy':taxonomy}
+    from taxonomy import is_category
+    if is_category(o):result['profiles']={'brain:taxonomy':o['profiles']['brain:taxonomy']}
     if o['type'] in ('collection','page','dataset'):result['data']=o['data']
     elif o['type']=='work':result['data']={k:o['data'][k] for k in ('shelf',) if k in o['data']}
     return result
@@ -34,7 +34,8 @@ def read_index(root,m):
     """Check index structure, checksums and coverage without fetching object files."""
     from validate import check,load,within
     root=Path(root).resolve();check('manifest',m)
-    if m.get('required_features'):raise ValueError('unsupported required_features')
+    from taxonomy import FEATURE
+    if set(m.get('required_features',[]))-{FEATURE}:raise ValueError('unsupported required_features')
     if set(m['objects']) & set(m.get('tombstones',[])):raise ValueError('live/tombstone overlap')
     for field in ('maintenance','ingestion'):
         if m.get(field,'').startswith('index/'):raise ValueError('reserved index namespace')
@@ -56,14 +57,15 @@ def read_index(root,m):
         o=e['metadata']
         if o['type']=='redirect' and (o['target'] not in entries or entries[o['target']]['metadata']['type']=='redirect'):
             raise ValueError('invalid indexed redirect')
-    from taxonomy import Taxonomy
+    from taxonomy import Taxonomy,check_feature
     objects={i:e['metadata'] for i,e in entries.items()}
+    check_feature(m,objects)
     def resolve(i):
         if i not in objects:raise ValueError('unresolved indexed classification reference')
         o=objects[i];return objects[o['target']] if o['type']=='redirect' else o
     taxonomy=Taxonomy(objects,resolve)
     for o in objects.values():
-        if o['type']=='collection':taxonomy.query(o['data'].get('query',{}))
+        if o['type']=='collection':taxonomy.query(o['data'].get('query',{}),evaluate=False)
     return entries
 
 def verify(root,m,objects):

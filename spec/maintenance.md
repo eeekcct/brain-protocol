@@ -55,3 +55,5 @@ Change sets follow `schema/changeset.schema.json` and include base, operation, r
 Maintain entry points, collection projections and default views alongside content. Reconcile references, regenerate any declared index in staging and validate exact metadata before atomic publication. Do not turn navigation changes into a reason to prune canonical knowledge. See [Entry points and projections](projections.md) and [Index and synchronization](index.md).
 
 [Compatibility](compatibility.md) distinguishes deferred interpretation from loss. Preserve opaque optional values and unknown relation pairs, defer destructive changes affecting them, and do not prune unlisted material merely for being outside the manifest.
+
+Review category meaning, multiple assignments, ambiguous aliases, hierarchy and collection predicates as part of ordinary maintenance. Reclassify only with evidence; retain stable identity, reconcile references before publishing and do not prune merely because classification is absent. See [Taxonomy](taxonomy.md).

@@ -50,3 +50,5 @@
 入口・collection射影・既定viewも知識と一緒に維持する。参照照合、宣言済み索引のステージング再生成、正本比較後に原子的公開。入口変更を知識削除の根拠にしない。[Entry points and projections](projections.md)、[Index and synchronization](index.md)を参照。
 
 [Compatibility](compatibility.md)に従い解釈保留と損失を区別。不透明任意値・未知関係を保持し影響する破壊操作は保留、未登録のみを理由にpruneしない。
+
+通常保守で分類の意味、複数所属、曖昧なalias、階層、collection条件をレビュー。根拠をもって再分類し、安定IDと参照を照合して公開。未分類を理由にpruneしない。[Taxonomy](taxonomy.md)参照。
