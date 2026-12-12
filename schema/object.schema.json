@@ -1,0 +1,989 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+        },
+        "type": {
+          "enum": [
+            "record",
+            "concept",
+            "claim",
+            "experience",
+            "decision",
+            "preference",
+            "project",
+            "work",
+            "dataset",
+            "asset",
+            "collection",
+            "page"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "active",
+            "archived",
+            "superseded"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "temporal": {
+          "type": "object",
+          "properties": {
+            "observed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "valid_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "valid_until": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "enum": [
+                  "primary",
+                  "attachment",
+                  "cover"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "media_type": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9.+-]+/[a-zA-Z0-9.+-]+$"
+              }
+            },
+            "required": [
+              "role",
+              "path",
+              "media_type"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": false,
+          "minItems": 0
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "target": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+              }
+            },
+            "required": [
+              "type",
+              "target"
+            ],
+            "additionalProperties": false
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "provenance": {
+          "type": "object",
+          "properties": {
+            "assertion": {
+              "enum": [
+                "observation",
+                "statement",
+                "inference",
+                "hypothesis",
+                "opinion",
+                "mixed"
+              ]
+            },
+            "review": {
+              "enum": [
+                "unreviewed",
+                "confirmed",
+                "disputed"
+              ]
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "object": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                  },
+                  "locator": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "selector": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [],
+                "additionalProperties": false,
+                "oneOf": [
+                  {
+                    "required": [
+                      "object"
+                    ],
+                    "not": {
+                      "required": [
+                        "locator"
+                      ]
+                    }
+                  },
+                  {
+                    "required": [
+                      "locator"
+                    ],
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "object"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "revision"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "uniqueItems": false,
+              "minItems": 1
+            },
+            "agent": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "assertion",
+            "review",
+            "sources"
+          ],
+          "additionalProperties": false
+        },
+        "data": {},
+        "extensions": {
+          "type": "object",
+          "patternProperties": {
+            "^[a-zA-Z0-9.-]+:[a-zA-Z0-9_.-]+$": {}
+          },
+          "additionalProperties": false
+        },
+        "retention": {
+          "type": "object",
+          "properties": {
+            "fidelity": {
+              "enum": [
+                "exact",
+                "semantic",
+                "aggregate",
+                "replaceable",
+                "disposable"
+              ]
+            },
+            "history": {
+              "enum": [
+                "none",
+                "snapshot",
+                "milestones",
+                "rollup",
+                "full"
+              ]
+            },
+            "protect": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "pointer",
+                      "file"
+                    ]
+                  },
+                  "selector": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "kind",
+                  "selector"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "review_on": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "completion",
+                  "age",
+                  "size",
+                  "stale_state",
+                  "duplicate_found",
+                  "manual"
+                ]
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "fidelity",
+            "history"
+          ],
+          "additionalProperties": false
+        },
+        "history": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "enum": [
+                "none",
+                "snapshot",
+                "milestones",
+                "rollup",
+                "full"
+              ]
+            },
+            "reduced": {
+              "type": "boolean"
+            },
+            "from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "until": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "mode",
+            "reduced"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "title",
+        "revision",
+        "status",
+        "created_at",
+        "updated_at"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "work"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "shelf": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "editions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "chapters": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "object": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "object"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "uniqueItems": false,
+                          "minItems": 1
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title",
+                        "chapters"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "uniqueItems": false,
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "editions"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "dataset"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "type": {
+                          "enum": [
+                            "string",
+                            "number",
+                            "integer",
+                            "boolean",
+                            "datetime"
+                          ]
+                        },
+                        "unit": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "type"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "uniqueItems": false,
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "path",
+                  "columns"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "collection"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "record",
+                            "concept",
+                            "claim",
+                            "experience",
+                            "decision",
+                            "preference",
+                            "project",
+                            "work",
+                            "dataset",
+                            "asset",
+                            "collection",
+                            "page"
+                          ]
+                        },
+                        "uniqueItems": true,
+                        "minItems": 1
+                      },
+                      "tags_all": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "uniqueItems": true,
+                        "minItems": 0
+                      },
+                      "status": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "active",
+                            "archived",
+                            "superseded"
+                          ]
+                        },
+                        "uniqueItems": true,
+                        "minItems": 1
+                      },
+                      "ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                        },
+                        "uniqueItems": true,
+                        "minItems": 0
+                      },
+                      "sort": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "enum": [
+                              "title",
+                              "created_at",
+                              "updated_at",
+                              "observed_at",
+                              "valid_from"
+                            ]
+                          },
+                          "direction": {
+                            "enum": [
+                              "asc",
+                              "desc"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "direction"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  },
+                  "views": {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "list"
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "graph"
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "timeline"
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "date_field": {
+                              "enum": [
+                                "created_at",
+                                "updated_at",
+                                "observed_at",
+                                "valid_from"
+                              ]
+                            },
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            },
+                            "history_of": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "date_field"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "bookshelf"
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "table"
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "dataset": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            },
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "dataset"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "chart"
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "dataset": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            },
+                            "x": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "y": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "dataset",
+                            "x",
+                            "y"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "map"
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "dataset": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            },
+                            "latitude": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "longitude": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "dataset",
+                            "latitude",
+                            "longitude"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "gallery"
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "uniqueItems": false,
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "views"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "concept",
+                  "claim",
+                  "experience",
+                  "decision",
+                  "preference",
+                  "project"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "provenance"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "not": {
+                  "enum": [
+                    "work",
+                    "dataset",
+                    "collection",
+                    "page"
+                  ]
+                }
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "data"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "page"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "sections": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "object": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "label",
+                            "object"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "collection": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            },
+                            "view": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "label",
+                            "collection",
+                            "view"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "sections"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+        },
+        "type": {
+          "const": "redirect"
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "target",
+        "revision"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

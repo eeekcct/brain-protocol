@@ -1,0 +1,48 @@
+{
+  "id": "storage",
+  "type": "concept",
+  "title": "Kubernetesストレージの基本",
+  "revision": 2,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "tags": [
+    "kubernetes",
+    "storage"
+  ],
+  "aliases": [
+    "PVとPVC"
+  ],
+  "summary": "ストレージの割り当てを整理する例。",
+  "content": [
+    {
+      "role": "primary",
+      "path": "body.md",
+      "media_type": "text/markdown"
+    }
+  ],
+  "provenance": {
+    "assertion": "mixed",
+    "review": "unreviewed",
+    "sources": [
+      {
+        "object": "source-01",
+        "revision": 1
+      }
+    ]
+  },
+  "retention": {
+    "fidelity": "semantic",
+    "history": "snapshot",
+    "protect": [
+      {
+        "kind": "pointer",
+        "selector": "/provenance"
+      }
+    ]
+  },
+  "history": {
+    "mode": "snapshot",
+    "reduced": true
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "synthetic-demo",
+  "title": "架空のBrain",
+  "objects": [
+    "activity",
+    "chapter-01",
+    "learning",
+    "library",
+    "measurements",
+    "novel",
+    "pv-note",
+    "source-01",
+    "storage",
+    "dashboard"
+  ],
+  "tombstones": [
+    "old-temp"
+  ],
+  "maintenance": "maintenance.json",
+  "home": [
+    "dashboard",
+    "library",
+    "learning"
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "operations": {
+      "type": "object",
+      "properties": {
+        "create": {
+          "enum": [
+            "allow",
+            "conditional",
+            "deny"
+          ]
+        },
+        "enrich": {
+          "enum": [
+            "allow",
+            "conditional",
+            "deny"
+          ]
+        },
+        "revise": {
+          "enum": [
+            "allow",
+            "conditional",
+            "deny"
+          ]
+        },
+        "merge": {
+          "enum": [
+            "allow",
+            "conditional",
+            "deny"
+          ]
+        },
+        "split": {
+          "enum": [
+            "allow",
+            "conditional",
+            "deny"
+          ]
+        },
+        "refactor": {
+          "enum": [
+            "allow",
+            "conditional",
+            "deny"
+          ]
+        },
+        "archive": {
+          "enum": [
+            "allow",
+            "conditional",
+            "deny"
+          ]
+        },
+        "supersede": {
+          "enum": [
+            "allow",
+            "conditional",
+            "deny"
+          ]
+        },
+        "prune": {
+          "enum": [
+            "allow",
+            "conditional",
+            "deny"
+          ]
+        },
+        "conflict": {
+          "enum": [
+            "allow",
+            "conditional",
+            "deny"
+          ]
+        },
+        "purge": {
+          "enum": [
+            "allow",
+            "conditional",
+            "deny"
+          ]
+        },
+        "compact": {
+          "enum": [
+            "allow",
+            "conditional",
+            "deny"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "protected_types": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "record",
+          "concept",
+          "claim",
+          "experience",
+          "decision",
+          "preference",
+          "project",
+          "work",
+          "dataset",
+          "asset",
+          "collection",
+          "page"
+        ]
+      },
+      "uniqueItems": true,
+      "minItems": 0
+    },
+    "review_budget": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "conditions": {
+      "type": "object",
+      "properties": {
+        "prune": {
+          "const": "no_unique_information"
+        },
+        "merge": {
+          "const": "no_unique_information"
+        },
+        "compact": {
+          "const": "no_unique_information"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "operations",
+    "protected_types",
+    "review_budget"
+  ],
+  "additionalProperties": false
+}

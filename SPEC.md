@@ -1,0 +1,7 @@
+# Brain Protocol specification
+
+0.1.0-draft; experimental, English authoritative. [Japanese](docs/ja/README.md).
+
+Normative: [Core](spec/core.md), [Storage](spec/storage.md), [Maintenance](spec/maintenance.md), [Compaction](spec/compaction.md), [Presentation](spec/presentation.md), [Conformance](spec/conformance.md), [Migration](spec/migration.md).
+
+The written specification defines semantics; JSON Schema defines shape. A discrepancy is a specification defect, not permission to silently select a behavior. Reference code is not normative. Proposals are non-normative.

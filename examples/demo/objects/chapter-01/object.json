@@ -1,0 +1,16 @@
+{
+  "id": "chapter-01",
+  "type": "record",
+  "title": "第一章",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "content": [
+    {
+      "role": "primary",
+      "path": "body.md",
+      "media_type": "text/markdown"
+    }
+  ]
+}

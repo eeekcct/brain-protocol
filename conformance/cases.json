@@ -1,0 +1,107 @@
+[
+  {
+    "id": "redirect-query",
+    "edits": [
+      {
+        "file": "objects/learning/object.json",
+        "pointer": "/data/query/ids",
+        "value": [
+          "pv-note"
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "id": "missing-query",
+    "edits": [
+      {
+        "file": "objects/learning/object.json",
+        "pointer": "/data/query/ids",
+        "value": [
+          "old-temp"
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "bad-view",
+    "edits": [
+      {
+        "file": "objects/dashboard/object.json",
+        "pointer": "/data/sections/1/view",
+        "value": "missing"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "bad-home",
+    "edits": [
+      {
+        "file": "brain.json",
+        "pointer": "/home",
+        "value": [
+          "storage"
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "bad-protection",
+    "edits": [
+      {
+        "file": "objects/storage/object.json",
+        "pointer": "/retention/protect/0/selector",
+        "value": "/missing"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "bad-history",
+    "edits": [
+      {
+        "file": "objects/storage/object.json",
+        "pointer": "/history",
+        "value": {
+          "mode": "milestones",
+          "reduced": true,
+          "from": "2026-02-01T00:00:00Z",
+          "until": "2026-01-01T00:00:00Z"
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "duplicate-section",
+    "edits": [
+      {
+        "file": "objects/dashboard/object.json",
+        "pointer": "/data/sections/1/id",
+        "value": "overview"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "bad-history-subject",
+    "edits": [
+      {
+        "file": "objects/learning/object.json",
+        "pointer": "/data/views",
+        "value": [
+          {
+            "kind": "timeline",
+            "date_field": "observed_at",
+            "history_of": "missing"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  }
+]

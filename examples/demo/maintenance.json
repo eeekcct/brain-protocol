@@ -1,0 +1,28 @@
+{
+  "operations": {
+    "create": "allow",
+    "enrich": "allow",
+    "revise": "allow",
+    "merge": "conditional",
+    "split": "allow",
+    "refactor": "allow",
+    "archive": "allow",
+    "supersede": "allow",
+    "prune": "conditional",
+    "conflict": "allow",
+    "purge": "deny",
+    "compact": "conditional"
+  },
+  "protected_types": [
+    "record",
+    "work",
+    "asset",
+    "dataset"
+  ],
+  "review_budget": 20,
+  "conditions": {
+    "merge": "no_unique_information",
+    "prune": "no_unique_information",
+    "compact": "no_unique_information"
+  }
+}

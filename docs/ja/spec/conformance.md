@@ -1,0 +1,11 @@
+# Conformance — 0.1.0-draft
+
+正確な仕様revision、profile、対応機能/媒体/view、証拠を宣言する。profileは独立。
+
+| Profile | 必須契約 |
+|---|---|
+| Reader | version、ID解決、active一覧、基本検索、認可境界、本文または安全なメタデータへのフォールバック、未対応・部分・縮約の明示 |
+| Writer | ID、revision、未知の任意拡張、正本を保持。パス・参照検証、未知必須機能拒否、原子的公開 |
+| Maintainer | Writerに加え方針、照合、既存領域レビュー、ステージング、期待revision・保護検査、不明損失の保留、実際の結果の証拠 |
+
+graph/timeline/bookshelf/table/chart/map/gallery/pageは任意能力。対応を宣言し未対応時はフォールバック。pageは順序付きsectionリンク一覧でもよい。AIアルゴリズムやUIは規定しない。conformance/cases.jsonは合成fixtureに対する言語非依存変更と期待結果。Pythonは限定的な参照検証器。認可、意味保持、正確性、実際の原子性は別証拠が必要。

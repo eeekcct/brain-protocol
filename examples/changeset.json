@@ -1,0 +1,28 @@
+{
+  "id": "sample-plan",
+  "base": "example-snapshot-before",
+  "created_at": "2026-01-01T00:00:00Z",
+  "changes": [
+    {
+      "operation": "merge",
+      "reason": "同一概念の重複。固有の情報と根拠を正本に移す。",
+      "targets": [
+        {
+          "id": "pv-note",
+          "expected_revision": 1
+        },
+        {
+          "id": "storage",
+          "expected_revision": 1
+        }
+      ],
+      "destination": "storage",
+      "risk": "適用範囲や根拠の欠落をレビューする。"
+    }
+  ],
+  "review_scope": [
+    "storage",
+    "pv-note"
+  ],
+  "pending": []
+}
