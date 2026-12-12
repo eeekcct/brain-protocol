@@ -46,3 +46,5 @@
 変更セットは `schema/changeset.schema.json` に従い、base、operation、reason、対象と期待revisionを含める。結果は実際の検証後に別途記録し、変更予定と成功を区別する。機械的に測定できる指標（壊れた参照数、重複ID数、未処理候補数、未確認根拠数、レビュー済範囲）と人間/AIの意味レビューを分ける。架空の品質スコアを出さない。削除件数をノルマにしない。
 
 [Compaction](compaction.md)で保持・実際の履歴・損失報告を定義する。no_unique_information条件はcompactにも適用できるが固有情報の損失を許可しない。
+
+入口・collection射影・既定viewも知識と一緒に維持する。参照照合、宣言済み索引のステージング再生成、正本比較後に原子的公開。入口変更を知識削除の根拠にしない。[Entry points and projections](projections.md)、[Index and synchronization](index.md)を参照。

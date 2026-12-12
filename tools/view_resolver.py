@@ -93,7 +93,7 @@ def metric(rows, field, operation, c):
     if result==0:result=0.0
     return {'value':result,'unit':c.get('unit'),'count':n,'rows':len(rows)}
 
-def resolve_view(root, collection, view_id):
+def resolution_context(root, collection):
     # Local trusted/authorized fixture only. Production adapters own authorization.
     from validate import validate,load,within
     root=Path(root).resolve();validate(root)
@@ -121,8 +121,22 @@ def resolve_view(root, collection, view_id):
         return True
     coll=get(collection);require(coll['type']=='collection','not a collection')
     require(current(coll),'stale derived collection')
+    return root, coll, get, raw, current, ids
+
+def resolve_view(root, collection, view_id):
+    from projections import expand_view, find_projection, object_projection
+    root,coll,get,raw,current,ids=resolution_context(root,collection)
     v=next((v for v in coll['data']['views'] if v.get('id')==view_id),None)
-    require(v is not None and v['kind'] in ('metric','rollup-chart'),'unsupported resolver view')
+    require(v is not None,'unknown view')
+    if 'projection' in v:
+        p=find_projection(coll['data'],v['projection'])
+        if p['kind']=='objects':return object_projection(coll,p,get,raw,current,ids)
+    v=expand_view(coll['data'],v)
+    require(v['kind'] in ('metric','rollup-chart'),'unsupported resolver view')
+    return aggregate_view(root,v,get,current)
+
+def aggregate_view(root,v,get,current):
+    from validate import within
     o=get(v['dataset']);require(current(o),'stale derived dataset')
     d=o['data'];cs={c['name']:c for c in d['columns']}
     with within(root/'objects'/o['id'],d['path']).open(encoding='utf-8',newline='') as f:
@@ -143,8 +157,12 @@ def resolve_view(root, collection, view_id):
             'buckets':[{'bucket':k,**metric(groups[k],field,op,cs[field])} for k in sorted(groups)]}
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root');p.add_argument('collection');p.add_argument('view')
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root');p.add_argument('collection');p.add_argument('view');p.add_argument('--projection',action='store_true')
     a=p.parse_args()
-    print(json.dumps(resolve_view(a.root,a.collection,a.view),ensure_ascii=False,allow_nan=False))
+    if a.projection:
+        from projections import resolve_projection
+        result=resolve_projection(a.root,a.collection,a.view)
+    else:result=resolve_view(a.root,a.collection,a.view)
+    print(json.dumps(result,ensure_ascii=False,allow_nan=False))
 
 if __name__=='__main__':main()

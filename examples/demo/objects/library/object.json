@@ -14,11 +14,32 @@
     },
     "views": [
       {
-        "kind": "bookshelf"
+        "kind": "bookshelf",
+        "id": "shelf",
+        "projection": "by-shelf"
       },
       {
-        "kind": "list"
+        "kind": "list",
+        "id": "list",
+        "projection": "by-shelf"
       }
-    ]
+    ],
+    "projections": [
+      {
+        "id": "by-shelf",
+        "kind": "objects",
+        "group_by": "shelf",
+        "select": [
+          "title",
+          "shelf",
+          "revision"
+        ],
+        "sort": {
+          "field": "title",
+          "direction": "asc"
+        }
+      }
+    ],
+    "default_view": "shelf"
   }
 }

@@ -66,6 +66,89 @@
     "ingestion": {
       "type": "string",
       "minLength": 1
+    },
+    "entry_points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+          },
+          "view": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+          },
+          "projection": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "target"
+        ],
+        "additionalProperties": false,
+        "not": {
+          "required": [
+            "view",
+            "projection"
+          ]
+        }
+      },
+      "minItems": 0,
+      "maxItems": 100
+    },
+    "index": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "shards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^index/[a-z0-9][a-z0-9-]{0,63}\\.json$(?![\\s\\S])"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "path",
+              "sha256",
+              "count"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 4096
+        }
+      },
+      "required": [
+        "version",
+        "shards"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

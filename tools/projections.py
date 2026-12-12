@@ -1,0 +1,65 @@
+"""Bounded collection projections, independent of presentation."""
+from functools import cmp_to_key
+
+def find_projection(data,ident):
+    p=next((p for p in data.get('projections',[]) if p['id']==ident),None)
+    if p is None:raise ValueError('unknown projection')
+    return p
+
+def projection_view(p):
+    if p['kind']=='metric':
+        return {k:p[k] for k in ('kind','dataset','field','operation')}
+    if p['kind']=='rollup':
+        return {'kind':'rollup-chart','dataset':p['dataset'],'aggregate':p['aggregate']}
+    raise ValueError('not an aggregate projection')
+
+def expand_view(data,v):
+    if 'projection' not in v:return v
+    p=find_projection(data,v['projection'])
+    if p['kind']=='objects':
+        if v['kind'] not in ('list','summary','bookshelf'):raise ValueError('incompatible projection')
+        return v
+    result=projection_view(p)
+    if result['kind']!=v['kind']:raise ValueError('incompatible projection')
+    return {**v,**result}
+
+def field(o,key):
+    if key=='shelf':
+        return o.get('data',{}).get('shelf') if o['type']=='work' else None
+    if key in ('observed_at','valid_from'):
+        return o.get('temporal',{}).get(key)
+    return o.get(key)
+
+def object_projection(coll,p,get,raw,current,ids):
+    from validate import matches,when
+    q=coll['data'].get('query',{})
+    if 'ids' in q:q={**q,'ids':list({get(i)['id'] for i in q['ids']})}
+    members=[raw(i) for i in sorted(ids) if i!=coll['id'] and matches(raw(i),q)]
+    sort=p.get('sort',q.get('sort'))
+    if sort:
+        key=sort['field'];direction=1 if sort['direction']=='asc' else -1
+        def compare(a,b):
+            x,y=field(a,key),field(b,key)
+            if x is None or y is None:return (x is None)-(y is None) or (a['id']>b['id'])-(a['id']<b['id'])
+            if key!='title':x,y=when(x),when(y)
+            return direction*((x>y)-(x<y)) or (a['id']>b['id'])-(a['id']<b['id'])
+        members.sort(key=cmp_to_key(compare))
+    total=len(members);members=members[:p.get('limit',total)]
+    keys=p.get('select',['title','type','status','revision'])
+    result={'kind':'objects','source':{'object':coll['id'],'revision':coll['revision']},
+            'matched':total,'returned':len(members),
+            'items':[{'id':o['id'],**{k:field(o,k) for k in keys}} for o in members],
+            'stale_ids':[o['id'] for o in members if not current(o)]}
+    if 'group_by' in p:
+        groups={}
+        for o in members:groups.setdefault(field(o,p['group_by']),[]).append(o['id'])
+        result['groups']=[{'key':k,'ids':groups[k]} for k in sorted(groups,key=lambda k:(k is None,k or ''))]
+    return result
+
+def resolve_projection(root,collection,ident):
+    from view_resolver import resolution_context,aggregate_view
+    root,coll,get,raw,current,ids=resolution_context(root,collection)
+    p=find_projection(coll['data'],ident)
+    if p['kind']=='objects':return object_projection(coll,p,get,raw,current,ids)
+    result=aggregate_view(root,projection_view(p),get,current)
+    return {**result,'kind':p['kind']}
