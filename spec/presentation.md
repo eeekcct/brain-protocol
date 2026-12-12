@@ -40,3 +40,5 @@ A page has `data.sections` (1–100 ordered entries), each with a unique stable 
 See [Extended views](views.md) for additional view kinds and deterministic metrics/UTC rollups. [Derivation and projection](derivation.md) describes overview, standard and full access. Precomputed typed datasets remain supported.
 
 [Entry points and projections](projections.md) extends collection queries, named data projections and optional default views and entry points. Presentation remains independent of device navigation.
+
+Distinguish missing, unsupported, invalid, partial and empty results as defined in [Compatibility](compatibility.md); an authorized file browser may expose unlisted files separately.

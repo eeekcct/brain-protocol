@@ -12,7 +12,7 @@ manifestは任意の `index: {version:1, shards:[{path,sha256,size,count}]}` を
 
 shard内はObject ID昇順、分割方法・shardの順序はWriterが決める。差分を減らす安定分割を推奨。全shardのID集合はmanifest.objectsと完全一致し、重複・tombstone不可。空Brainはshardゼロ可。
 
-生存Objectのmetadataは正本の存在するid,type,title,revision,status,created_at,updated_at,language,summary,tags,aliases,scope,temporal,content,relations,history,lifecycle,derivationを厳密に転記。collection/page/datasetはdata全体、workはdata.shelfだけ（なければ空data）。その他の型のdata、provenance、retention、profiles、extensionsは省略。redirectは全体を転記。content宣言はバイトを含まない。版・章、他のProfile、根拠は必要時取得。索引を独立の書込正本にしない。
+生存Objectのmetadataは正本の存在するid,type,title,revision,status,created_at,updated_at,language,summary,tags,aliases,scope,temporal,content,relations,history,lifecycle,derivation,classificationsを厳密に転記。collection/page/datasetはdata全体、workはdata.shelfだけ（なければ空data）。その他の型のdata、provenance、retention、extensionsと明示category marker（brain:taxonomyのdata.kind=category）以外のprofilesは省略。markerを厳密転記。redirectは全体を転記。content宣言はバイトを含まない。版・章、他のProfile、根拠は必要時取得。索引を独立の書込正本にしない。
 
 参照生成器はASCII IDのSHA-256を使い、既定は初期単一shard、任意で1/2桁の16進prefix。上限超過時は次のhash桁で再帰分割し、過去の生成分割境界を維持して通常削除で無関係なshardを結合しない。既定512KiB、単一entryが超過したら打切りせず拒否。分割アルゴリズム自体は規定しない。Writerがサイズ・件数を選べる。Readerは資源上限を明示し、黙って打ち切らず分割または索引省略を選ぶ。スキーマ上限は4096 shard、各10万entry。実装は小さい上限を明示できる。
 
@@ -39,3 +39,5 @@ Writerはステージングsnapshotで索引を生成・照合し、metadataとh
 - [GitHub API best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api)を参考に、要求数・条件付き検証・rate limitを管理。manifestと既知index path取得の前に全tree列挙は不要だが固定snapshot内の通常ファイル/path安全性は検証する。通常ファイル探索のtree列挙は遅延可能。Git commit IDはsnapshot固定用で宣言hashの代用でない。検証前にBOM除去、改行正規化、JSON再直列化をしない。
 
 取得、ローカルキャッシュ、解析、view解決を分離。索引で基本検索・入口・collection所属・Object射影を解決し、全版/省略項目は正本を遅延取得する。要求を集約し、選択済み射影が必要とするまでdatasetを取得しない。任意先読みをナビゲーション必須にしない。
+
+索引から所属と分類markerを取得し、認可済みmetadataで階層とquery所属をローカル解決する。分類別ファイルや本文の追加取得を要求しない。

@@ -36,7 +36,10 @@ def unique(items, label):
     if len(set(items))!=len(items): fail(f'duplicate {label}')
 
 def when(s): return datetime.fromisoformat(s[:-1]+'+00:00' if s.endswith(('Z','z')) else s)
-def matches(o,q):
+def matches(o,q,category_context=None):
+    if any(k in q for k in ('categories_all','categories_any','categories_none')):
+        if category_context is None:fail('category context required')
+        if not category_context.matches(o,q):return False
     return o['type']!='redirect' and o['status'] in q.get('status',['active']) and ('type' not in q or o['type'] in q['type']) and ('ids' not in q or o['id'] in q['ids']) and set(q.get('tags_all',[]))<=set(o.get('tags',[])) and ('tags_any' not in q or bool(set(q['tags_any']) & set(o.get('tags',[])))) and not (set(q.get('tags_none',[])) & set(o.get('tags',[])))
 
 def unit_value(root,o,u):
@@ -57,7 +60,8 @@ def unit_value(root,o,u):
 
 def validate(root, *, verify_index=True):
     root=Path(root).resolve(); m=load(within(root,'brain.json'));check('manifest',m)
-    if m.get('required_features'): fail('unsupported required_features')
+    from taxonomy import FEATURE
+    if set(m.get('required_features',[]))-{FEATURE}: fail('unsupported required_features')
     for field in ('maintenance','ingestion'):
         if m.get(field,'').startswith('index/'):fail('reserved index namespace')
     if 'maintenance' in m: check('maintenance',load(within(root,m['maintenance'])))
@@ -104,6 +108,9 @@ def validate(root, *, verify_index=True):
             if not target or target['type']=='redirect': fail(f'invalid redirect: {i}')
             return target
         return o
+    from taxonomy import Taxonomy,check_feature
+    check_feature(m,objects)
+    taxonomy=Taxonomy(objects,resolve)
     for ident in m.get('home',[]):
         if resolve(ident)['type'] not in ('page','collection'):fail('invalid home target')
     if ingestion is not None:
@@ -149,20 +156,21 @@ def validate(root, *, verify_index=True):
                     target=resolve(c['object'])
                     if not any(f['role']=='primary' and f['media_type'].startswith('text/') for f in target.get('content',[])):fail(f'chapter lacks text body: {i}')
         if o['type']=='collection':
-            d=o['data'];q=d.get('query',{})
+            d=o['data'];q=taxonomy.query(d.get('query',{}))
+            def scoped_matches(target,query):return matches(target,query,taxonomy)
             if 'ids' in q:q={**q,'ids':list({resolve(ident)['id'] for ident in q['ids']})}
             unique([v['id'] for v in d['views'] if 'id' in v],'view ID')
             if 'default_view' in d and not any(v.get('id')==d['default_view'] for v in d['views']):fail('invalid default view')
             unique([p['id'] for p in d.get('projections',[])],'projection ID')
             for p in d.get('projections',[]):
-                if p['kind']!='objects':check_view(projection_view(p),q,cols,resolve,matches,objects,i)
+                if p['kind']!='objects':check_view(projection_view(p),q,cols,resolve,scoped_matches,objects,i)
             for raw_view in d['views']:
                 v=expand_view(d,raw_view)
-                check_view(v,q,cols,resolve,matches,objects,i)
+                check_view(v,q,cols,resolve,scoped_matches,objects,i)
                 if 'history_of' in v:resolve(v['history_of'])
                 if 'dataset' not in v: continue
                 target=resolve(v['dataset']);did=target['id']
-                if did not in cols or not matches(target,q):fail(f'dataset not in collection: {i}/{did}')
+                if did not in cols or not scoped_matches(target,q):fail(f'dataset not in collection: {i}/{did}')
                 for field in ('x','y','latitude','longitude'):
                     if field not in v:continue
                     c=cols[did].get(v[field]);
@@ -198,15 +206,31 @@ def validate(root, *, verify_index=True):
         verify(root,m,objects)
     return len(objects)
 
+STANDARD_RELATIONS={'related_to','part_of','derived_from','depends_on','supports','contradicts','supersedes','implements','references'}
+
+def preserve_opaque(old,new,label):
+    # Compare JSON values conservatively, distinguishing booleans from numbers.
+    for key,value in old.items():
+        if key not in new or json.dumps(value,sort_keys=True,ensure_ascii=False,allow_nan=False)!=json.dumps(new[key],sort_keys=True,ensure_ascii=False,allow_nan=False):
+            fail(f'opaque {label} changed: {key}')
+
+def opaque_profiles(o):
+    return {k:v for k,v in o.get('profiles',{}).items() if not k.startswith('brain:')}
+
+def opaque_relations(o):
+    return {(r['type'],r['target']) for r in o.get('relations',[]) if r['type'] not in STANDARD_RELATIONS}
+
 def compare(before,after):
     # Conservative mechanical comparison, not approval or semantic verification.
     before=Path(before).resolve();after=Path(after).resolve()
     validate(before);validate(after)
     bm=load(before/'brain.json');am=load(after/'brain.json')
     if bm['id']!=am['id']:fail('different brains')
+    preserve_opaque(bm.get('extensions',{}),am.get('extensions',{}),'manifest extension')
     if not set(bm.get('tombstones',[]))<=set(am.get('tombstones',[])):fail('removed tombstone')
     def objects(root,m):return {i:load(root/'objects'/i/'object.json') for i in m['objects']}
     b=objects(before,bm);a=objects(after,am)
+    from taxonomy import is_category
     policy=load(within(before,bm['maintenance'])) if 'maintenance' in bm else {}
     if bm.get('maintenance')!=am.get('maintenance') or ('maintenance' in bm and policy!=load(within(after,am['maintenance']))):fail('policy change requires separate review')
     chapters={c['object'] for o in b.values() if o['type']=='work' for e in o['data']['editions'] for c in e['chapters']}
@@ -214,6 +238,18 @@ def compare(before,after):
     def body(root,o):return {c['path']:(c['role'],c['media_type'],within(root/'objects'/o['id'],c['path']).read_bytes()) for c in o.get('content',[])}
     for i,o in b.items():
         n=a.get(i);ret=o.get('retention');exact=(o['type'] in set(policy.get('protected_types',[]))|{'record','work','dataset','asset'} or i in chapters or (ret and ret['fidelity']=='exact'))
+        # Third-party semantics are opaque to this reference comparator.
+        preserve_opaque(o.get('extensions',{}),(n or {}).get('extensions',{}),'object extension')
+        preserve_opaque(opaque_profiles(o),opaque_profiles(n or {}),'profile')
+        if not opaque_relations(o)<=opaque_relations(n or {}):fail('opaque relation changed')
+        # A category alias remains a category identity after a merge, including
+        # in subsequent comparisons when no current object references the alias.
+        was_category_alias=o['type']=='redirect' and is_category(b.get(o['target'],{}))
+        if is_category(o) or was_category_alias:
+            if n is None or not is_category(a.get(n.get('target'),{}) if n['type']=='redirect' else n):
+                fail('category identity must remain a category or redirect to a category')
+            if was_category_alias and n['type']!='redirect':
+                fail('category redirect identity cannot be reused')
         if n is None:
             if exact or ret:fail('protected object removed')
             if i not in am.get('tombstones',[]):fail('missing tombstone')

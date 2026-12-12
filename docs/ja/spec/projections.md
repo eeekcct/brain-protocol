@@ -22,7 +22,7 @@ collection.data.projectionsは任意の一意ID付き有界定義。宣言的な
 | metric | dataset, field, operation | 値・単位・count・rows |
 | rollup | dataset, aggregate | UTCバケット・件数・missing_time |
 
-objectsはquery選択→sort→limit→groupと項目選択の順。projection.sortがquery.sortに優先、双方なしはID昇順。Presentationの文字/時刻・欠損末尾・同値ID規則。limitはgroup前の全体上限（指定時1〜10000）で完全性の意味ではない。select既定はtitle/type/status/revision、idは常に出力し選択欠損値はnull。selectはスキーマ列挙のみ、shelfはwork.data.shelfを表す。任意JSON path式なし。group_byはtype/status/shelf。groupはkey（文字列/null）と順序付き所属ID、key文字昇順・null末尾。Objectを複製しない。出力はkind, source（collection ID/revision）, matched（limit前）, returned, items, stale_ids、任意groups。stale_idsは派生が古い出力Objectを示す。派生collection自体は最新であること。結果はcollection revisionだけでなく認可済みsnapshotに依存。部分範囲を明示し、権限外件数を漏らさない。
+objectsはquery選択→sort→limit→groupと項目選択の順。projection.sortがquery.sortに優先、双方なしはID昇順。Presentationの文字/時刻・欠損末尾・同値ID規則。limitはgroup前の全体上限（指定時1〜10000）で完全性の意味ではない。select既定はtitle/type/status/revision、idは常に出力し選択欠損値はnull（classificationsのみ直接所属記録なしの場合[]）。selectはスキーマ列挙のみ、shelfはwork.data.shelfを表す。任意JSON path式なし。group_byはtype/status/shelf/category。groupはkey（文字列/null）と順序付き所属ID、key文字昇順・null末尾。items内でObjectを複製しない。category groupは複数所属を許容。出力はkind, source（collection ID/revision）, matched（limit前）, returned, items, stale_ids、任意groups。stale_idsは派生が古い出力Objectを示す。派生collection自体は最新であること。結果はcollection revisionだけでなく認可済みsnapshotに依存。部分範囲を明示し、権限外件数を漏らさない。
 
 metric/rollupは[Extended views](views.md)の演算・単位・UTC暦・制限・欠損規則を厳密に再利用。独立出力kindはmetric/rollup、sourceは正本dataset ID/revision。1定義1集計。複数定義は同じdatasetバイトを再利用可。
 
@@ -33,3 +33,5 @@ list/summary/bookshelfはobjects projectionを参照でき、独自に分類/並
 重い計算は[Derivation](derivation.md)に従う明示的な派生datasetと保持範囲で公開、またはadapterの一時結果キャッシュを利用する。再利用は厳密な定義・全依存とquery所属snapshot（追加/削除含む）・認可範囲を照合。collection revision単独では不足。同等性・依存・範囲が不明な事前計算を無断代用しない。型付き事前計算datasetは直接利用可。汎用自動materialization/キャッシュ代替、任意pipeline、結合、追加timezoneは将来。schedule、実行関数、HTTP API、個別viewer設定は規定しない。
 
 参照Resolverは独立したobjects/metric/rollupと、projection付きlist/summary/bookshelf（データ結果のみ）・metric/rollup-chartを解決する。描画・本番認可は実装しない。
+
+[Taxonomy](taxonomy.md)で分類条件、子孫選択、所属項目射影、重複所属groupを追加。他のgroupは従来通り互いに素。

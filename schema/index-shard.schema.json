@@ -318,6 +318,52 @@
                   },
                   "data": {
                     "type": "object"
+                  },
+                  "classifications": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                    },
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "uniqueItems": true
+                  },
+                  "profiles": {
+                    "type": "object",
+                    "properties": {
+                      "brain:taxonomy": {
+                        "type": "object",
+                        "properties": {
+                          "version": {
+                            "const": 1
+                          },
+                          "data": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "category"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "version",
+                          "data"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "brain:taxonomy"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -447,6 +493,39 @@
                                   "minItems": 0,
                                   "maxItems": 100,
                                   "uniqueItems": true
+                                },
+                                "categories_all": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 100,
+                                  "uniqueItems": true
+                                },
+                                "categories_any": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 100,
+                                  "uniqueItems": true
+                                },
+                                "categories_none": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                                  },
+                                  "minItems": 0,
+                                  "maxItems": 100,
+                                  "uniqueItems": true
+                                },
+                                "include_descendants": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [],
@@ -1213,7 +1292,8 @@
                                             "scope",
                                             "temporal",
                                             "shelf",
-                                            "revision"
+                                            "revision",
+                                            "classifications"
                                           ]
                                         },
                                         "minItems": 1,
@@ -1224,7 +1304,8 @@
                                         "enum": [
                                           "type",
                                           "status",
-                                          "shelf"
+                                          "shelf",
+                                          "category"
                                         ]
                                       },
                                       "sort": {

@@ -11,3 +11,7 @@ Migrate an existing Markdown repository gradually, on a separate branch or copy,
 7. Switch only after approval. Preserve rollback unless it would conflict with an explicit erasure request.
 
 No particular repository, viewer or scheduled task is modified by this draft.
+
+Apply [Compatibility](compatibility.md) to material without a reliable type or binding. Retain authorized originals as records/assets or leave them untouched with recoverable migration accounting; do not force classification.
+
+Do not mechanically promote all directory names, tags or aliases to categories. Create stable category concepts only where the distinction is useful and supported by evidence; unclassified material may remain unassigned. See [Taxonomy](taxonomy.md).

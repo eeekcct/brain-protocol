@@ -13,3 +13,7 @@ graph/timeline/bookshelf/table/chart/map/gallery/pageは任意能力。対応を
 [Extended views](views.md)とSemantic Profileは任意Reader能力で対応名・版を宣言。Writerは未知の外部Profileを保持。取込状態を使うMaintainerは原子的カーソル・再試行契約に従う。conformance/view-cases.jsonはmetric/UTCロールアップ期待値であり、描画や認可の証明ではない。
 
 名前付き射影・共通索引は任意能力。索引公開Writerは正本の完全な厳密転記を検証。Readerはhashと範囲を検査しfallback/部分を明示。通信再利用・認可は別証拠。参照テストはshard生成、古いentry、破損、差分再利用候補、射影・入口参照を検証し、実通信回数は証明しない。
+
+[Compatibility](compatibility.md)で保守的保持とfallbackを定義。参照比較は同一IDの既存不透明値・未知関係を検査するが隠れた参照や未登録ファイル保持は証明しない。
+
+分類対応はbrain:taxonomy-v1で宣言。参照検査はcategory ID、階層、所属参照、機能宣言、射影所属を検証する。比較器は既存category redirectも含め分類ID削除・非category化を保守的に拒否。統合の意味同等性や認可は機械保証しない。

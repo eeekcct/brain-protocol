@@ -1,0 +1,33 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "taxonomy-example",
+  "title": "Synthetic taxonomy",
+  "required_features": [
+    "brain:taxonomy-v1"
+  ],
+  "objects": [
+    "technology",
+    "operations",
+    "storage-category",
+    "database-category",
+    "legacy-storage",
+    "note-a",
+    "note-b",
+    "note-c",
+    "note-d",
+    "note-e",
+    "library"
+  ],
+  "home": [
+    "library"
+  ],
+  "entry_points": [
+    {
+      "id": "classifications",
+      "label": "Classifications",
+      "target": "library",
+      "view": "grouped"
+    }
+  ]
+}

@@ -23,3 +23,5 @@ An optional object `profiles` maps namespaced IDs to {version, data}. IDs use th
 | taxonomy | concept, collection | tags, aliases and part_of relations; do not merge ambiguous terms |
 
 Annotation selectors are anchored to the declared revision and path. Match exact quote and any supplied context without silently selecting one of multiple matches. An absent historical revision, changed text, ambiguous anchor or unavailable authorized body produces an unresolved annotation, not a guessed highlight. Do not send quote or content to external services implicitly. This is a small text-quote subset inspired by Web Annotation; other selector kinds are future work.
+
+An explicit `brain:taxonomy` profile with `data.kind=category` on a concept identifies a category node. Existing empty taxonomy profiles retain their descriptive meaning; see [Taxonomy](taxonomy.md).

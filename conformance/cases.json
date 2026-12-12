@@ -366,5 +366,103 @@
       }
     ],
     "valid": true
+  },
+  {
+    "id": "opaque-record-attachment",
+    "edits": [
+      {
+        "file": "objects/source-01/object.json",
+        "pointer": "/content/0/media_type",
+        "value": "application/octet-stream"
+      }
+    ],
+    "valid": true
+  },
+  {
+    "id": "unknown-core-object-type",
+    "edits": [
+      {
+        "file": "objects/source-01/object.json",
+        "pointer": "/type",
+        "value": "future-type"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "unknown-core-view",
+    "edits": [
+      {
+        "file": "objects/learning/object.json",
+        "pointer": "/data/views/0/kind",
+        "value": "future-view"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "unknown-optional-extension",
+    "edits": [
+      {
+        "file": "objects/source-01/object.json",
+        "pointer": "/extensions",
+        "value": {
+          "example.org:opaque": {
+            "values": [
+              null,
+              0,
+              false,
+              ""
+            ]
+          }
+        }
+      }
+    ],
+    "valid": true
+  },
+  {
+    "id": "compat-unknown-third-party-profile",
+    "edits": [
+      {
+        "file": "objects/source-01/object.json",
+        "pointer": "/profiles",
+        "value": {
+          "example.org:future": {
+            "version": 2,
+            "data": {
+              "value": null
+            }
+          }
+        }
+      }
+    ],
+    "valid": true
+  },
+  {
+    "id": "unknown-relation",
+    "edits": [
+      {
+        "file": "objects/source-01/object.json",
+        "pointer": "/relations",
+        "value": [
+          {
+            "type": "example.org:link",
+            "target": "storage"
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "id": "missing-required-value",
+    "edits": [
+      {
+        "file": "objects/source-01/object.json",
+        "pointer": "/title",
+        "value": null
+      }
+    ],
+    "valid": false
   }
 ]

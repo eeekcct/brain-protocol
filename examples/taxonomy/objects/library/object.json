@@ -1,0 +1,39 @@
+{
+  "id": "library",
+  "type": "collection",
+  "title": "Classification example",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "data": {
+    "query": {
+      "type": [
+        "record"
+      ],
+      "categories_any": [
+        "technology",
+        "operations"
+      ],
+      "include_descendants": true
+    },
+    "projections": [
+      {
+        "id": "by-category",
+        "kind": "objects",
+        "select": [
+          "title",
+          "classifications"
+        ],
+        "group_by": "category"
+      }
+    ],
+    "views": [
+      {
+        "id": "grouped",
+        "kind": "list",
+        "projection": "by-category"
+      }
+    ]
+  }
+}

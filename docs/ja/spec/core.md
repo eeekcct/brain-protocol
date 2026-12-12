@@ -40,3 +40,7 @@ manifestの protocol=brain と version=0.1.0-draft を照合する。未知の�
 [Compaction](compaction.md)と[Conformance](conformance.md)も参照。
 
 追加任意属性profiles、lifecycle、derivationと構造化scopeは[Profiles](profiles.md)、[Lifecycle](lifecycle.md)、[Derivation](derivation.md)に従う。
+
+[Compatibility](compatibility.md)で未分類原本、未知任意値、不正データ、未対応機能の扱いを定義する。
+
+任意classificationsは型、profile、tag、物理pathと独立した安定category IDの所属を記録。[Classification and taxonomy](taxonomy.md)参照。
