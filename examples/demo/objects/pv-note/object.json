@@ -1,0 +1,6 @@
+{
+  "id": "pv-note",
+  "type": "redirect",
+  "target": "storage",
+  "revision": 2
+}

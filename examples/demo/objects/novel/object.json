@@ -1,0 +1,25 @@
+{
+  "id": "novel",
+  "type": "work",
+  "title": "架空の物語",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "data": {
+    "shelf": "fiction",
+    "editions": [
+      {
+        "id": "first",
+        "title": "初版",
+        "chapters": [
+          {
+            "id": "one",
+            "title": "第一章",
+            "object": "chapter-01"
+          }
+        ]
+      }
+    ]
+  }
+}

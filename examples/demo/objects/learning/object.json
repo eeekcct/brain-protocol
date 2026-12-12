@@ -1,0 +1,27 @@
+{
+  "id": "learning",
+  "type": "collection",
+  "title": "学習",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "data": {
+    "query": {
+      "type": [
+        "concept"
+      ],
+      "tags_all": [
+        "kubernetes"
+      ]
+    },
+    "views": [
+      {
+        "kind": "list"
+      },
+      {
+        "kind": "graph"
+      }
+    ]
+  }
+}

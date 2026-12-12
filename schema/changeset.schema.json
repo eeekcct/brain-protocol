@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "base": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "enum": [
+              "create",
+              "enrich",
+              "revise",
+              "merge",
+              "split",
+              "refactor",
+              "archive",
+              "supersede",
+              "prune",
+              "conflict",
+              "purge"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                },
+                "expected_revision": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "id",
+                "expected_revision"
+              ],
+              "additionalProperties": false
+            },
+            "uniqueItems": false,
+            "minItems": 1
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "object": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                },
+                "locator": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "selector": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [],
+              "additionalProperties": false,
+              "oneOf": [
+                {
+                  "required": [
+                    "object"
+                  ],
+                  "not": {
+                    "required": [
+                      "locator"
+                    ]
+                  }
+                },
+                {
+                  "required": [
+                    "locator"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "object"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "revision"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "uniqueItems": false,
+            "minItems": 0
+          },
+          "destination": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "risk": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "operation",
+          "reason",
+          "targets",
+          "risk"
+        ],
+        "additionalProperties": false
+      },
+      "uniqueItems": false,
+      "minItems": 0
+    },
+    "review_scope": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+      },
+      "uniqueItems": true,
+      "minItems": 0
+    },
+    "pending": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": false,
+      "minItems": 0
+    }
+  },
+  "required": [
+    "id",
+    "base",
+    "created_at",
+    "changes",
+    "review_scope",
+    "pending"
+  ],
+  "additionalProperties": false
+}
