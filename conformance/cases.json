@@ -421,7 +421,7 @@
     "valid": true
   },
   {
-    "id": "unknown-third-party-profile",
+    "id": "compat-unknown-third-party-profile",
     "edits": [
       {
         "file": "objects/source-01/object.json",
