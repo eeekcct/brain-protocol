@@ -7,8 +7,8 @@
 | document | 選択Objectのprimary本文を宣言順 |
 | summary | 題と要約。欠損を無断生成しない |
 | tree | 選択済みpart_of（子→親）。複数親可、リンクを繰り返しても実体を複製しない |
-| calendar | date_fieldはtimeline同様。表示タイムゾーンを明示、欠損を省略し範囲表示 |
-| route | datasetのWGS84度の緯度経度、datetimeのorder_by。時刻昇順、同値CSV順。無効・欠損座標で経路を切断、補間なし |
+| calendar | date_fieldと任意history_ofはtimelineと同じ日時・縮約規則。表示タイムゾーンを明示、欠損を省略し範囲表示 |
+| route | datasetのWGS84度の緯度経度、datetimeのorder_by。order_by欠損行を除外し件数明示、時刻昇順、同値CSV順。無効・欠損座標で経路を切断、補間なし |
 | metric | dataset・field・operation、単一値と単位・範囲 |
 | comparison | 型付き表、単位・null・ヘッダー保持 |
 | procedure | brain:procedureの工程順 |

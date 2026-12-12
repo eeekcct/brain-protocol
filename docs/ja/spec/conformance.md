@@ -9,3 +9,5 @@
 | Maintainer | Writerに加え方針、照合、既存領域レビュー、ステージング、期待revision・保護検査、不明損失の保留、実際の結果の証拠 |
 
 graph/timeline/bookshelf/table/chart/map/gallery/pageは任意能力。対応を宣言し未対応時はフォールバック。pageは順序付きsectionリンク一覧でもよい。AIアルゴリズムやUIは規定しない。conformance/cases.jsonは合成fixtureに対する言語非依存変更と期待結果。Pythonは限定的な参照検証器。認可、意味保持、正確性、実際の原子性は別証拠が必要。
+
+[Extended views](views.md)とSemantic Profileは任意Reader能力で対応名・版を宣言。Writerは未知の外部Profileを保持。取込状態を使うMaintainerは原子的カーソル・再試行契約に従う。conformance/view-cases.jsonはmetric/UTCロールアップ期待値であり、描画や認可の証明ではない。

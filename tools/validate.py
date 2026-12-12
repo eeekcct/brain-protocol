@@ -60,7 +60,7 @@ def validate(root):
     if m.get('required_features'): fail('unsupported required_features')
     if 'maintenance' in m: check('maintenance',load(within(root,m['maintenance'])))
     ingestion=load(within(root,m['ingestion'])) if 'ingestion' in m else None
-    if ingestion is not None: check('ingestion',ingestion)
+    if 'ingestion' in m: check('ingestion',ingestion)
     ids=set(m['objects']); tomb=set(m.get('tombstones',[]))
     if ids&tomb: fail('live/tombstone ID overlap')
     objects={}; cols={}

@@ -7,8 +7,8 @@ These are optional reader capabilities using the existing collection/page model.
 | document | Selected primary content in declared order |
 | summary | Selected titles and summaries; missing is not generated silently |
 | tree | Selected part_of edges (child to parent); multiple parents allowed, repeat links not duplicate objects; roots have no selected parent |
-| calendar | date_field, same temporal semantics as timeline; group by reader-disclosed timezone; absent dates omitted with coverage |
-| route | Dataset latitude/longitude numeric degree columns, order_by datetime column; WGS84; ascending instant, ties CSV order; break paths at missing/invalid coordinates; no routing interpolation |
+| calendar | date_field and optional history_of, same temporal and compaction semantics as timeline; group by reader-disclosed timezone; absent dates omitted with coverage |
+| route | Dataset latitude/longitude numeric degree columns, order_by datetime column; WGS84; omit rows with missing order_by and disclose count; ascending instant, ties CSV order; break paths at missing/invalid coordinates; no routing interpolation |
 | metric | Dataset, field and operation; one scalar with unit and input coverage |
 | comparison | Typed dataset rows and columns; preserve units, nulls and headers |
 | procedure | brain:procedure steps in declared order |

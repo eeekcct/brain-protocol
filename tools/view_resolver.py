@@ -97,13 +97,25 @@ def resolve_view(root, collection, view_id):
     # Local trusted/authorized fixture only. Production adapters own authorization.
     from validate import validate,load,within
     root=Path(root).resolve();validate(root)
+    ids=set(load(within(root,'brain.json'))['objects'])
+    def raw(i):
+        require(i in ids,'object not in manifest')
+        return load(within(root,'objects/'+i+'/object.json'))
     def get(i):
-        o=load(within(root,'objects/'+i+'/object.json'))
+        o=raw(i)
         return get(o['target']) if o['type']=='redirect' else o
+    def current(o):
+        for s in o.get('derivation',{}).get('sources',[]):
+            source=raw(s['object'])
+            if source['type']=='redirect' or source['revision']!=s['revision'] or not current(source):
+                return False
+        return True
     coll=get(collection);require(coll['type']=='collection','not a collection')
+    require(current(coll),'stale derived collection')
     v=next((v for v in coll['data']['views'] if v.get('id')==view_id),None)
     require(v is not None and v['kind'] in ('metric','rollup-chart'),'unsupported resolver view')
-    o=get(v['dataset']);d=o['data'];cs={c['name']:c for c in d['columns']}
+    o=get(v['dataset']);require(current(o),'stale derived dataset')
+    d=o['data'];cs={c['name']:c for c in d['columns']}
     with within(root/'objects'/o['id'],d['path']).open(encoding='utf-8',newline='') as f:
         rows=[]
         for r in csv.DictReader(f):

@@ -16,7 +16,7 @@ A collection's `data` has `query` and `views`. Query combines type, tags_all, st
 | bookshelf | Works only; preserve edition and chapter order |
 | table | Typed dataset rows and columns |
 | chart | Dataset x/y columns with units |
-| map | WGS84 latitude/longitude point coordinates; routes deferred |
+| map | WGS84 latitude/longitude point coordinates; use route for paths |
 | gallery | Image assets and image covers or attachments |
 
 Views are ordered `{kind,label,...}` entries with optional stable `id`, unique within the collection. Table/chart/map specify a dataset ID; chart specifies x/y; map specifies latitude/longitude; the dataset must be included by the collection query. Timeline specifies date_field and optional history_of (subject ID); follow [Compaction](compaction.md) coverage rules. Unsupported views fall back to a list with a reason. Presentation hints do not prescribe layouts, colors, navigation or particular application identifiers.

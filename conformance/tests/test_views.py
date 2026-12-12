@@ -1,4 +1,4 @@
-import json, sys, unittest
+import json, sys, unittest, shutil, tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools'))
@@ -17,3 +17,18 @@ class Views(unittest.TestCase):
         with self.assertRaises(ValueError): metric([{'x':'1e308'},{'x':'1e308'}],'x','sum',{'type':'number'})
     def test_large_integer(self):
         with self.assertRaises(ValueError): metric([{'x':'9007199254740992'}],'x','sum',{'type':'integer'})
+
+    def test_unlisted_collection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/'demo';shutil.copytree(ROOT/'examples/demo',root)
+            shutil.copytree(root/'objects/activity',root/'objects/unlisted')
+            with self.assertRaisesRegex(ValueError,'not in manifest'):
+                resolve_view(root,'unlisted','total')
+    def test_stale_derivation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/'demo';shutil.copytree(ROOT/'examples/demo',root)
+            p=root/'objects/measurements/object.json';o=json.loads(p.read_text())
+            o['derivation']={'sources':[{'object':'storage','revision':1}],'method':'aggregate','recipe':'synthetic','reproducible':False}
+            p.write_text(json.dumps(o))
+            with self.assertRaisesRegex(ValueError,'stale derived dataset'):
+                resolve_view(root,'activity','total')
