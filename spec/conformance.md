@@ -16,4 +16,4 @@ Named projections and portable indexes are optional capabilities. A writer publi
 
 [Compatibility](compatibility.md) specifies conservative preservation and fallback behavior. Reference comparison checks existing opaque optional values and unknown relations at the same identity, but does not establish hidden-reference or unlisted-file preservation.
 
-Taxonomy support is declared with `brain:taxonomy-v1`. Reference checks validate category identity, hierarchy, classification references, feature declarations and named projection membership. The comparator conservatively rejects category identity removal or conversion to a non-category. Semantic equivalence of merged categories and actual authorization are not mechanically certified.
+Taxonomy support is declared with `brain:taxonomy-v1`. Reference checks validate category identity, hierarchy, classification references, feature declarations and named projection membership. The comparator conservatively rejects category identity removal or conversion to a non-category, including existing category redirects. Semantic equivalence of merged categories and actual authorization are not mechanically certified.

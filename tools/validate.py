@@ -242,9 +242,14 @@ def compare(before,after):
         preserve_opaque(o.get('extensions',{}),(n or {}).get('extensions',{}),'object extension')
         preserve_opaque(opaque_profiles(o),opaque_profiles(n or {}),'profile')
         if not opaque_relations(o)<=opaque_relations(n or {}):fail('opaque relation changed')
-        if is_category(o):
+        # A category alias remains a category identity after a merge, including
+        # in subsequent comparisons when no current object references the alias.
+        was_category_alias=o['type']=='redirect' and is_category(b.get(o['target'],{}))
+        if is_category(o) or was_category_alias:
             if n is None or not is_category(a.get(n.get('target'),{}) if n['type']=='redirect' else n):
                 fail('category identity must remain a category or redirect to a category')
+            if was_category_alias and n['type']!='redirect':
+                fail('category redirect identity cannot be reused')
         if n is None:
             if exact or ret:fail('protected object removed')
             if i not in am.get('tombstones',[]):fail('missing tombstone')

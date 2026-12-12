@@ -57,3 +57,5 @@ Maintain entry points, collection projections and default views alongside conten
 [Compatibility](compatibility.md) distinguishes deferred interpretation from loss. Preserve opaque optional values and unknown relation pairs, defer destructive changes affecting them, and do not prune unlisted material merely for being outside the manifest.
 
 Review category meaning, multiple assignments, ambiguous aliases, hierarchy and collection predicates as part of ordinary maintenance. Reclassify only with evidence; retain stable identity, reconcile references before publishing and do not prune merely because classification is absent. See [Taxonomy](taxonomy.md).
+
+Include deferred classification/interpretation in bounded recurring review. Apply admission scope and idempotent source reconciliation before adding opaque originals; keep recoverable reasons and continuation references rather than endlessly importing copies. See [Compatibility](compatibility.md).

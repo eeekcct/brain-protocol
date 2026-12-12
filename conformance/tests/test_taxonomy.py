@@ -87,3 +87,30 @@ class TaxonomyCases(unittest.TestCase):
         entry=read_index(old,load(old/'brain.json'))['learning']
         self.assertNotIn('profiles',entry['metadata'])
         self.assertEqual(validate(old),10)
+
+    def test_old_category_alias_cannot_be_retired_or_repurposed(self):
+        # Remove the final live use of the alias; external bookmarks may still
+        # refer to it and must retain their meaning.
+        self.object('note-a',lambda o:o.update(classifications=['storage-category','database-category'],revision=2))
+        after=Path(self.tmp.name)/'after';shutil.copytree(self.root,after)
+        self.object('legacy-storage',lambda o:o.update(target='note-a',revision=3),after)
+        validate(after)
+        with self.assertRaisesRegex(ValueError,'category identity'):compare(self.root,after)
+        self.object('legacy-storage',lambda o:o.update(target='storage-category',revision=3),after)
+        self.edit('brain.json',lambda m:(m['objects'].remove('legacy-storage'),m.update(tombstones=['legacy-storage'])),after)
+        validate(after)
+        with self.assertRaisesRegex(ValueError,'category identity'):compare(self.root,after)
+    def test_category_alias_not_reused_as_category(self):
+        after=Path(self.tmp.name)/'after';shutil.copytree(self.root,after)
+        replacement=load(self.root/'objects/storage-category/object.json')
+        replacement.update(id='legacy-storage',revision=3)
+        self.object('legacy-storage',lambda o:(o.clear(),o.update(replacement)),after)
+        validate(after)
+        with self.assertRaisesRegex(ValueError,'category redirect identity'):compare(self.root,after)
+    def test_flatten_category_alias_after_second_merge(self):
+        after=Path(self.tmp.name)/'after';shutil.copytree(self.root,after)
+        self.object('storage-category',lambda o:(o.clear(),o.update(id='storage-category',type='redirect',target='database-category',revision=2)),after)
+        self.object('legacy-storage',lambda o:o.update(target='database-category',revision=3),after)
+        self.assertEqual(compare(self.root,after),11)
+        result=resolve_projection(after,'library','by-category')
+        self.assertEqual(result['items'][0]['classifications'],['database-category'])

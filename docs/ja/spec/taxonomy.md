@@ -12,7 +12,7 @@ categoryの既存part_of relationが上位categoryを表す。親は0個以上�
 
 redirectでもcategoryでもない通常Objectは任意classifications（1〜100個、一意のcategory ID）を持てる。省略は直接所属の記録なしで、該当分類が存在しないという証拠ではない。直接redirectで正規IDに解決・重複除去し、未知/tombstone/非categoryは不正。category自体はclassificationsでなく階層を用いる。祖先への自動所属は保存しない。Readerは正本を複製せず複数groupに同一Objectを表示できる。
 
-categoryのstatusと所属は独立。archived/supersededへの明示参照は有効、statusを開示して所属の無断削除や代替をしない。結果Objectには通常のactive既定を適用。意味が同等な統合のみ安定IDのredirectで表す。改名・階層移動・再分類でIDを変えない。曖昧な分割は複数先redirectでなくレビューと明示的な所属/queryの再割当。
+categoryのstatusと所属は独立。archived/supersededへの明示参照は有効、statusを開示して所属の無断削除や代替をしない。結果Objectには通常のactive既定を適用。意味が同等な統合のみ安定IDのredirectで表す。改名・階層移動・再分類でIDを変えない。統合済みcategoryのredirectも、現行Objectからの参照がなくなった後のsnapshotで分類IDとして保持する。追加の同等統合時は最終categoryへ直接解決し、通常保守で別用途への再利用や独立categoryとしての復活を行わない。曖昧な分割は複数先redirectでなくレビューと明示的な所属/queryの再割当。
 
 ## 3. QueryとProjection
 
@@ -30,6 +30,6 @@ collection queryの任意categories_all、categories_any、categories_none。all
 
 ## 5. 保守
 
-分類は変化する解釈。原本record/asset、安定IDを保持し、未分類を許容、不確かな所属を確定事実と区別。通常知識/変更計画に根拠・理由を記録可。category ID参照・query・entry point・索引再生成を同一snapshotで照合して原子的公開。分類やcollection廃止を理由に知識を消さない。保守的比較器は既存category IDの削除・非category化を拒否し、categoryへのredirectは許容。明示レビュー済み移行/消去は別。曖昧ラベル・継承所属を含む統合の意味レビューは別途必要。自動分類アルゴリズムやMaintenanceを超える必須周期は規定しない。
+分類は変化する解釈。原本record/asset、安定IDを保持し、未分類を許容、不確かな所属を確定事実と区別。通常知識/変更計画に根拠・理由を記録可。category ID参照・query・entry point・索引再生成を同一snapshotで照合して原子的公開。分類やcollection廃止を理由に知識を消さない。保守的比較器は既存category IDの削除・非category化を拒否し、categoryへのredirectは許容。既存category redirectはcategory redirectとして保持。明示レビュー済み移行/消去は別。曖昧ラベル・継承所属を含む統合の意味レビューは別途必要。自動分類アルゴリズムやMaintenanceを超える必須周期は規定しない。
 
 [Compatibility](compatibility.md)、[Profiles](profiles.md)、[Projections](projections.md)、[Index](index.md)参照。
