@@ -1,0 +1,25 @@
+# Semantic profiles — 0.1.0-draft
+
+Object type identifies the primary meaning; semantic profiles describe additional structured meaning, media types describe bytes, and views describe presentation. These dimensions MUST NOT be conflated. A record of a trip and its geographic dataset need not use the same object type. Profiles do not authorize collection, deletion or access.
+
+An optional object `profiles` maps namespaced IDs to {version, data}. IDs use the namespace:name grammar in the schema. The brain namespace is reserved. Known profile versions in this draft are 1; unsupported versions of known profiles require an explicit version upgrade to this draft. Unknown third-party profiles MUST be preserved by writers; readers MAY ignore them and use the core type and safe fallback. Multiple profiles can coexist; the base type still governs required fields. Unknown profile fields are not an execution mechanism.
+
+| Profile (brain namespace) | Allowed type | Data and semantics |
+|---|---|---|
+| question | record, concept | state open/investigating/resolved; resolved requires resolution object; asking does not prove understanding |
+| procedure | concept, work | ordered steps with unique stable IDs, titles and instructions; optional requirements |
+| entity | record, concept | kind (e.g. place or organization), not a claim of verified identity |
+| annotation | record | target object, exact revision, declared text path, nonempty exact quote, optional prefix/suffix |
+| workflow | project, record, concept | state label; separate from archival status |
+| time-series | dataset | time_field must be a datetime column |
+| measurement | dataset | value_field must be numeric and have a unit |
+| geo-spatial | dataset | numeric latitude and longitude columns in degree, WGS84 |
+| activity | record | kind label, not domain-specific storage |
+| architecture | concept, project | relations and content supply the structure |
+| book | work | ordered editions and chapters |
+| model-3d | asset | declared media supplies model bytes |
+| comparison | dataset | typed rows and comparable units |
+| learning-path | collection | depends_on relations express prerequisites, not proof of mastery |
+| taxonomy | concept, collection | tags, aliases and part_of relations; do not merge ambiguous terms |
+
+Annotation selectors are anchored to the declared revision and path. Match exact quote and any supplied context without silently selecting one of multiple matches. An absent historical revision, changed text, ambiguous anchor or unavailable authorized body produces an unresolved annotation, not a guessed highlight. Do not send quote or content to external services implicitly. This is a small text-quote subset inspired by Web Annotation; other selector kinds are future work.

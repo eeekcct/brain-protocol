@@ -12,7 +12,7 @@ Distillation maintains canonical, useful knowledge, not an ever-growing collecti
 4. Plan a change set with reasons, target IDs, expected revisions, evidence, destinations and potential loss. Check policy; do not apply pending approvals.
 5. Stage changes and validate structure, references, policy, original hashes and differences. Review whether unique meaning, evidence, dates, certainty and applicability survive consolidation or pruning. Mechanical validation alone cannot prove this.
 6. Commit atomically only if the base snapshot and expected revisions match. Reconcile on conflict. Git may use one commit and compare-and-swap on the expected HEAD. Do not describe partial success as full success.
-7. Read back remote state when applicable. Advance ingestion cursors only for successfully handled input. Use stable source keys and content hashes to avoid duplicate imports. Report actual changes, deferred work, errors and the next review scope.
+7. Read back remote state when applicable. Advance ingestion cursors under [Ingestion](ingestion.md), with durable accounting of successful, excluded and retryable input. Use stable source keys and content hashes to avoid duplicate imports. Report actual changes, deferred work, errors and the next review scope.
 
 ## 3. Operation semantics
 

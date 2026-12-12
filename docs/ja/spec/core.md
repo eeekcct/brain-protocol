@@ -38,3 +38,5 @@ provenance は `assertion`（observation / statement / inference / hypothesis / 
 manifestの protocol=brain と version=0.1.0-draft を照合する。未知のバージョンを既知とみなさない。追加情報は extensions の名前空間付きキー（例 org.example:score）へ置く。Readerは未対応の拡張を無視でき、Writerは理解できない拡張を保存時に保持する。未知の必須機能が宣言された場合は書込みを拒否し、閲覧は可能範囲を明示する。JSON Schemaは構造検証、意味的制約は別の検証を必要とする。規格への適合は認証・暗号化・安全性の保証ではない。
 
 [Compaction](compaction.md)と[Conformance](conformance.md)も参照。
+
+追加任意属性profiles、lifecycle、derivationと構造化scopeは[Profiles](profiles.md)、[Lifecycle](lifecycle.md)、[Derivation](derivation.md)に従う。

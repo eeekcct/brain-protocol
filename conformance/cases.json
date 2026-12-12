@@ -103,5 +103,188 @@
       }
     ],
     "valid": false
+  },
+  {
+    "id": "invalid-profile-type",
+    "edits": [
+      {
+        "file": "objects/storage/object.json",
+        "pointer": "/profiles",
+        "value": {
+          "brain:book": {
+            "version": 1,
+            "data": {}
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "invalid-verified-time",
+    "edits": [
+      {
+        "file": "objects/storage/object.json",
+        "pointer": "/lifecycle",
+        "value": {
+          "verified_at": "2026-02-01T00:00:00Z"
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "bad-rollup-column",
+    "edits": [
+      {
+        "file": "objects/activity/object.json",
+        "pointer": "/data/views/5/aggregate/time_field",
+        "value": "value"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "valid-scope",
+    "edits": [
+      {
+        "file": "objects/storage/object.json",
+        "pointer": "/scope",
+        "value": {
+          "subject": "example",
+          "versions": [
+            "1"
+          ]
+        }
+      }
+    ],
+    "valid": true
+  },
+  {
+    "id": "bad-ingestion-receipt",
+    "edits": [
+      {
+        "file": "ingestion.json",
+        "pointer": "/sources/0/items/1/status",
+        "value": "not-a-state"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "future-derived-source",
+    "edits": [
+      {
+        "file": "objects/storage/object.json",
+        "pointer": "/derivation",
+        "value": {
+          "sources": [
+            {
+              "object": "source-01",
+              "revision": 99
+            }
+          ],
+          "method": "summary",
+          "recipe": "Example",
+          "reproducible": false
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "derivation-cycle",
+    "valid": false,
+    "edits": [
+      {
+        "file": "objects/storage/object.json",
+        "pointer": "/derivation",
+        "value": {
+          "sources": [
+            {
+              "object": "measurements",
+              "revision": 1
+            }
+          ],
+          "method": "summary",
+          "recipe": "Synthetic example",
+          "reproducible": false
+        }
+      },
+      {
+        "file": "objects/measurements/object.json",
+        "pointer": "/derivation",
+        "value": {
+          "sources": [
+            {
+              "object": "storage",
+              "revision": 2
+            }
+          ],
+          "method": "summary",
+          "recipe": "Synthetic example",
+          "reproducible": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "duplicate-ingestion-identity",
+    "valid": false,
+    "edits": [
+      {
+        "file": "ingestion.json",
+        "pointer": "/sources/0/items/1/key",
+        "value": "sample-1"
+      },
+      {
+        "file": "ingestion.json",
+        "pointer": "/sources/0/items/1/digest",
+        "value": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  },
+  {
+    "id": "same-ingestion-key-new-digest",
+    "valid": true,
+    "edits": [
+      {
+        "file": "ingestion.json",
+        "pointer": "/sources/0/items/1/key",
+        "value": "sample-1"
+      }
+    ]
+  },
+  {
+    "id": "unknown-third-party-profile",
+    "valid": true,
+    "edits": [
+      {
+        "file": "objects/storage/object.json",
+        "pointer": "/profiles",
+        "value": {
+          "example:custom": {
+            "version": 2,
+            "data": {}
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "unknown-reserved-profile",
+    "valid": false,
+    "edits": [
+      {
+        "file": "objects/storage/object.json",
+        "pointer": "/profiles",
+        "value": {
+          "brain:unknown": {
+            "version": 1,
+            "data": {}
+          }
+        }
+      }
+    ]
   }
 ]

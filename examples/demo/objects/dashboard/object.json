@@ -24,6 +24,24 @@
         "label": "Learning",
         "collection": "learning",
         "view": "list"
+      },
+      {
+        "id": "total",
+        "label": "Total",
+        "collection": "activity",
+        "view": "total"
+      },
+      {
+        "id": "monthly",
+        "label": "Monthly",
+        "collection": "activity",
+        "view": "monthly"
+      },
+      {
+        "id": "route",
+        "label": "Route",
+        "collection": "activity",
+        "view": "route"
       }
     ]
   }

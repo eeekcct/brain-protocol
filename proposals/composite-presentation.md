@@ -1,6 +1,6 @@
 # Composite presentation — proposal
 
-**Historical proposal:** the core retention/page binding is now normative in [Presentation](../spec/presentation.md). Remaining ideas are non-normative; old field examples are not current contracts.
+**Historical proposal:** the core retention/page binding is now normative in [Presentation](../spec/presentation.md). See [Extended views](../spec/views.md) for the now-defined view and aggregation subset. The text below is historical and non-normative; it is not a current contract.
 
 
 Status: exploratory. A viewer should construct useful experiences from portable semantic definitions, not application-specific screen layouts or executable code.

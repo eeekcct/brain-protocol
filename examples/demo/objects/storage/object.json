@@ -44,5 +44,22 @@
   "history": {
     "mode": "snapshot",
     "reduced": true
+  },
+  "scope": {
+    "subject": "storage",
+    "environment": "synthetic example"
+  },
+  "lifecycle": {
+    "maturity": "draft",
+    "review_on": [
+      "source_change",
+      "correction"
+    ]
+  },
+  "profiles": {
+    "brain:architecture": {
+      "version": 1,
+      "data": {}
+    }
   }
 }

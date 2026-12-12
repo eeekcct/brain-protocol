@@ -16,7 +16,7 @@ A collection's `data` has `query` and `views`. Query combines type, tags_all, st
 | bookshelf | Works only; preserve edition and chapter order |
 | table | Typed dataset rows and columns |
 | chart | Dataset x/y columns with units |
-| map | WGS84 latitude/longitude point coordinates; routes deferred |
+| map | WGS84 latitude/longitude point coordinates; use route for paths |
 | gallery | Image assets and image covers or attachments |
 
 Views are ordered `{kind,label,...}` entries with optional stable `id`, unique within the collection. Table/chart/map specify a dataset ID; chart specifies x/y; map specifies latitude/longitude; the dataset must be included by the collection query. Timeline specifies date_field and optional history_of (subject ID); follow [Compaction](compaction.md) coverage rules. Unsupported views fall back to a list with a reason. Presentation hints do not prescribe layouts, colors, navigation or particular application identifiers.
@@ -37,4 +37,4 @@ Basic search covers title, aliases, tags, summary, type and ID. Full text, headi
 
 A page has `data.sections` (1–100 ordered entries), each with a unique stable `id`, `label` and either `object` (non-page, non-collection object shown in detail) or `collection` and `view` (stable view ID). Resolve redirects before type checking. Nested pages are not supported. A section references content rather than duplicating it. Optional manifest `home` lists page/collection IDs in order; resolve and deduplicate canonical IDs. When absent, expose active pages/collections alongside ordinary search. Layout is reader-owned. Unsupported sections fall back to safe links/list/metadata with a reason; distinguish empty, unavailable, partial and reduced coverage. Authorization applies to each section.
 
-Calendar, routes, model, comparison, kanban, diff, recipe and computed aggregations remain proposals. Precomputed typed datasets can be displayed now.
+See [Extended views](views.md) for additional view kinds and deterministic metrics/UTC rollups. [Derivation and projection](derivation.md) describes overview, standard and full access. Precomputed typed datasets remain supported.
