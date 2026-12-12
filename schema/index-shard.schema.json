@@ -1615,11 +1615,17 @@
                 "additionalProperties": false
               }
             ]
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "sha256",
-          "metadata"
+          "metadata",
+          "size"
         ],
         "additionalProperties": false
       },

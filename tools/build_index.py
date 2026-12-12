@@ -25,7 +25,8 @@ def metadata(o):
 def expected(root,o):
     from validate import within
     p=within(root,'objects/'+o['id']+'/object.json')
-    return {'sha256':digest(p.read_bytes()),'metadata':metadata(o)}
+    data=p.read_bytes()
+    return {'sha256':digest(data),'size':len(data),'metadata':metadata(o)}
 
 def read_index(root,m):
     """Check index structure, checksums and coverage without fetching object files."""
@@ -40,6 +41,7 @@ def read_index(root,m):
         path=d['path']
         if path in seen:raise ValueError('duplicate index shard')
         seen.add(path);p=within(root,path)
+        if p.stat().st_size!=d['size']:raise ValueError('index byte size mismatch')
         if digest(p.read_bytes())!=d['sha256']:raise ValueError('index checksum mismatch')
         shard=load(p);check('index-shard',shard)
         if len(shard['entries'])!=d['count']:raise ValueError('index count mismatch')
@@ -70,9 +72,10 @@ def replace_file(path,data):
     finally:
         if os.path.exists(name):os.unlink(name)
 
-def build(root,prefix_length=0):
+def build(root,prefix_length=0,max_shard_bytes=512*1024):
     from validate import validate,load,within,check
     if prefix_length not in (0,1,2):raise ValueError('prefix length must be 0, 1 or 2')
+    if not isinstance(max_shard_bytes,int) or max_shard_bytes<1:raise ValueError('invalid shard byte limit')
     root=Path(root).resolve();validate(root,verify_index=False)
     mp=within(root,'brain.json');m=load(mp);old=m.get('index',{}).get('shards',[])
     directory=root/'index'
@@ -80,13 +83,33 @@ def build(root,prefix_length=0):
     groups={}
     for i in sorted(m['objects']):
         o=load(within(root,'objects/'+i+'/object.json'))
-        key=digest(i.encode('ascii'))[:prefix_length] or 'all'
+        key=digest(i.encode('ascii'))[:prefix_length]
         groups.setdefault(key,[]).append(expected(root,o))
-    prepared={}
-    for key,entries in sorted(groups.items()):
-        shard={'version':1,'entries':entries};check('index-shard',shard)
-        path='index/'+key+'.json';data=encoded(shard);prepared[path]=data
-    m['index']={'version':1,'shards':[{'path':p,'sha256':digest(data),'count':len(groups[Path(p).stem])} for p,data in prepared.items()]}
+    prepared={};descriptors=[]
+    # Keep existing split boundaries to avoid merging and refetching unaffected
+    # partitions after deletion. Only preserve recognized generator names.
+    import re
+    old_prefixes=[Path(d['path']).stem for d in old
+                  if re.fullmatch(r'index/[0-9a-f]{1,64}\.json',d['path'])]
+    split_prefixes={p[:n] for p in old_prefixes for n in range(len(p))}
+    pending=list(reversed(sorted(groups.items())))
+    while pending:
+        key,entries=pending.pop()
+        shard={'version':1,'entries':entries};data=encoded(shard)
+        if len(data)>max_shard_bytes or len(entries)>100000 or key in split_prefixes:
+            if len(entries)==1 and len(data)>max_shard_bytes:raise ValueError('single index entry exceeds shard byte limit')
+            if len(key)>=64:raise ValueError('cannot split index further')
+            sub={}
+            for e in entries:
+                k=digest(e['metadata']['id'].encode('ascii'))[:len(key)+1]
+                sub.setdefault(k,[]).append(e)
+            pending.extend(reversed(sorted(sub.items())))
+            continue
+        check('index-shard',shard)
+        path='index/'+(key or 'all')+'.json';prepared[path]=data
+        descriptors.append({'path':path,'sha256':digest(data),'size':len(data),'count':len(entries)})
+        if len(descriptors)>4096:raise ValueError('too many index shards')
+    m['index']={'version':1,'shards':descriptors}
     check('manifest',m)
     directory.mkdir(exist_ok=True)
     for path,data in prepared.items():
@@ -106,13 +129,14 @@ def build(root,prefix_length=0):
 def plan_shards(previous,current,*,same_repository=False):
     """Candidate reuse only; callers establish repository identity and access."""
     same_scope=same_repository and previous.get('id')==current.get('id') and previous.get('version')==current.get('version')
-    old={d['sha256'] for d in previous.get('index',{}).get('shards',[])} if same_scope else set()
-    return {'reuse':[d['path'] for d in current.get('index',{}).get('shards',[]) if d['sha256'] in old],
-            'fetch':[d['path'] for d in current.get('index',{}).get('shards',[]) if d['sha256'] not in old]}
+    old={(d['sha256'],d['size']) for d in previous.get('index',{}).get('shards',[])} if same_scope else set()
+    return {'reuse':[d['path'] for d in current.get('index',{}).get('shards',[]) if (d['sha256'],d['size']) in old],
+            'fetch':[d['path'] for d in current.get('index',{}).get('shards',[]) if (d['sha256'],d['size']) not in old]}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('root',type=Path);p.add_argument('--prefix-length',type=int,choices=(0,1,2),default=0)
-    args=p.parse_args();print(json.dumps(build(args.root,args.prefix_length),indent=2))
+    p.add_argument('--max-shard-bytes',type=int,default=512*1024)
+    args=p.parse_args();print(json.dumps(build(args.root,args.prefix_length,args.max_shard_bytes),indent=2))
 
 if __name__=='__main__':main()

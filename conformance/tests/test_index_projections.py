@@ -36,11 +36,11 @@ class IndexedBundle(unittest.TestCase):
         self.assertEqual(plan_shards(new,new,same_repository=True)['fetch'],[])
     def test_corruption(self):
         build(self.root);m=self.manifest();p=self.root/m['index']['shards'][0]['path']
-        p.write_bytes(p.read_bytes()+b' ')
+        data=p.read_bytes();p.write_bytes(b' '+data[1:])
         with self.assertRaisesRegex(ValueError,'checksum mismatch'):validate(self.root)
     def test_missing_coverage_even_with_correct_hash(self):
         build(self.root);m=self.manifest();d=m['index']['shards'][0];p=self.root/d['path'];s=load(p);s['entries'].pop()
-        data=json.dumps(s).encode();p.write_bytes(data);d.update(count=len(s['entries']),sha256=hashlib.sha256(data).hexdigest())
+        data=json.dumps(s).encode();p.write_bytes(data);d.update(count=len(s['entries']),sha256=hashlib.sha256(data).hexdigest(),size=len(data))
         (self.root/'brain.json').write_text(json.dumps(m))
         with self.assertRaisesRegex(ValueError,'coverage mismatch'):validate(self.root)
     def test_repartition_removes_obsolete_declared_shard(self):
@@ -83,7 +83,7 @@ class IndexedBundle(unittest.TestCase):
         build(self.root);m=self.manifest();d=m['index']['shards'][0];p=self.root/d['path'];s=load(p)
         entry=next(e for e in s['entries'] if e['metadata']['id']=='storage')
         entry['metadata']['title']='Misleading title'
-        data=json.dumps(s).encode();p.write_bytes(data);d['sha256']=hashlib.sha256(data).hexdigest()
+        data=json.dumps(s).encode();p.write_bytes(data);d.update(sha256=hashlib.sha256(data).hexdigest(),size=len(data))
         (self.root/'brain.json').write_text(json.dumps(m))
         with self.assertRaisesRegex(ValueError,'stale or inconsistent index'):validate(self.root)
     def test_index_empty_brain(self):
@@ -92,3 +92,29 @@ class IndexedBundle(unittest.TestCase):
         self.assertEqual(build(self.root)['shards'],[])
         self.assertEqual(read_index(self.root,self.manifest()),{})
         self.assertEqual(validate(self.root),0)
+
+    def test_byte_sizes_and_split(self):
+        build(self.root);m=self.manifest();d=m['index']['shards'][0]
+        self.assertEqual(d['size'],(self.root/d['path']).stat().st_size)
+        entries=read_index(self.root,m)
+        for i,e in entries.items():
+            self.assertEqual(e['size'],(self.root/'objects'/i/'object.json').stat().st_size)
+        # Select a limit large enough for the biggest entry but below the full shard.
+        from build_index import encoded
+        limit=max(len(encoded({'version':1,'entries':[e]})) for e in entries.values())
+        self.assertLess(limit,d['size'])
+        build(self.root,max_shard_bytes=limit)
+        new=self.manifest();self.assertGreater(len(new['index']['shards']),1)
+        self.assertTrue(all(x['size']<=limit for x in new['index']['shards']))
+        self.assertEqual(validate(self.root),10)
+        build(self.root,max_shard_bytes=d['size'])
+        self.assertEqual(self.manifest()['index'],new['index'])
+    def test_wrong_byte_size(self):
+        build(self.root)
+        self.edit('brain.json',lambda m:m['index']['shards'][0].update(size=1))
+        with self.assertRaisesRegex(ValueError,'byte size mismatch'):validate(self.root)
+    def test_oversize_entry_fails_before_publication(self):
+        before=(self.root/'brain.json').read_bytes()
+        with self.assertRaisesRegex(ValueError,'single index entry exceeds'):build(self.root,max_shard_bytes=1)
+        self.assertEqual((self.root/'brain.json').read_bytes(),before)
+        self.assertFalse((self.root/'index').exists())
