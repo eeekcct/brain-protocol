@@ -24,5 +24,24 @@
     "library",
     "learning"
   ],
-  "ingestion": "ingestion.json"
+  "ingestion": "ingestion.json",
+  "entry_points": [
+    {
+      "id": "reading",
+      "label": "Library",
+      "target": "library",
+      "view": "shelf"
+    },
+    {
+      "id": "learn",
+      "label": "Learning",
+      "target": "learning"
+    },
+    {
+      "id": "metrics",
+      "label": "Monthly measurements",
+      "target": "activity",
+      "projection": "monthly-distance"
+    }
+  ]
 }

@@ -34,3 +34,5 @@ page.data.sectionsは1〜100の順序付き項目。各項目は一意の安定i
 事前集約した型付きデータセットも表示できる。
 
 追加ビューとUTC集計は[Extended views](views.md)、表示粒度は[Derivation](derivation.md)に従う。従来の追加ビュー提案に優先する。
+
+[Entry points and projections](projections.md)でquery拡張・名前付き射影・任意の既定viewと入口を定義する。端末のナビゲーション配置は独立。

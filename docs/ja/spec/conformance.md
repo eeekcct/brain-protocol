@@ -11,3 +11,5 @@
 graph/timeline/bookshelf/table/chart/map/gallery/pageは任意能力。対応を宣言し未対応時はフォールバック。pageは順序付きsectionリンク一覧でもよい。AIアルゴリズムやUIは規定しない。conformance/cases.jsonは合成fixtureに対する言語非依存変更と期待結果。Pythonは限定的な参照検証器。認可、意味保持、正確性、実際の原子性は別証拠が必要。
 
 [Extended views](views.md)とSemantic Profileは任意Reader能力で対応名・版を宣言。Writerは未知の外部Profileを保持。取込状態を使うMaintainerは原子的カーソル・再試行契約に従う。conformance/view-cases.jsonはmetric/UTCロールアップ期待値であり、描画や認可の証明ではない。
+
+名前付き射影・共通索引は任意能力。索引公開Writerは正本の完全な厳密転記を検証。Readerはhashと範囲を検査しfallback/部分を明示。通信再利用・認可は別証拠。参照テストはshard生成、古いentry、破損、差分再利用候補、射影・入口参照を検証し、実通信回数は証明しない。

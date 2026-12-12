@@ -17,8 +17,10 @@
 - [Ingestion](spec/ingestion.md)
 - [Derivation and projection](spec/derivation.md)
 - [Extended views](spec/views.md)
+- [Entry points and projections](spec/projections.md)
+- [Index and synchronization](spec/index.md)
 
-圧縮、複合ページ、Profile、ライフサイクル、取込、派生・追加ビューは正式ドラフト契約。参照ResolverはmetricとUTCロールアップのみ計算し、描画実装ではない。検証器は意味レビューや認可を保証しない。
+圧縮、複合ページ、Profile、ライフサイクル、取込、派生・追加ビューは正式ドラフト契約。参照ResolverはObject射影・metric・UTCロールアップを計算し、描画実装ではない。検証器は意味レビューや認可を保証しない。
 
 Python 3.10+ と jsonschema が必要。リポジトリのルートから以下を実行する。
 

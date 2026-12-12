@@ -63,6 +63,37 @@
         "kind": "comparison",
         "id": "compare",
         "dataset": "measurements"
+      },
+      {
+        "kind": "rollup-chart",
+        "id": "shared-monthly",
+        "projection": "monthly-distance"
+      },
+      {
+        "kind": "metric",
+        "id": "shared-total",
+        "projection": "total-distance"
+      }
+    ],
+    "projections": [
+      {
+        "id": "monthly-distance",
+        "kind": "rollup",
+        "dataset": "measurements",
+        "aggregate": {
+          "time_field": "time",
+          "interval": "month",
+          "timezone": "UTC",
+          "field": "value",
+          "operation": "sum"
+        }
+      },
+      {
+        "id": "total-distance",
+        "kind": "metric",
+        "dataset": "measurements",
+        "field": "value",
+        "operation": "sum"
       }
     ]
   }

@@ -3,3 +3,12 @@
 `demo/` is a synthetic post-merge snapshot (`pv-note` → `storage`). `changeset.json` is a fictional plan, not an execution report. Without --before the validator checks plan shape and selected internal constraints only. The fictional plan is not applicable to the post-merge demo.
 
 Readers discover `object.json` files through `brain.json` and interpret the dashboard page and `learning`, `library` and `activity` collections. No live data or login is needed.
+
+The demo contains portable entry points and named projections. Try resolving them without a renderer:
+
+```sh
+python tools/view_resolver.py examples/demo library by-shelf --projection
+python tools/view_resolver.py examples/demo activity monthly-distance --projection
+```
+
+To generate an indexed example without modifying the checked-in source fixture, copy examples/demo to a local staging directory and run `python tools/build_index.py STAGE --prefix-length 1`, then `python tools/validate.py STAGE`. The generator and tests create the exact-byte hashes from the fixture; no hand-written checksums. Never run the generator against a live mutable bundle.

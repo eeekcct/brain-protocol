@@ -20,8 +20,10 @@ An open draft specification for maintaining, distilling, and presenting personal
 - [Ingestion](spec/ingestion.md)
 - [Derivation and projection](spec/derivation.md)
 - [Extended views](spec/views.md)
+- [Entry points and projections](spec/projections.md)
+- [Index and synchronization](spec/index.md)
 
-Compaction, composite pages, profiles, lifecycle, ingestion, derivation and extended views are normative draft contracts. The reference resolver implements metric and UTC rollup only; it is not a renderer. The validator is not a semantic reviewer or authorization engine.
+Compaction, composite pages, profiles, lifecycle, ingestion, derivation and extended views are normative draft contracts. The reference resolver implements object projections, metric and UTC rollup; it is not a renderer. The validator is not a semantic reviewer or authorization engine.
 
 ## Try it
 
@@ -34,6 +36,6 @@ python -m unittest discover -s conformance/tests -v
 python tools/view_resolver.py examples/demo activity monthly
 ```
 
-`schema/` contains JSON Schema 2020-12 definitions. `examples/demo/` is synthetic. `tools/validate.py` checks structure, references, local paths, books and datasets. Use `--before BASE` for conservative snapshot comparison; this is not a transaction executor or authorization check. It cannot establish factual correctness, semantic equivalence, consent, authorization, encryption, or verified erasure. A network API, synchronization, a full viewer and a distillation engine are out of scope for this draft.
+`schema/` contains JSON Schema 2020-12 definitions. `examples/demo/` is synthetic. `tools/validate.py` checks structure, references, local paths, books and datasets. Use `--before BASE` for conservative snapshot comparison; this is not a transaction executor or authorization check. It cannot establish factual correctness, semantic equivalence, consent, authorization, encryption, or verified erasure. Portable snapshot/index synchronization semantics are specified; network APIs, transport implementation, a full viewer and a distillation engine are out of scope.
 
 Do not publish real personal knowledge, private identifiers, credentials or logs in this repository.

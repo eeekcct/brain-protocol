@@ -37,7 +37,7 @@ def unique(items, label):
 
 def when(s): return datetime.fromisoformat(s[:-1]+'+00:00' if s.endswith(('Z','z')) else s)
 def matches(o,q):
-    return o['type']!='redirect' and o['status'] in q.get('status',['active']) and ('type' not in q or o['type'] in q['type']) and ('ids' not in q or o['id'] in q['ids']) and set(q.get('tags_all',[]))<=set(o.get('tags',[]))
+    return o['type']!='redirect' and o['status'] in q.get('status',['active']) and ('type' not in q or o['type'] in q['type']) and ('ids' not in q or o['id'] in q['ids']) and set(q.get('tags_all',[]))<=set(o.get('tags',[])) and ('tags_any' not in q or bool(set(q['tags_any']) & set(o.get('tags',[])))) and not (set(q.get('tags_none',[])) & set(o.get('tags',[])))
 
 def unit_value(root,o,u):
     sel=u['selector']
@@ -55,9 +55,11 @@ def unit_value(root,o,u):
         else:fail('unresolved protected pointer')
     return json.dumps(v,sort_keys=True,ensure_ascii=False,separators=(',',':'))
 
-def validate(root):
+def validate(root, *, verify_index=True):
     root=Path(root).resolve(); m=load(within(root,'brain.json'));check('manifest',m)
     if m.get('required_features'): fail('unsupported required_features')
+    for field in ('maintenance','ingestion'):
+        if m.get(field,'').startswith('index/'):fail('reserved index namespace')
     if 'maintenance' in m: check('maintenance',load(within(root,m['maintenance'])))
     ingestion=load(within(root,m['ingestion'])) if 'ingestion' in m else None
     if 'ingestion' in m: check('ingestion',ingestion)
@@ -110,6 +112,12 @@ def validate(root):
             unique([(x['key'],x['digest']) for x in s['items']],'ingestion identity')
             for x in s['items']:
                 for ident in x.get('objects',[]):resolve(ident)
+    from projections import expand_view, projection_view
+    unique([e['id'] for e in m.get('entry_points',[])],'entry point ID')
+    for e in m.get('entry_points',[]):
+        target=resolve(e['target'])
+        for key,field in (('view','views'),('projection','projections')):
+            if key in e and (target['type']!='collection' or not any(v.get('id')==e[key] for v in target['data'].get(field,[]))):fail('invalid entry point '+key)
     graph={}; derivation_graph={}
     from view_resolver import check_view, check_profiles
     for i,o in objects.items():
@@ -144,7 +152,12 @@ def validate(root):
             d=o['data'];q=d.get('query',{})
             if 'ids' in q:q={**q,'ids':list({resolve(ident)['id'] for ident in q['ids']})}
             unique([v['id'] for v in d['views'] if 'id' in v],'view ID')
-            for v in d['views']:
+            if 'default_view' in d and not any(v.get('id')==d['default_view'] for v in d['views']):fail('invalid default view')
+            unique([p['id'] for p in d.get('projections',[])],'projection ID')
+            for p in d.get('projections',[]):
+                if p['kind']!='objects':check_view(projection_view(p),q,cols,resolve,matches,objects,i)
+            for raw_view in d['views']:
+                v=expand_view(d,raw_view)
                 check_view(v,q,cols,resolve,matches,objects,i)
                 if 'history_of' in v:resolve(v['history_of'])
                 if 'dataset' not in v: continue
@@ -180,6 +193,9 @@ def validate(root):
                     active.add(child);stack.append((child,iter(edges[child])))
     acyclic(graph,'part_of')
     acyclic(derivation_graph,'derivation')
+    if 'index' in m and verify_index:
+        from build_index import verify
+        verify(root,m,objects)
     return len(objects)
 
 def compare(before,after):

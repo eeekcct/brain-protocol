@@ -286,5 +286,85 @@
         }
       }
     ]
+  },
+  {
+    "id": "bad-entry-target",
+    "edits": [
+      {
+        "file": "brain.json",
+        "pointer": "/entry_points/0/target",
+        "value": "old-temp"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "bad-entry-projection",
+    "edits": [
+      {
+        "file": "brain.json",
+        "pointer": "/entry_points/2/projection",
+        "value": "absent"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "duplicate-entry-id",
+    "edits": [
+      {
+        "file": "brain.json",
+        "pointer": "/entry_points/1/id",
+        "value": "reading"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "bad-default-view",
+    "edits": [
+      {
+        "file": "objects/library/object.json",
+        "pointer": "/data/default_view",
+        "value": "missing"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "bad-projection-kind",
+    "edits": [
+      {
+        "file": "objects/activity/object.json",
+        "pointer": "/data/views/7/projection",
+        "value": "total-distance"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "bad-projection-reference",
+    "edits": [
+      {
+        "file": "objects/library/object.json",
+        "pointer": "/data/views/0/projection",
+        "value": "missing"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "id": "valid-tags-any",
+    "edits": [
+      {
+        "file": "objects/learning/object.json",
+        "pointer": "/data/query/tags_any",
+        "value": [
+          "storage",
+          "other"
+        ]
+      }
+    ],
+    "valid": true
   }
 ]

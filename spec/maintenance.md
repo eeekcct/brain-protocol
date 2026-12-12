@@ -51,3 +51,5 @@ Daily: review new inputs and related objects plus a bounded slice of existing kn
 Change sets follow `schema/changeset.schema.json` and include base, operation, reason, target and expected revision. Record results separately after validation; distinguish plans from actual success. Report measurable counts (broken links, duplicate IDs, pending candidates, unreviewed provenance and coverage) separately from human or AI semantic judgments. Do not invent quality scores or require deletion quotas.
 
 [Compaction](compaction.md) defines retention, actual history and loss reports. The no_unique_information condition may also apply to compact; it does not permit unique loss.
+
+Maintain entry points, collection projections and default views alongside content. Reconcile references, regenerate any declared index in staging and validate exact metadata before atomic publication. Do not turn navigation changes into a reason to prune canonical knowledge. See [Entry points and projections](projections.md) and [Index and synchronization](index.md).
