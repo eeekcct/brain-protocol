@@ -35,7 +35,7 @@ def within(root, rel):
 def unique(items, label):
     if len(set(items))!=len(items): fail(f'duplicate {label}')
 
-def when(s): return datetime.fromisoformat(s.replace('Z','+00:00'))
+def when(s): return datetime.fromisoformat(s[:-1]+'+00:00' if s.endswith(('Z','z')) else s)
 def matches(o,q):
     return o['type']!='redirect' and o['status'] in q.get('status',['active']) and ('type' not in q or o['type'] in q['type']) and ('ids' not in q or o['id'] in q['ids']) and set(q.get('tags_all',[]))<=set(o.get('tags',[]))
 
@@ -118,7 +118,7 @@ def validate(root):
         lifecycle=o.get('lifecycle',{})
         if 'verified_at' in lifecycle and when(lifecycle['verified_at'])>when(o['updated_at']):fail('verification after update')
         if 'verified_at' in lifecycle and 'review_due' in lifecycle and when(lifecycle['review_due'])<when(lifecycle['verified_at']):fail('review before verification')
-        check_profiles(o,cols,resolve)
+        check_profiles(o,cols,resolve,objects)
         if 'derivation' in o:
             sources=o['derivation']['sources'];unique([s['object'] for s in sources],'derivation source')
             for s in sources:
@@ -164,16 +164,22 @@ def validate(root):
                 else:
                     target=resolve(sec['collection'])
                     if target['type']!='collection' or not any(v.get('id')==sec['view'] for v in target['data']['views']):fail('invalid page view reference')
-    seen=set(); visiting=set()
-    def visit(i):
-        if i in visiting:fail(f'part_of cycle: {i}')
-        if i in seen:return
-        visiting.add(i)
-        for j in graph[i]:visit(j)
-        visiting.remove(i);seen.add(i)
-    for i in graph:visit(i)
-    graph=derivation_graph;seen.clear();visiting.clear()
-    for i in graph:visit(i)
+    def acyclic(edges, label):
+        # Iterative traversal avoids the Python recursion limit on deep valid graphs.
+        done=set();active=set()
+        for start in edges:
+            if start in done:continue
+            stack=[(start,iter(edges[start]))];active.add(start)
+            while stack:
+                i,children=stack[-1]
+                child=next(children,None)
+                if child is None:
+                    stack.pop();active.remove(i);done.add(i)
+                elif child in active:fail(f'{label} cycle: {child}')
+                elif child not in done:
+                    active.add(child);stack.append((child,iter(edges[child])))
+    acyclic(graph,'part_of')
+    acyclic(derivation_graph,'derivation')
     return len(objects)
 
 def compare(before,after):

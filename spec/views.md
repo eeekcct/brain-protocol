@@ -18,7 +18,7 @@ These are optional reader capabilities using the existing collection/page model.
 | media | Declared audio/video attachments, no automatic remote fetch |
 | annotation | brain:annotation records; resolve text-quote anchors per Profiles |
 | diff | left/right object and revision references in selected set; compare available authorized primary content, otherwise explicit unavailable; never substitute current revision |
-| rollup-chart | Dataset with aggregate declaration, calendar bucket and numeric field |
+| rollup-chart | Dataset with aggregate declaration, calendar bucket and aggregation field (numeric except count) |
 
 ## Deterministic metrics and rollups
 

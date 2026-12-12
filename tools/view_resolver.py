@@ -3,7 +3,7 @@ import argparse
 import csv
 import json
 import math
-from datetime import datetime, timezone
+from datetime import timezone
 from pathlib import Path
 
 ALLOWED = {
@@ -27,7 +27,7 @@ def column(cols, field, types=None, unit=None):
             and (unit is None or c.get('unit') == unit), 'invalid column: '+field)
     return c
 
-def check_profiles(o, cols, resolve):
+def check_profiles(o, cols, resolve, objects):
     for name, p in o.get('profiles',{}).items():
         if not name.startswith('brain:'):
             continue
@@ -41,11 +41,10 @@ def check_profiles(o, cols, resolve):
             require(len({s['id'] for s in d['steps']})==len(d['steps']),'duplicate step')
         elif kind=='annotation':
             target=resolve(d['target'])
-            # An old revision is not required to be locally available.
-            if target['id']==d['target']:
-                require(d['revision']<=target['revision'],'future annotation revision')
-                if d['revision']==target['revision']:
-                    require(any(c['path']==d['path'] and c['media_type'].startswith('text/') for c in target.get('content',[])), 'invalid annotation path')
+            # Check the referenced identity's revision, not its replacement's.
+            require(d['revision']<=objects[d['target']]['revision'],'future annotation revision')
+            if target['id']==d['target'] and d['revision']==target['revision']:
+                require(any(c['path']==d['path'] and c['media_type'].startswith('text/') for c in target.get('content',[])), 'invalid annotation path')
         elif kind=='time-series': column(cs,d['time_field'],{'datetime'})
         elif kind=='measurement':
             require(bool(column(cs,d['value_field'],NUM).get('unit')),'measurement requires unit')
@@ -69,7 +68,8 @@ def check_view(v,q,cols,resolve,matches,objects,collection_id):
         if v['kind']=='rollup-chart':column(cs,a['time_field'],{'datetime'})
 
 def instant(value):
-    return datetime.fromisoformat(value.replace('Z','+00:00')).astimezone(timezone.utc)
+    from validate import when
+    return when(value).astimezone(timezone.utc)
 
 def metric(rows, field, operation, c):
     values=[r[field] for r in rows if r[field]!='']
@@ -98,17 +98,26 @@ def resolve_view(root, collection, view_id):
     from validate import validate,load,within
     root=Path(root).resolve();validate(root)
     ids=set(load(within(root,'brain.json'))['objects'])
+    cache={}
     def raw(i):
         require(i in ids,'object not in manifest')
-        return load(within(root,'objects/'+i+'/object.json'))
+        if i not in cache:cache[i]=load(within(root,'objects/'+i+'/object.json'))
+        return cache[i]
     def get(i):
         o=raw(i)
         return get(o['target']) if o['type']=='redirect' else o
     def current(o):
-        for s in o.get('derivation',{}).get('sources',[]):
-            source=raw(s['object'])
-            if source['type']=='redirect' or source['revision']!=s['revision'] or not current(source):
-                return False
+        # The validated dependency graph is acyclic. Visit each dependency once.
+        seen=set();pending=[o]
+        while pending:
+            node=pending.pop()
+            if node['id'] in seen:continue
+            seen.add(node['id'])
+            for s in node.get('derivation',{}).get('sources',[]):
+                source=raw(s['object'])
+                if source['type']=='redirect' or source['revision']!=s['revision']:
+                    return False
+                pending.append(source)
         return True
     coll=get(collection);require(coll['type']=='collection','not a collection')
     require(current(coll),'stale derived collection')

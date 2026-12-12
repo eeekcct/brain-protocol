@@ -191,5 +191,100 @@
       }
     ],
     "valid": false
+  },
+  {
+    "id": "derivation-cycle",
+    "valid": false,
+    "edits": [
+      {
+        "file": "objects/storage/object.json",
+        "pointer": "/derivation",
+        "value": {
+          "sources": [
+            {
+              "object": "measurements",
+              "revision": 1
+            }
+          ],
+          "method": "summary",
+          "recipe": "Synthetic example",
+          "reproducible": false
+        }
+      },
+      {
+        "file": "objects/measurements/object.json",
+        "pointer": "/derivation",
+        "value": {
+          "sources": [
+            {
+              "object": "storage",
+              "revision": 2
+            }
+          ],
+          "method": "summary",
+          "recipe": "Synthetic example",
+          "reproducible": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "duplicate-ingestion-identity",
+    "valid": false,
+    "edits": [
+      {
+        "file": "ingestion.json",
+        "pointer": "/sources/0/items/1/key",
+        "value": "sample-1"
+      },
+      {
+        "file": "ingestion.json",
+        "pointer": "/sources/0/items/1/digest",
+        "value": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  },
+  {
+    "id": "same-ingestion-key-new-digest",
+    "valid": true,
+    "edits": [
+      {
+        "file": "ingestion.json",
+        "pointer": "/sources/0/items/1/key",
+        "value": "sample-1"
+      }
+    ]
+  },
+  {
+    "id": "unknown-third-party-profile",
+    "valid": true,
+    "edits": [
+      {
+        "file": "objects/storage/object.json",
+        "pointer": "/profiles",
+        "value": {
+          "example:custom": {
+            "version": 2,
+            "data": {}
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "unknown-reserved-profile",
+    "valid": false,
+    "edits": [
+      {
+        "file": "objects/storage/object.json",
+        "pointer": "/profiles",
+        "value": {
+          "brain:unknown": {
+            "version": 1,
+            "data": {}
+          }
+        }
+      }
+    ]
   }
 ]

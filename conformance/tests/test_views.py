@@ -32,3 +32,27 @@ class Views(unittest.TestCase):
             p.write_text(json.dumps(o))
             with self.assertRaisesRegex(ValueError,'stale derived dataset'):
                 resolve_view(root,'activity','total')
+
+    def test_utc_rollup_boundary_and_nulls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/'demo';shutil.copytree(ROOT/'examples/demo',root)
+            (root/'objects/measurements/data.csv').write_text(
+                'time,value,lat,lon\n2026-02-01T00:10:00+09:00,3,,\n'
+                '2026-02-01t00:00:00z,4,,\n2026-02-02T00:00:00Z,,,\n,5,,\n')
+            result=resolve_view(root,'activity','monthly')
+            self.assertEqual(result['rows'],4)
+            self.assertEqual(result['missing_time'],1)
+            self.assertEqual(result['buckets'],[
+                {'bucket':'2026-01','value':3,'unit':'km','count':1,'rows':1},
+                {'bucket':'2026-02','value':4,'unit':'km','count':1,'rows':2}])
+    def test_transitive_stale_derivation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/'demo';shutil.copytree(ROOT/'examples/demo',root)
+            for i,source,revision in [('measurements','storage',2),('storage','source-01',1)]:
+                p=root/'objects'/i/'object.json';o=json.loads(p.read_text())
+                o['derivation']={'sources':[{'object':source,'revision':revision}],'method':'aggregate','recipe':'synthetic','reproducible':False}
+                p.write_text(json.dumps(o))
+            self.assertEqual(resolve_view(root,'activity','total')['value'],7)
+            p=root/'objects/source-01/object.json';o=json.loads(p.read_text());o['revision']=2;p.write_text(json.dumps(o))
+            with self.assertRaisesRegex(ValueError,'stale derived dataset'):
+                resolve_view(root,'activity','total')

@@ -18,7 +18,7 @@
 | media | 音声・動画添付。リモート自動取得なし |
 | annotation | brain:annotationをProfilesに従って解決 |
 | diff | 選択内のleft/right ID・revision。利用可能な許可済みprimaryを比較。現行版で代用しない |
-| rollup-chart | datasetのaggregate指定による暦バケット集計 |
+| rollup-chart | datasetのaggregate指定による暦バケット集計（count以外は数値列） |
 
 ## 決定的な集計
 
