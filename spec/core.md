@@ -46,3 +46,5 @@ Match manifest `protocol=brain` and `version=0.1.0-draft`. Do not interpret unkn
 See [Compaction](compaction.md) and [Conformance](conformance.md).
 
 [Compatibility](compatibility.md) defines handling of unclassified originals, unknown optional values, invalid data and unsupported capabilities.
+
+Optional `classifications` records stable category IDs independently of type, profiles, tags and physical paths. See [Classification and taxonomy](taxonomy.md).

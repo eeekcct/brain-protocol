@@ -32,9 +32,11 @@ def field(o,key):
 
 def object_projection(coll,p,get,raw,current,ids):
     from validate import matches,when
-    q=coll['data'].get('query',{})
+    from taxonomy import Taxonomy
+    taxonomy=Taxonomy({i:raw(i) for i in ids},get)
+    q=taxonomy.query(coll['data'].get('query',{}))
     if 'ids' in q:q={**q,'ids':list({get(i)['id'] for i in q['ids']})}
-    members=[raw(i) for i in sorted(ids) if i!=coll['id'] and matches(raw(i),q)]
+    members=[raw(i) for i in sorted(ids) if i!=coll['id'] and matches(raw(i),q,taxonomy)]
     sort=p.get('sort',q.get('sort'))
     if sort:
         key=sort['field'];direction=1 if sort['direction']=='asc' else -1
@@ -48,9 +50,11 @@ def object_projection(coll,p,get,raw,current,ids):
     keys=p.get('select',['title','type','status','revision'])
     result={'kind':'objects','source':{'object':coll['id'],'revision':coll['revision']},
             'matched':total,'returned':len(members),
-            'items':[{'id':o['id'],**{k:field(o,k) for k in keys}} for o in members],
+            'items':[{'id':o['id'],**{k:(sorted(taxonomy.memberships.get(o['id'],set())) if k=='classifications' else field(o,k)) for k in keys}} for o in members],
             'stale_ids':[o['id'] for o in members if not current(o)]}
-    if 'group_by' in p:
+    if p.get('group_by')=='category':
+        result['groups']=taxonomy.groups(members)
+    elif 'group_by' in p:
         groups={}
         for o in members:groups.setdefault(field(o,p['group_by']),[]).append(o['id'])
         result['groups']=[{'key':k,'ids':groups[k]} for k in sorted(groups,key=lambda k:(k is None,k or ''))]

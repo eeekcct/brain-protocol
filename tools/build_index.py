@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 FIELDS=('id','type','title','revision','status','created_at','updated_at','language',
-        'summary','tags','aliases','scope','temporal','content','relations','history','lifecycle','derivation')
+        'summary','tags','aliases','scope','temporal','content','relations','history','lifecycle','derivation','classifications')
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -18,6 +18,8 @@ def encoded(value):
 def metadata(o):
     if o['type']=='redirect':return dict(o)
     result={k:o[k] for k in FIELDS if k in o}
+    taxonomy=o.get('profiles',{}).get('brain:taxonomy')
+    if taxonomy is not None:result['profiles']={'brain:taxonomy':taxonomy}
     if o['type'] in ('collection','page','dataset'):result['data']=o['data']
     elif o['type']=='work':result['data']={k:o['data'][k] for k in ('shelf',) if k in o['data']}
     return result
@@ -54,6 +56,14 @@ def read_index(root,m):
         o=e['metadata']
         if o['type']=='redirect' and (o['target'] not in entries or entries[o['target']]['metadata']['type']=='redirect'):
             raise ValueError('invalid indexed redirect')
+    from taxonomy import Taxonomy
+    objects={i:e['metadata'] for i,e in entries.items()}
+    def resolve(i):
+        if i not in objects:raise ValueError('unresolved indexed classification reference')
+        o=objects[i];return objects[o['target']] if o['type']=='redirect' else o
+    taxonomy=Taxonomy(objects,resolve)
+    for o in objects.values():
+        if o['type']=='collection':taxonomy.query(o['data'].get('query',{}))
     return entries
 
 def verify(root,m,objects):

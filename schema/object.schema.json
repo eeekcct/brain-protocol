@@ -811,7 +811,13 @@
                 },
                 "data": {
                   "type": "object",
-                  "properties": {},
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "category"
+                      ]
+                    }
+                  },
                   "required": [],
                   "additionalProperties": false
                 }
@@ -910,6 +916,16 @@
             "reproducible"
           ],
           "additionalProperties": false
+        },
+        "classifications": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true
         }
       },
       "required": [
@@ -1180,6 +1196,39 @@
                         "minItems": 0,
                         "maxItems": 100,
                         "uniqueItems": true
+                      },
+                      "categories_all": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                        },
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "uniqueItems": true
+                      },
+                      "categories_any": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                        },
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "uniqueItems": true
+                      },
+                      "categories_none": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                        },
+                        "minItems": 0,
+                        "maxItems": 100,
+                        "uniqueItems": true
+                      },
+                      "include_descendants": {
+                        "type": "boolean"
                       }
                     },
                     "required": [],
@@ -1946,7 +1995,8 @@
                                   "scope",
                                   "temporal",
                                   "shelf",
-                                  "revision"
+                                  "revision",
+                                  "classifications"
                                 ]
                               },
                               "minItems": 1,
@@ -1957,7 +2007,8 @@
                               "enum": [
                                 "type",
                                 "status",
-                                "shelf"
+                                "shelf",
+                                "category"
                               ]
                             },
                             "sort": {

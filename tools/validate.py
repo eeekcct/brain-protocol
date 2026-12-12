@@ -36,7 +36,10 @@ def unique(items, label):
     if len(set(items))!=len(items): fail(f'duplicate {label}')
 
 def when(s): return datetime.fromisoformat(s[:-1]+'+00:00' if s.endswith(('Z','z')) else s)
-def matches(o,q):
+def matches(o,q,category_context=None):
+    if any(k in q for k in ('categories_all','categories_any','categories_none')):
+        if category_context is None:fail('category context required')
+        if not category_context.matches(o,q):return False
     return o['type']!='redirect' and o['status'] in q.get('status',['active']) and ('type' not in q or o['type'] in q['type']) and ('ids' not in q or o['id'] in q['ids']) and set(q.get('tags_all',[]))<=set(o.get('tags',[])) and ('tags_any' not in q or bool(set(q['tags_any']) & set(o.get('tags',[])))) and not (set(q.get('tags_none',[])) & set(o.get('tags',[])))
 
 def unit_value(root,o,u):
@@ -104,6 +107,8 @@ def validate(root, *, verify_index=True):
             if not target or target['type']=='redirect': fail(f'invalid redirect: {i}')
             return target
         return o
+    from taxonomy import Taxonomy
+    taxonomy=Taxonomy(objects,resolve)
     for ident in m.get('home',[]):
         if resolve(ident)['type'] not in ('page','collection'):fail('invalid home target')
     if ingestion is not None:
@@ -149,20 +154,21 @@ def validate(root, *, verify_index=True):
                     target=resolve(c['object'])
                     if not any(f['role']=='primary' and f['media_type'].startswith('text/') for f in target.get('content',[])):fail(f'chapter lacks text body: {i}')
         if o['type']=='collection':
-            d=o['data'];q=d.get('query',{})
+            d=o['data'];q=taxonomy.query(d.get('query',{}))
+            def scoped_matches(target,query):return matches(target,query,taxonomy)
             if 'ids' in q:q={**q,'ids':list({resolve(ident)['id'] for ident in q['ids']})}
             unique([v['id'] for v in d['views'] if 'id' in v],'view ID')
             if 'default_view' in d and not any(v.get('id')==d['default_view'] for v in d['views']):fail('invalid default view')
             unique([p['id'] for p in d.get('projections',[])],'projection ID')
             for p in d.get('projections',[]):
-                if p['kind']!='objects':check_view(projection_view(p),q,cols,resolve,matches,objects,i)
+                if p['kind']!='objects':check_view(projection_view(p),q,cols,resolve,scoped_matches,objects,i)
             for raw_view in d['views']:
                 v=expand_view(d,raw_view)
-                check_view(v,q,cols,resolve,matches,objects,i)
+                check_view(v,q,cols,resolve,scoped_matches,objects,i)
                 if 'history_of' in v:resolve(v['history_of'])
                 if 'dataset' not in v: continue
                 target=resolve(v['dataset']);did=target['id']
-                if did not in cols or not matches(target,q):fail(f'dataset not in collection: {i}/{did}')
+                if did not in cols or not scoped_matches(target,q):fail(f'dataset not in collection: {i}/{did}')
                 for field in ('x','y','latitude','longitude'):
                     if field not in v:continue
                     c=cols[did].get(v[field]);

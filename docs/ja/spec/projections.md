@@ -33,3 +33,5 @@ list/summary/bookshelfはobjects projectionを参照でき、独自に分類/並
 重い計算は[Derivation](derivation.md)に従う明示的な派生datasetと保持範囲で公開、またはadapterの一時結果キャッシュを利用する。再利用は厳密な定義・全依存とquery所属snapshot（追加/削除含む）・認可範囲を照合。collection revision単独では不足。同等性・依存・範囲が不明な事前計算を無断代用しない。型付き事前計算datasetは直接利用可。汎用自動materialization/キャッシュ代替、任意pipeline、結合、追加timezoneは将来。schedule、実行関数、HTTP API、個別viewer設定は規定しない。
 
 参照Resolverは独立したobjects/metric/rollupと、projection付きlist/summary/bookshelf（データ結果のみ）・metric/rollup-chartを解決する。描画・本番認可は実装しない。
+
+[Taxonomy](taxonomy.md)で分類条件、子孫選択、所属項目射影、重複所属groupを追加。他のgroupは従来通り互いに素。

@@ -23,3 +23,5 @@ Object型は情報の主な意味、Semantic Profileは追加の構造的意味�
 | taxonomy | concept, collection | タグ・別名・part_of。曖昧な用語を統合しない |
 
 注釈は指定revisionとpathに固定し、引用および指定された前後文脈で一意に解決する。過去版がない・内容変更・曖昧・権限不足の場合は未解決として表示し、推測で強調しない。外部サービスへ本文を暗黙に送信しない。Web Annotationを参考にした小さな引用セレクタの部分仕様で、他の形式は将来課題。
+
+conceptのbrain:taxonomy profileにdata.kind=categoryを明示すると分類ノードとなる。既存の空profileの説明用途は維持。[Taxonomy](taxonomy.md)参照。

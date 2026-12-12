@@ -20,6 +20,7 @@
 - [Entry points and projections](spec/projections.md)
 - [Index and synchronization](spec/index.md)
 - [Compatibility and unavailable data](spec/compatibility.md)
+- [Classification and taxonomy](spec/taxonomy.md)
 
 圧縮、複合ページ、Profile、ライフサイクル、取込、派生・追加ビューは正式ドラフト契約。参照ResolverはObject射影・metric・UTCロールアップを計算し、描画実装ではない。検証器は意味レビューや認可を保証しない。
 

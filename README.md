@@ -23,6 +23,7 @@ An open draft specification for maintaining, distilling, and presenting personal
 - [Entry points and projections](spec/projections.md)
 - [Index and synchronization](spec/index.md)
 - [Compatibility and unavailable data](spec/compatibility.md)
+- [Classification and taxonomy](spec/taxonomy.md)
 
 Compaction, composite pages, profiles, lifecycle, ingestion, derivation and extended views are normative draft contracts. The reference resolver implements object projections, metric and UTC rollup; it is not a renderer. The validator is not a semantic reviewer or authorization engine.
 
