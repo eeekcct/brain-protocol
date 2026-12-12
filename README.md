@@ -15,7 +15,13 @@ An open draft specification for maintaining, distilling, and presenting personal
 - [Conformance](spec/conformance.md): profiles and shared cases.
 - [Specification index](SPEC.md), [release policy](RELEASES.md), [implementations](implementations.md).
 
-Compaction and composite pages are normative draft fields; computed aggregations and additional views remain proposals. The validator is not a semantic reviewer or authorization engine.
+- [Profiles](spec/profiles.md)
+- [Lifecycle](spec/lifecycle.md)
+- [Ingestion](spec/ingestion.md)
+- [Derivation and projection](spec/derivation.md)
+- [Extended views](spec/views.md)
+
+Compaction, composite pages, profiles, lifecycle, ingestion, derivation and extended views are normative draft contracts. The reference resolver implements metric and UTC rollup only; it is not a renderer. The validator is not a semantic reviewer or authorization engine.
 
 ## Try it
 
@@ -25,6 +31,7 @@ Python 3.10+ and jsonschema are required.
 python -m pip install -r requirements.txt
 python tools/validate.py examples/demo --changeset examples/changeset.json
 python -m unittest discover -s conformance/tests -v
+python tools/view_resolver.py examples/demo activity monthly
 ```
 
 `schema/` contains JSON Schema 2020-12 definitions. `examples/demo/` is synthetic. `tools/validate.py` checks structure, references, local paths, books and datasets. Use `--before BASE` for conservative snapshot comparison; this is not a transaction executor or authorization check. It cannot establish factual correctness, semantic equivalence, consent, authorization, encryption, or verified erasure. A network API, synchronization, a full viewer and a distillation engine are out of scope for this draft.

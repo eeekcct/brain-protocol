@@ -59,6 +59,8 @@ def validate(root):
     root=Path(root).resolve(); m=load(within(root,'brain.json'));check('manifest',m)
     if m.get('required_features'): fail('unsupported required_features')
     if 'maintenance' in m: check('maintenance',load(within(root,m['maintenance'])))
+    ingestion=load(within(root,m['ingestion'])) if 'ingestion' in m else None
+    if ingestion is not None: check('ingestion',ingestion)
     ids=set(m['objects']); tomb=set(m.get('tombstones',[]))
     if ids&tomb: fail('live/tombstone ID overlap')
     objects={}; cols={}
@@ -102,10 +104,27 @@ def validate(root):
         return o
     for ident in m.get('home',[]):
         if resolve(ident)['type'] not in ('page','collection'):fail('invalid home target')
-    graph={}
+    if ingestion is not None:
+        unique([s['id'] for s in ingestion['sources']],'ingestion source')
+        for s in ingestion['sources']:
+            unique([(x['key'],x['digest']) for x in s['items']],'ingestion identity')
+            for x in s['items']:
+                for ident in x.get('objects',[]):resolve(ident)
+    graph={}; derivation_graph={}
+    from view_resolver import check_view, check_profiles
     for i,o in objects.items():
         if o['type']=='redirect': resolve(i);continue
-        graph[i]=[]
+        graph[i]=[];derivation_graph[i]=[]
+        lifecycle=o.get('lifecycle',{})
+        if 'verified_at' in lifecycle and when(lifecycle['verified_at'])>when(o['updated_at']):fail('verification after update')
+        if 'verified_at' in lifecycle and 'review_due' in lifecycle and when(lifecycle['review_due'])<when(lifecycle['verified_at']):fail('review before verification')
+        check_profiles(o,cols,resolve)
+        if 'derivation' in o:
+            sources=o['derivation']['sources'];unique([s['object'] for s in sources],'derivation source')
+            for s in sources:
+                target=resolve(s['object'])
+                if s['revision']>objects[s['object']]['revision']:fail('future derivation revision')
+                derivation_graph[i].append(target['id'])
         for link in o.get('relations',[]):
             target=resolve(link['target'])
             if link['type']=='part_of': graph[i].append(target['id'])
@@ -126,6 +145,7 @@ def validate(root):
             if 'ids' in q:q={**q,'ids':list({resolve(ident)['id'] for ident in q['ids']})}
             unique([v['id'] for v in d['views'] if 'id' in v],'view ID')
             for v in d['views']:
+                check_view(v,q,cols,resolve,matches,objects,i)
                 if 'history_of' in v:resolve(v['history_of'])
                 if 'dataset' not in v: continue
                 target=resolve(v['dataset']);did=target['id']
@@ -151,6 +171,8 @@ def validate(root):
         visiting.add(i)
         for j in graph[i]:visit(j)
         visiting.remove(i);seen.add(i)
+    for i in graph:visit(i)
+    graph=derivation_graph;seen.clear();visiting.clear()
     for i in graph:visit(i)
     return len(objects)
 

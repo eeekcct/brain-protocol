@@ -12,7 +12,13 @@
 - [Compaction](spec/compaction.md)：保持方式・保護単位・粒度
 - [Conformance](spec/conformance.md)：適合プロファイルと共通試験
 
-圧縮と複合ページは正式ドラフト仕様。計算による集約や追加ビューは提案。検証器は意味レビューや認可を保証しない。
+- [Profiles](spec/profiles.md)
+- [Lifecycle](spec/lifecycle.md)
+- [Ingestion](spec/ingestion.md)
+- [Derivation and projection](spec/derivation.md)
+- [Extended views](spec/views.md)
+
+圧縮、複合ページ、Profile、ライフサイクル、取込、派生・追加ビューは正式ドラフト契約。参照ResolverはmetricとUTCロールアップのみ計算し、描画実装ではない。検証器は意味レビューや認可を保証しない。
 
 Python 3.10+ と jsonschema が必要。リポジトリのルートから以下を実行する。
 
@@ -20,6 +26,7 @@ Python 3.10+ と jsonschema が必要。リポジトリのルートから以下�
 python -m pip install -r requirements.txt
 python tools/validate.py examples/demo --changeset examples/changeset.json
 python -m unittest discover -s conformance/tests -v
+python tools/view_resolver.py examples/demo activity monthly
 ```
 
 公開例は架空データのみとし、実際の個人知識・非公開の識別子・認証情報・ログは含めない。

@@ -36,5 +36,26 @@
         "unit": "degree"
       }
     ]
+  },
+  "profiles": {
+    "brain:time-series": {
+      "version": 1,
+      "data": {
+        "time_field": "time"
+      }
+    },
+    "brain:measurement": {
+      "version": 1,
+      "data": {
+        "value_field": "value"
+      }
+    },
+    "brain:geo-spatial": {
+      "version": 1,
+      "data": {
+        "latitude": "lat",
+        "longitude": "lon"
+      }
+    }
   }
 }

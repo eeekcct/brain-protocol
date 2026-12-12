@@ -1,0 +1,40 @@
+[
+  {
+    "collection": "activity",
+    "view": "total",
+    "expected": {
+      "kind": "metric",
+      "source": {
+        "object": "measurements",
+        "revision": 1
+      },
+      "value": 7,
+      "unit": "km",
+      "count": 2,
+      "rows": 2
+    }
+  },
+  {
+    "collection": "activity",
+    "view": "monthly",
+    "expected": {
+      "kind": "rollup-chart",
+      "source": {
+        "object": "measurements",
+        "revision": 1
+      },
+      "timezone": "UTC",
+      "missing_time": 0,
+      "rows": 2,
+      "buckets": [
+        {
+          "bucket": "2026-01",
+          "value": 7,
+          "unit": "km",
+          "count": 2,
+          "rows": 2
+        }
+      ]
+    }
+  }
+]

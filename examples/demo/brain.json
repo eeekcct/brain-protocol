@@ -23,5 +23,6 @@
     "dashboard",
     "library",
     "learning"
-  ]
+  ],
+  "ingestion": "ingestion.json"
 }

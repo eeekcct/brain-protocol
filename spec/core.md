@@ -10,7 +10,7 @@ Logical identity is `(brain_id, object_id)`, not a path. IDs are 1–64 ASCII lo
 
 ## 3. Objects
 
-Required common fields: `id`, `type`, `title`, `revision`, `status`, `created_at`, `updated_at`. Optional fields: `language`, `summary`, `tags`, `aliases`, `scope`, `temporal`, `content`, `relations`, `provenance`, `data`, `retention`, `history`, `extensions`. Scope describes applicability. Temporal fields describe observed time and validity, distinct from storage timestamps. Predictions MUST NOT be presented as current facts.
+Required common fields: `id`, `type`, `title`, `revision`, `status`, `created_at`, `updated_at`. Optional fields: `language`, `summary`, `tags`, `aliases`, `scope`, `temporal`, `content`, `relations`, `provenance`, `data`, `retention`, `history`, `profiles`, `lifecycle`, `derivation`, `extensions`. Scope describes applicability; see [Lifecycle](lifecycle.md). See [Profiles](profiles.md) and [Derivation](derivation.md) for additional structure. Temporal fields describe observed time and validity, distinct from storage timestamps. Predictions MUST NOT be presented as current facts.
 
 | Type | Meaning |
 |---|---|

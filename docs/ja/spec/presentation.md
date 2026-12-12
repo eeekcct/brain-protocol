@@ -32,3 +32,5 @@ v0.1ではUTF-8 CSV（ヘッダー付き）を対象とする。data.pathはcont
 page.data.sectionsは1〜100の順序付き項目。各項目は一意の安定idとlabel、およびobject（page/collection以外の詳細表示）またはcollectionとview（そのcollection内の安定view ID）を持つ。型確認前にredirectを解決。pageの入れ子は不可。本文は複製しない。manifest.homeは任意のpage/collection ID順序付き一覧で、正本へ解決し重複排除する。省略時は通常検索とactiveのpage/collectionを提供。レイアウトはReaderの責務。未対応は理由付きリンク・一覧・メタデータへフォールバックし、空・利用不能・部分取得・圧縮済みを区別。各sectionに認可を適用する。
 
 カレンダー、経路、モデル、比較、カンバン、差分、レシピ、計算による集約は提案段階。事前集約した型付きデータセットは表示できる。
+
+追加ビューとUTC集計は[Extended views](views.md)、表示粒度は[Derivation](derivation.md)に従う。従来の追加ビュー提案に優先する。

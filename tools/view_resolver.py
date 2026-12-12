@@ -1,0 +1,129 @@
+"""Reference checks and deterministic metric/rollup resolver; no rendering or authorization."""
+import argparse
+import csv
+import json
+import math
+from datetime import datetime, timezone
+from pathlib import Path
+
+ALLOWED = {
+    'question': {'record','concept'}, 'procedure': {'concept','work'},
+    'entity': {'record','concept'}, 'annotation': {'record'},
+    'workflow': {'project','record','concept'}, 'time-series': {'dataset'},
+    'measurement': {'dataset'}, 'geo-spatial': {'dataset'}, 'activity': {'record'},
+    'architecture': {'concept','project'}, 'book': {'work'}, 'model-3d': {'asset'},
+    'comparison': {'dataset'}, 'learning-path': {'collection'},
+    'taxonomy': {'concept','collection'},
+}
+NUM = {'number','integer'}
+
+def require(ok, msg):
+    if not ok:
+        raise ValueError(msg)
+
+def column(cols, field, types=None, unit=None):
+    c=cols.get(field)
+    require(c is not None and (types is None or c['type'] in types)
+            and (unit is None or c.get('unit') == unit), 'invalid column: '+field)
+    return c
+
+def check_profiles(o, cols, resolve):
+    for name, p in o.get('profiles',{}).items():
+        if not name.startswith('brain:'):
+            continue
+        kind=name.split(':',1)[1]
+        require(kind in ALLOWED and o['type'] in ALLOWED[kind], 'invalid core profile/type')
+        d=p['data']; cs=cols.get(o['id'],{})
+        if kind=='question':
+            require(d['state']!='resolved' or 'resolution' in d,'missing resolution')
+            if 'resolution' in d: resolve(d['resolution'])
+        elif kind=='procedure':
+            require(len({s['id'] for s in d['steps']})==len(d['steps']),'duplicate step')
+        elif kind=='annotation':
+            target=resolve(d['target'])
+            # An old revision is not required to be locally available.
+            if target['id']==d['target']:
+                require(d['revision']<=target['revision'],'future annotation revision')
+                if d['revision']==target['revision']:
+                    require(any(c['path']==d['path'] and c['media_type'].startswith('text/') for c in target.get('content',[])), 'invalid annotation path')
+        elif kind=='time-series': column(cs,d['time_field'],{'datetime'})
+        elif kind=='measurement':
+            require(bool(column(cs,d['value_field'],NUM).get('unit')),'measurement requires unit')
+        elif kind=='geo-spatial':
+            for k in ('latitude','longitude'): column(cs,d[k],NUM,'degree')
+
+def check_view(v,q,cols,resolve,matches,objects,collection_id):
+    if v['kind']=='diff':
+        for side in ('left','right'):
+            ref=v[side];target=resolve(ref['object'])
+            require(target['id']!=collection_id and matches(target,q),'diff outside collection')
+            require(ref['revision']<=objects[ref['object']]['revision'],'future diff revision')
+    if 'dataset' not in v: return
+    target=resolve(v['dataset']);cs=cols.get(target['id'])
+    require(cs is not None and matches(target,q),'dataset outside collection')
+    if v['kind']=='route':
+        column(cs,v['order_by'],{'datetime'})
+    if v['kind'] in ('metric','rollup-chart'):
+        a=v if v['kind']=='metric' else v['aggregate']
+        column(cs,a['field'],None if a['operation']=='count' else NUM)
+        if v['kind']=='rollup-chart':column(cs,a['time_field'],{'datetime'})
+
+def instant(value):
+    return datetime.fromisoformat(value.replace('Z','+00:00')).astimezone(timezone.utc)
+
+def metric(rows, field, operation, c):
+    values=[r[field] for r in rows if r[field]!='']
+    n=len(values)
+    if operation=='count':
+        return {'value':n,'unit':'1','count':n,'rows':len(rows)}
+    vals=[]
+    for raw in values:
+        if c['type']=='integer':
+            require(abs(int(raw))<=9007199254740991,'unsupported large integer')
+        x=float(raw);require(math.isfinite(x),'non-finite input');vals.append(x)
+    if not vals: result=None
+    elif operation in ('sum','mean'):
+        result=0.0
+        for x in vals:
+            result+=x;require(math.isfinite(result),'non-finite aggregate')
+        if operation=='mean':result/=n
+    elif operation=='min':result=min(vals)
+    elif operation=='max':result=max(vals)
+    else:raise ValueError('unsupported operation')
+    if result==0:result=0.0
+    return {'value':result,'unit':c.get('unit'),'count':n,'rows':len(rows)}
+
+def resolve_view(root, collection, view_id):
+    # Local trusted/authorized fixture only. Production adapters own authorization.
+    from validate import validate,load,within
+    root=Path(root).resolve();validate(root)
+    def get(i):
+        o=load(within(root,'objects/'+i+'/object.json'))
+        return get(o['target']) if o['type']=='redirect' else o
+    coll=get(collection);require(coll['type']=='collection','not a collection')
+    v=next((v for v in coll['data']['views'] if v.get('id')==view_id),None)
+    require(v is not None and v['kind'] in ('metric','rollup-chart'),'unsupported resolver view')
+    o=get(v['dataset']);d=o['data'];cs={c['name']:c for c in d['columns']}
+    with within(root/'objects'/o['id'],d['path']).open(encoding='utf-8',newline='') as f:
+        rows=[]
+        for r in csv.DictReader(f):
+            require(len(rows)<100000,'row limit exceeded')
+            rows.append(r)
+    a=v if v['kind']=='metric' else v['aggregate'];field=a['field'];op=a['operation']
+    out={'kind':v['kind'],'source':{'object':o['id'],'revision':o['revision']}}
+    if v['kind']=='metric':return {**out,**metric(rows,field,op,cs[field])}
+    groups={};missing=0
+    for r in rows:
+        t=r[a['time_field']]
+        if not t:missing+=1;continue
+        dt=instant(t);key=dt.date().isoformat()[:{'day':10,'month':7,'year':4}[a['interval']]]
+        groups.setdefault(key,[]).append(r)
+    return {**out,'timezone':'UTC','missing_time':missing,'rows':len(rows),
+            'buckets':[{'bucket':k,**metric(groups[k],field,op,cs[field])} for k in sorted(groups)]}
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root');p.add_argument('collection');p.add_argument('view')
+    a=p.parse_args()
+    print(json.dumps(resolve_view(a.root,a.collection,a.view),ensure_ascii=False,allow_nan=False))
+
+if __name__=='__main__':main()

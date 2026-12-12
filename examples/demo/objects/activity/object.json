@@ -31,6 +31,38 @@
         "latitude": "lat",
         "longitude": "lon",
         "id": "map"
+      },
+      {
+        "kind": "route",
+        "id": "route",
+        "dataset": "measurements",
+        "latitude": "lat",
+        "longitude": "lon",
+        "order_by": "time"
+      },
+      {
+        "kind": "metric",
+        "id": "total",
+        "dataset": "measurements",
+        "field": "value",
+        "operation": "sum"
+      },
+      {
+        "kind": "rollup-chart",
+        "id": "monthly",
+        "dataset": "measurements",
+        "aggregate": {
+          "time_field": "time",
+          "interval": "month",
+          "timezone": "UTC",
+          "field": "value",
+          "operation": "sum"
+        }
+      },
+      {
+        "kind": "comparison",
+        "id": "compare",
+        "dataset": "measurements"
       }
     ]
   }

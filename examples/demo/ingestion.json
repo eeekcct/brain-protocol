@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "example-source",
+      "cursor": "opaque-example-position",
+      "items": [
+        {
+          "key": "sample-1",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "status": "handled",
+          "objects": [
+            "source-01"
+          ]
+        },
+        {
+          "key": "sample-2",
+          "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+          "status": "failed",
+          "reason": "Synthetic unavailable input"
+        }
+      ]
+    }
+  ]
+}
