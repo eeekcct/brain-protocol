@@ -31,6 +31,10 @@ def read_index(root,m):
     """Check index structure, checksums and coverage without fetching object files."""
     from validate import check,load,within
     root=Path(root).resolve();check('manifest',m)
+    if m.get('required_features'):raise ValueError('unsupported required_features')
+    if set(m['objects']) & set(m.get('tombstones',[])):raise ValueError('live/tombstone overlap')
+    for field in ('maintenance','ingestion'):
+        if m.get(field,'').startswith('index/'):raise ValueError('reserved index namespace')
     descriptors=m['index']['shards'];seen=set();entries={}
     for d in descriptors:
         path=d['path']
@@ -99,9 +103,10 @@ def build(root,prefix_length=0):
     validate(root)
     return m['index']
 
-def plan_shards(previous,current):
-    """Candidate reuse only; callers verify cached bytes and access independently."""
-    old={d['sha256'] for d in previous.get('index',{}).get('shards',[])}
+def plan_shards(previous,current,*,same_repository=False):
+    """Candidate reuse only; callers establish repository identity and access."""
+    same_scope=same_repository and previous.get('id')==current.get('id') and previous.get('version')==current.get('version')
+    old={d['sha256'] for d in previous.get('index',{}).get('shards',[])} if same_scope else set()
     return {'reuse':[d['path'] for d in current.get('index',{}).get('shards',[]) if d['sha256'] in old],
             'fetch':[d['path'] for d in current.get('index',{}).get('shards',[]) if d['sha256'] not in old]}
 

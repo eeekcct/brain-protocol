@@ -29,11 +29,11 @@ class IndexedBundle(unittest.TestCase):
         build(self.root,1);old=self.manifest()
         self.edit('objects/storage/object.json',lambda o:o.update(title='Updated synthetic title',revision=o['revision']+1))
         with self.assertRaisesRegex(ValueError,'stale or inconsistent index'):validate(self.root)
-        build(self.root,1);new=self.manifest();plan=plan_shards(old,new)
+        build(self.root,1);new=self.manifest();plan=plan_shards(old,new,same_repository=True)
         self.assertEqual(len(plan['fetch']),1)
         self.assertEqual(len(plan['reuse']),len(new['index']['shards'])-1)
         self.assertEqual(validate(self.root),10)
-        self.assertEqual(plan_shards(new,new)['fetch'],[])
+        self.assertEqual(plan_shards(new,new,same_repository=True)['fetch'],[])
     def test_corruption(self):
         build(self.root);m=self.manifest();p=self.root/m['index']['shards'][0]['path']
         p.write_bytes(p.read_bytes()+b' ')
@@ -66,3 +66,29 @@ class IndexedBundle(unittest.TestCase):
         result=resolve_projection(self.root,'library','by-shelf')
         self.assertGreater(result['matched'],1);self.assertEqual(result['returned'],1)
         self.assertIsNone(result['items'][0]['shelf']);self.assertIsNone(result['groups'][0]['key'])
+
+    def test_projection_cases(self):
+        for case in load(ROOT/'conformance/projection-cases.json'):
+            with self.subTest(case=case['projection']):
+                self.assertEqual(resolve_projection(self.root,case['collection'],case['projection']),case['expected'])
+    def test_scope_blocks_reuse(self):
+        build(self.root);m=self.manifest()
+        self.assertEqual(plan_shards(m,m)['reuse'],[])
+        changed={**m,'id':'another-brain'}
+        self.assertEqual(plan_shards(m,changed,same_repository=True)['reuse'],[])
+    def test_index_namespace_reserved(self):
+        self.edit('brain.json',lambda m:m.update(maintenance='index/all.json'))
+        with self.assertRaisesRegex(ValueError,'reserved index namespace'):validate(self.root)
+    def test_metadata_mismatch_even_with_correct_shard_hash(self):
+        build(self.root);m=self.manifest();d=m['index']['shards'][0];p=self.root/d['path'];s=load(p)
+        entry=next(e for e in s['entries'] if e['metadata']['id']=='storage')
+        entry['metadata']['title']='Misleading title'
+        data=json.dumps(s).encode();p.write_bytes(data);d['sha256']=hashlib.sha256(data).hexdigest()
+        (self.root/'brain.json').write_text(json.dumps(m))
+        with self.assertRaisesRegex(ValueError,'stale or inconsistent index'):validate(self.root)
+    def test_index_empty_brain(self):
+        m={'protocol':'brain','version':'0.1.0-draft','id':'empty','title':'Empty','objects':[]}
+        (self.root/'brain.json').write_text(json.dumps(m))
+        self.assertEqual(build(self.root)['shards'],[])
+        self.assertEqual(read_index(self.root,self.manifest()),{})
+        self.assertEqual(validate(self.root),0)

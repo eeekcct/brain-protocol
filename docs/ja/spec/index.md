@@ -30,4 +30,4 @@ shard内はObject ID昇順、分割方法・shardの順序はWriterが決める�
 
 Writerはステージングsnapshotで索引を生成・照合し、metadataとhashを検証して知識変更・manifest・shardを原子的に公開する。閲覧中のlive bundleを直接更新しない。不要になった生成shardを公開対象から除く。履歴・キャッシュ消去は別。要約・pathを含む複製にも正本と同じ認可・保持方針を適用。全entryにアクセスできないReaderへ全体shardを公開しない。認可済みsnapshotまたは索引なしを使用する。hashはプライバシー保護でない。
 
-`tools/build_index.py ROOT [--prefix-length 0|1|2]` はローカルのステージング領域用。検証器は正本と照合し、shard plannerは再利用/取得候補を計算する。認可検査・ネットワーク同期の実装ではない。通信、API制限、条件付き要求、batch、archive取得、Git差分APIはadapterの選択。
+`tools/build_index.py ROOT [--prefix-length 0|1|2]` はローカルのステージング領域用。検証器は正本と照合し、shard plannerは同一repositoryの明示確認とBrain ID/version一致を条件に再利用/取得候補を計算する。呼出側が認可・キャッシュバイトを検査し、ネットワーク同期は実装しない。通信、API制限、条件付き要求、batch、archive取得、Git差分APIはadapterの選択。

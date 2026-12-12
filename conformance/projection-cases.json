@@ -1,0 +1,70 @@
+[
+  {
+    "collection": "library",
+    "projection": "by-shelf",
+    "expected": {
+      "kind": "objects",
+      "source": {
+        "object": "library",
+        "revision": 1
+      },
+      "matched": 1,
+      "returned": 1,
+      "items": [
+        {
+          "id": "novel",
+          "title": "架空の物語",
+          "shelf": "fiction",
+          "revision": 1
+        }
+      ],
+      "stale_ids": [],
+      "groups": [
+        {
+          "key": "fiction",
+          "ids": [
+            "novel"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "collection": "activity",
+    "projection": "total-distance",
+    "expected": {
+      "kind": "metric",
+      "source": {
+        "object": "measurements",
+        "revision": 1
+      },
+      "value": 7,
+      "unit": "km",
+      "count": 2,
+      "rows": 2
+    }
+  },
+  {
+    "collection": "activity",
+    "projection": "monthly-distance",
+    "expected": {
+      "kind": "rollup",
+      "source": {
+        "object": "measurements",
+        "revision": 1
+      },
+      "timezone": "UTC",
+      "missing_time": 0,
+      "rows": 2,
+      "buckets": [
+        {
+          "bucket": "2026-01",
+          "value": 7,
+          "unit": "km",
+          "count": 2,
+          "rows": 2
+        }
+      ]
+    }
+  }
+]

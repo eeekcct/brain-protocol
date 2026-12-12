@@ -58,6 +58,8 @@ def unit_value(root,o,u):
 def validate(root, *, verify_index=True):
     root=Path(root).resolve(); m=load(within(root,'brain.json'));check('manifest',m)
     if m.get('required_features'): fail('unsupported required_features')
+    for field in ('maintenance','ingestion'):
+        if m.get(field,'').startswith('index/'):fail('reserved index namespace')
     if 'maintenance' in m: check('maintenance',load(within(root,m['maintenance'])))
     ingestion=load(within(root,m['ingestion'])) if 'ingestion' in m else None
     if 'ingestion' in m: check('ingestion',ingestion)
