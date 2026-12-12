@@ -198,12 +198,27 @@ def validate(root, *, verify_index=True):
         verify(root,m,objects)
     return len(objects)
 
+STANDARD_RELATIONS={'related_to','part_of','derived_from','depends_on','supports','contradicts','supersedes','implements','references'}
+
+def preserve_opaque(old,new,label):
+    # Compare JSON values conservatively, distinguishing booleans from numbers.
+    for key,value in old.items():
+        if key not in new or json.dumps(value,sort_keys=True,ensure_ascii=False,allow_nan=False)!=json.dumps(new[key],sort_keys=True,ensure_ascii=False,allow_nan=False):
+            fail(f'opaque {label} changed: {key}')
+
+def opaque_profiles(o):
+    return {k:v for k,v in o.get('profiles',{}).items() if not k.startswith('brain:')}
+
+def opaque_relations(o):
+    return {(r['type'],r['target']) for r in o.get('relations',[]) if r['type'] not in STANDARD_RELATIONS}
+
 def compare(before,after):
     # Conservative mechanical comparison, not approval or semantic verification.
     before=Path(before).resolve();after=Path(after).resolve()
     validate(before);validate(after)
     bm=load(before/'brain.json');am=load(after/'brain.json')
     if bm['id']!=am['id']:fail('different brains')
+    preserve_opaque(bm.get('extensions',{}),am.get('extensions',{}),'manifest extension')
     if not set(bm.get('tombstones',[]))<=set(am.get('tombstones',[])):fail('removed tombstone')
     def objects(root,m):return {i:load(root/'objects'/i/'object.json') for i in m['objects']}
     b=objects(before,bm);a=objects(after,am)
@@ -214,6 +229,10 @@ def compare(before,after):
     def body(root,o):return {c['path']:(c['role'],c['media_type'],within(root/'objects'/o['id'],c['path']).read_bytes()) for c in o.get('content',[])}
     for i,o in b.items():
         n=a.get(i);ret=o.get('retention');exact=(o['type'] in set(policy.get('protected_types',[]))|{'record','work','dataset','asset'} or i in chapters or (ret and ret['fidelity']=='exact'))
+        # Third-party semantics are opaque to this reference comparator.
+        preserve_opaque(o.get('extensions',{}),(n or {}).get('extensions',{}),'object extension')
+        preserve_opaque(opaque_profiles(o),opaque_profiles(n or {}),'profile')
+        if not opaque_relations(o)<=opaque_relations(n or {}):fail('opaque relation changed')
         if n is None:
             if exact or ret:fail('protected object removed')
             if i not in am.get('tombstones',[]):fail('missing tombstone')

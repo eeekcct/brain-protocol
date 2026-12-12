@@ -44,3 +44,5 @@ Relations are directed `{type,target}` pairs targeting same-brain IDs. Standard 
 Match manifest `protocol=brain` and `version=0.1.0-draft`. Do not interpret unknown versions as known ones. Extra data goes under namespaced `extensions` keys (e.g. `org.example:score`). Readers may ignore unsupported optional extensions; writers preserve unknown extensions. If required features are unsupported, refuse writes and explicitly limit reading. JSON Schema validates structure; semantic constraints require separate checks. Conformance is not a guarantee of authentication, encryption or security.
 
 See [Compaction](compaction.md) and [Conformance](conformance.md).
+
+[Compatibility](compatibility.md) defines handling of unclassified originals, unknown optional values, invalid data and unsupported capabilities.

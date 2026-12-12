@@ -48,3 +48,5 @@
 [Compaction](compaction.md)で保持・実際の履歴・損失報告を定義する。no_unique_information条件はcompactにも適用できるが固有情報の損失を許可しない。
 
 入口・collection射影・既定viewも知識と一緒に維持する。参照照合、宣言済み索引のステージング再生成、正本比較後に原子的公開。入口変更を知識削除の根拠にしない。[Entry points and projections](projections.md)、[Index and synchronization](index.md)を参照。
+
+[Compatibility](compatibility.md)に従い解釈保留と損失を区別。不透明任意値・未知関係を保持し影響する破壊操作は保留、未登録のみを理由にpruneしない。
