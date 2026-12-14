@@ -1,0 +1,65 @@
+{
+  "id": "measurements",
+  "type": "dataset",
+  "title": "架空の計測",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "content": [
+    {
+      "role": "primary",
+      "path": "data.csv",
+      "media_type": "text/csv"
+    }
+  ],
+  "data": {
+    "path": "data.csv",
+    "columns": [
+      {
+        "name": "time",
+        "type": "datetime"
+      },
+      {
+        "name": "value",
+        "type": "number",
+        "unit": "km"
+      },
+      {
+        "name": "lat",
+        "type": "number",
+        "unit": "degree"
+      },
+      {
+        "name": "lon",
+        "type": "number",
+        "unit": "degree"
+      },
+      {
+        "name": "session",
+        "type": "string"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:time-series": {
+      "version": 1,
+      "data": {
+        "time_field": "time"
+      }
+    },
+    "brain:measurement": {
+      "version": 1,
+      "data": {
+        "value_field": "value"
+      }
+    },
+    "brain:geo-spatial": {
+      "version": 1,
+      "data": {
+        "latitude": "lat",
+        "longitude": "lon"
+      }
+    }
+  }
+}

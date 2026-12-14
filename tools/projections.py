@@ -1,6 +1,8 @@
 """Bounded collection projections, independent of presentation."""
 from functools import cmp_to_key
 
+DEFAULT_SELECT = ['title','type','status','revision']
+
 def find_projection(data,ident):
     p=next((p for p in data.get('projections',[]) if p['id']==ident),None)
     if p is None:raise ValueError('unknown projection')
@@ -30,13 +32,19 @@ def field(o,key):
         return o.get('temporal',{}).get(key)
     return o.get(key)
 
-def object_projection(coll,p,get,raw,current,ids):
+def object_projection(coll,p,get,raw,current,ids, *, taxonomy=None):
     from validate import matches,when
     from taxonomy import Taxonomy
-    taxonomy=Taxonomy({i:raw(i) for i in ids},get)
+    if taxonomy is None:
+        taxonomy=Taxonomy({i:raw(i) for i in ids},get)
     q=taxonomy.query(coll['data'].get('query',{}))
-    if 'ids' in q:q={**q,'ids':list({get(i)['id'] for i in q['ids']})}
-    members=[raw(i) for i in sorted(ids) if i!=coll['id'] and matches(raw(i),q,taxonomy)]
+    candidates = ids
+    if 'ids' in q:
+        candidates = {get(i)['id'] for i in q['ids']}
+        q = dict(q, ids=candidates)
+    if '_category_members' in q:
+        candidates = q['_category_members'].intersection(candidates)
+    members=[raw(i) for i in sorted(candidates) if i!=coll['id'] and matches(raw(i),q,taxonomy)]
     sort=p.get('sort',q.get('sort'))
     if sort:
         key=sort['field'];direction=1 if sort['direction']=='asc' else -1
@@ -47,7 +55,7 @@ def object_projection(coll,p,get,raw,current,ids):
             return direction*((x>y)-(x<y)) or (a['id']>b['id'])-(a['id']<b['id'])
         members.sort(key=cmp_to_key(compare))
     total=len(members);members=members[:p.get('limit',total)]
-    keys=p.get('select',['title','type','status','revision'])
+    keys=p.get('select',DEFAULT_SELECT)
     result={'kind':'objects','source':{'object':coll['id'],'revision':coll['revision']},
             'matched':total,'returned':len(members),
             'items':[{'id':o['id'],**{k:(sorted(taxonomy.memberships.get(o['id'],set())) if k=='classifications' else field(o,k)) for k in keys}} for o in members],
@@ -61,9 +69,32 @@ def object_projection(coll,p,get,raw,current,ids):
     return result
 
 def resolve_projection(root,collection,ident):
-    from view_resolver import resolution_context,aggregate_view
-    root,coll,get,raw,current,ids=resolution_context(root,collection)
+    from view_resolver import resolution_context
+    from catalogs import read_catalog, projection_result
+    from validate import load, within
+    from pathlib import Path
+    root = Path(root).resolve()
+    manifest = load(within(root, 'brain.json'))
+    if isinstance(manifest, dict) and 'index' in manifest:
+        catalog = read_catalog(root, manifest, collection, ident)
+        if catalog is not None:
+            return projection_result(catalog)
+    dataset,coll,get,raw,current,ids=resolution_context(root,collection,manifest)
     p=find_projection(coll['data'],ident)
     if p['kind']=='objects':return object_projection(coll,p,get,raw,current,ids)
-    result=aggregate_view(root,projection_view(p),get,current)
+    result=dataset(projection_view(p))
     return {**result,'kind':p['kind']}
+
+def work_labels(work):
+    """Group optional bookshelf tags using only work metadata, preserving order."""
+    if work.get('type') != 'work':
+        raise ValueError('expected work')
+    labels = {'source_works': [], 'leads': [], 'other': []}
+    roles = {'source-work': 'source_works', 'lead': 'leads'}
+    for tag in work.get('tags', []):
+        prefix, _, value = tag.partition(':')
+        if prefix in roles and value.strip() and value == value.strip():
+            labels[roles[prefix]].append(value)
+        else:
+            labels['other'].append(tag)
+    return labels

@@ -22,7 +22,9 @@
 - [Compatibility and unavailable data](spec/compatibility.md)
 - [Classification and taxonomy](spec/taxonomy.md)
 
-圧縮、複合ページ、Profile、ライフサイクル、取込、派生・追加ビューは正式ドラフト契約。参照ResolverはObject射影・metric・UTCロールアップを計算し、描画実装ではない。検証器は意味レビューや認可を保証しない。
+圧縮、複合ページ、Profile、ライフサイクル、取込、派生・追加ビューは正式ドラフト契約。参照ResolverはObject射影・metric・指定地域での暦集計・地図の点・経路区間を計算し、描画実装ではない。検証器は意味レビューや認可を保証しない。
+
+[名前付き射影の共通カタログ](spec/index.md)を必要に応じて生成し、[連続する章](spec/presentation.md)を検証可能なUTF-8ファイルにまとめられる。作品内の章にはバイト範囲の指定が必須。読み書きは同じドラフトのコミットに固定する。
 
 Python 3.10+ と jsonschema が必要。リポジトリのルートから以下を実行する。
 
@@ -31,8 +33,18 @@ python -m pip install -r requirements.txt
 python tools/validate.py examples/demo --changeset examples/changeset.json
 python -m unittest discover -s conformance/tests -v
 python tools/view_resolver.py examples/demo activity monthly
+python tools/view_resolver.py examples/measurements activity table --offset 1 --limit 1
+python tools/view_resolver.py examples/views activity monthly
+python tools/view_resolver.py examples/views activity route
+python tools/view_resolver.py examples/bookshelf library by-shelf --projection
 ```
+
+[本棚の例](../../examples/bookshelf)で原作・主役のタグ、[保存先の指定](spec/storage.md)、[作品内の章](spec/presentation.md)を確認できる。保存先の指定と作品内の章は、それぞれ閲覧側の対応が必要。タグと[索引のプレビュー](spec/index.md)は従来の構造でも利用できる。
+
+[計測の例](../../examples/views)では日本時間の月替わりと、別の走行・同時刻・欠測を含む架空データを使う。上の monthly の結果は1月が1 km、2月が9 kmで、route は5区間になる。
 
 公開例は架空データのみとし、実際の個人知識・非公開の識別子・認証情報・ログは含めない。
 
 `--before BASE` は保守的なスナップショット比較であり、更新実行や権限検査ではない。
+
+[計測の分割例](../../examples/measurements)で、過去のCSVを変えずに追記する形式と表の範囲取得を確認できる。[データセット](spec/presentation.md)と[変更計画の照合](spec/maintenance.md)も参照。

@@ -26,8 +26,10 @@ MUST は必須、SHOULD は理由のある例外を許す推奨、MAY は任意�
 
 型は主たる意味を表し、複合内容は許容する。小さな事実すべてを別オブジェクトにする必要はない。意味のあるまとまり単位を推奨。`status` は active / archived / superseded。`redirect` は統合されたIDの別表現で、本文を持たず target と revision を持つ。廃止IDは `brain.json` の tombstones で保持（プライバシー消去は例外）。孤立したオブジェクトは不正とは限らない。
 
+個別に参照、出典管理、共有、改訂、保持する内容には独立したIDを使う。親と一緒に管理できるファイルは親にまとめる。見出しやファイルの区切り、データの行ごとに機械的に分割しない。論理リンクの宛先は引き続きオブジェクトIDとする。対応する場面では宣言済みファイルの指定や版IDと章IDで内部の位置を示す。
+
 ## 4. 本文と関係
-content は role（primary / attachment / cover）、相対 path、media_type の配列。通常の知識はMarkdownを推奨。テキスト・CSV・画像・PDF等も宣言できる。バイナリは本文から独立したファイル。リモート取得、HTML/スクリプト実行、パス逸脱、シンボリックリンク追跡を規格は要求しない。Readerは信頼できない入力として処理し、未対応形式にはメタデータと理由を表示する。Markdown内リンクは通常の相対リンクも許すが、オブジェクト間の論理リンクは `relations` を正本とする。
+content は role（primary / attachment / cover / [chapter](presentation.md)（要機能宣言））、相対 path、media_type の配列。通常の知識はMarkdownを推奨。テキスト・CSV・画像・PDF等も宣言できる。バイナリは本文から独立したファイル。リモート取得、HTML/スクリプト実行、パス逸脱、シンボリックリンク追跡を規格は要求しない。Readerは信頼できない入力として処理し、未対応形式にはメタデータと理由を表示する。Markdown内リンクは通常の相対リンクも許すが、オブジェクト間の論理リンクは `relations` を正本とする。
 
 関係は方向を持つ `type,target`（同一BrainのID）。related_to, part_of, derived_from, depends_on, supports, contradicts, supersedes, implements, references を標準語彙とする。逆向き表示はReaderが導出し、逆リンクの重複保存は不要。未知関係は意味を推測せず保存・表示する。`part_of` の循環は禁止。redirect は直接active/archived/supersededな実体に解決し、連鎖・循環を許さない。外部Brainへの参照はv0.2以降。revision付き根拠の現在revisionが異なる場合は、過去版を取得できなければその旨を明示する。現在の本文で過去版を代用しない。
 
@@ -44,3 +46,7 @@ manifestの protocol=brain と version=0.1.0-draft を照合する。未知の�
 [Compatibility](compatibility.md)で未分類原本、未知任意値、不正データ、未対応機能の扱いを定義する。
 
 任意classificationsは型、profile、tag、物理pathと独立した安定category IDの所属を記録。[Classification and taxonomy](taxonomy.md)参照。
+
+統合後にリダイレクトとして残したIDを通常保守で新たな実体に再割当てしてはならない。統合先をさらに統合するときは同じスナップショットで最終参照先に更新し、リダイレクトのrevisionを上げる。
+
+通常の保守では継続する実体の作成時点を維持し、更新時点を過去に戻さない。時差の異なる同一時点は等しい。リダイレクトの宛先変更は、従来の宛先自身が適用後に同じ新しい正本を指す場合に限る。

@@ -16,7 +16,6 @@ def uses_taxonomy(o):
 
 def check_feature(manifest,objects):
     features=set(manifest.get('required_features',[]))
-    if features-{FEATURE}:raise ValueError('unsupported required_features')
     if FEATURE not in features and any(uses_taxonomy(o) for o in objects.values()):
         raise ValueError('taxonomy requires brain:taxonomy-v1')
 

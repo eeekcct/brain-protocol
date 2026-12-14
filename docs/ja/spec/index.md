@@ -12,9 +12,35 @@ manifestは任意の `index: {version:1, shards:[{path,sha256,size,count}]}` を
 
 shard内はObject ID昇順、分割方法・shardの順序はWriterが決める。差分を減らす安定分割を推奨。全shardのID集合はmanifest.objectsと完全一致し、重複・tombstone不可。空Brainはshardゼロ可。
 
-生存Objectのmetadataは正本の存在するid,type,title,revision,status,created_at,updated_at,language,summary,tags,aliases,scope,temporal,content,relations,history,lifecycle,derivation,classificationsを厳密に転記。collection/page/datasetはdata全体、workはdata.shelfだけ（なければ空data）。その他の型のdata、provenance、retention、extensionsと明示category marker（brain:taxonomyのdata.kind=category）以外のprofilesは省略。markerを厳密転記。redirectは全体を転記。content宣言はバイトを含まない。版・章、他のProfile、根拠は必要時取得。索引を独立の書込正本にしない。
+生存Objectのmetadataは正本の存在するid,type,title,revision,status,created_at,updated_at,language,summary,tags,aliases,scope,temporal,content,relations,history,lifecycle,derivation,classificationsを厳密に転記。作品内の章がある場合、索引のcontent配列からrole `chapter` の項目だけを除き、順序を保ち、空になっても配列を残す。ハッシュは正本object.json全体が対象。作品のタグ・表紙・その他の宣言は索引に残す。正本は同じmanifestの[保存先指定](storage.md)に従って解決する。collection/page/datasetはdata全体、workはdata.shelfだけ（なければ空data）。その他の型のdata、provenance、retention、extensionsと明示category marker（brain:taxonomyのdata.kind=category）以外のprofilesは省略。markerを厳密転記。redirectは全体を転記。content宣言はバイトを含まない。版・章、他のProfile、根拠は必要時取得。索引を独立の書込正本にしない。
 
 参照生成器はASCII IDのSHA-256を使い、既定は初期単一shard、任意で1/2桁の16進prefix。上限超過時は次のhash桁で再帰分割し、過去の生成分割境界を維持して通常削除で無関係なshardを結合しない。既定512KiB、単一entryが超過したら打切りせず拒否。分割アルゴリズム自体は規定しない。Writerがサイズ・件数を選べる。Readerは資源上限を明示し、黙って打ち切らず分割または索引省略を選ぶ。スキーマ上限は4096 shard、各10万entry。実装は小さい上限を明示できる。
+
+## 任意の射影カタログ
+
+カタログは名前付き `objects` 射影の結果を事前に計算したファイルである。コレクションIDと射影IDが分かれば、画面を持たないツールも複数のビューも同じ結果を利用できる。正本はコレクションのクエリと射影定義。公開するカタログは任意に選べ、すべて省略しても結果は変わらない。未対応または不正な場合は同じ認可済みスナップショットで通常の解決を行うか、利用不能と明示する。
+
+### ファイル形式
+
+- `index.catalogs` は正規の `collection` と `projection` のIDの組ごとに最大1件とする。コレクションはactiveで派生元も現行であること。記述子には全カタログ・shardで一意の索引パス、正確なバイト数、小文字のSHA-256、行数を記録する。各ファイルはcatalog.schema.jsonに従い512 KiB以内とする。超過時はファイル単位で省略する。
+- 認可されたスナップショット全体について、リダイレクト・順序・件数上限・分類の複数所属・古い派生情報を含めて[射影](projections.md)を計算する。特定の画面で使う型の絞り込みは加えない。コレクションIDとrevision、射影ID、既定値を反映したselect配列、制限前の一致数matched、順序付きitems、stale_idsを写す。matchedが行数を超えた場合に限り `limited` をtrueにする。空と利用不能を区別する。
+- 各行にID・型・タイトル・状態・revisionと、正本object.jsonのサイズとSHA-256を含める。タグ・あらすじ・別名・作品の棚は存在すれば記録する。ほかの選択項目も存在すれば記録する。選択したclassificationsは解決済みIDを重複なく昇順にし、未分類なら空配列とする。画像の表紙があれば宣言順の `covers` にpathとmedia_typeを写す。本文は含めない。取得前に正本・パス・メディア宣言・認可を確認する。
+- グループ化した場合は `group_by` と `groups` に射影の順序と所属を保つ。各行は必ずいずれかに所属する。複数所属はnull以外の分類グループだけに許す。その場合だけ分類名titleと状態statusを加える。
+- 射影を復元するときはコレクションIDとrevisionをsourceに、kindをobjectsに、returnedを行数にする。matchedとstale_idsを維持する。各行はIDと選択項目だけを返し、欠けた項目はnullにする。グループはkeyとidsだけを返す。通常の射影結果との一致を必須とする。利用側の絞り込みや表示処理はその後で行い、検索範囲を全体と誤認させない。
+
+### 照合と再利用
+
+公開側は追加のメタデータも含めて各カタログを再計算結果と照合し、スナップショットと一括で公開する。コレクションのrevisionが変わらなくても、所属・派生元の版・認可範囲が変われば結果は古くなり得る。すべての収録項目に元の可視性規則が適用される。selectだけで閲覧権限を制限できない。
+
+閲覧側は固定したmanifestと対象ファイルだけでカタログを使える。記述子の一意性・容量上限・サイズ・ハッシュ・スキーマ・ID・件数・manifestへの所属・グループと古い派生情報の参照・収録範囲を検査する。個別に開くときは正本のバイト列とメタデータを照合する。不一致は拒否する。この検証の範囲は該当の射影だけに限る。
+
+参照実装は既定で対象となる全ての名前付きオブジェクト射影を処理する。`--no-catalogs` で全体索引だけを生成できる。`resolve_projection` はあればカタログを直接利用する。`read_catalog` は追加のメタデータも返し、`read_object` は現行の項目を取得する。`filter_catalog` はローカル検索と型による絞り込みの例。分かち書き・正規化・順位付け・ページ分割・描画は実装側で決める。クエリで指定した完全一致の意味は維持する。
+
+## 全件検証前の任意のプレビュー
+
+よく表示する情報を先頭のshardに置いてよい。閲覧側は同じスナップショットの先頭から一部を読み、認可済みのactiveなタイトルやタグを暫定一覧として明示できる。機能対応、descriptorの一意性、各取得済みshardのサイズ・ハッシュ・スキーマ・件数・順序・IDの重複とmanifestへの所属を先に確認する。パスや順序から網羅性を推測しない。検証済み索引から切り離し、検索の完了・コレクションの所属・リンク解決・該当なしの判断に使わない。検証失敗、スナップショットの変更、認可の失効時は破棄する。全件検証の要件は維持する。
+
+参照生成器の `--split-inactive` はactiveとredirectを先に、archivedとsupersededを後に置く。上限超過時はSHA-256のビット単位で分け、同じ方式の既存境界を残す。prefix長は0とする。方式変更時は再分割される場合がある。通常のv1 descriptorを使う。参照実装の `read_preview` は全件が偶然含まれていても部分結果を返す。通信の時間測定や画面の描画は含まない。
 
 ## 更新手順
 
@@ -41,3 +67,7 @@ Writerはステージングsnapshotで索引を生成・照合し、metadataとh
 取得、ローカルキャッシュ、解析、view解決を分離。索引で基本検索・入口・collection所属・Object射影を解決し、全版/省略項目は正本を遅延取得する。要求を集約し、選択済み射影が必要とするまでdatasetを取得しない。任意先読みをナビゲーション必須にしない。
 
 索引から所属と分類markerを取得し、認可済みmetadataで階層とquery所属をローカル解決する。分類別ファイルや本文の追加取得を要求しない。
+
+公開時の検証を終えた認可済みの固定スナップショットでは、参照Resolverはオブジェクト射影に全体索引を検証して使い、派生依存の循環や古さをメタデータで確認する。データセット表示ではさらに所属条件と列を検査し、選択した正本と索引の一致を確かめ、宣言されたCSVを公開側と同じ規則で読む。ハッシュの対象はobject.jsonだけなので、CSVも必ず同じスナップショットから取得する。索引が壊れていればエラーとする。索引がない場合と公開時は全件検証を行う。
+
+追記形式のデータセットでは全ファイルの記述子をメタデータに含める。再利用時は認可範囲とサイズ・ハッシュの一致を確認する。宣言された行数に基づく範囲取得は、同じ検証済みスナップショットに限る。一部を取得しても未取得ファイルや全体集計は検証できない。

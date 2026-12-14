@@ -1,0 +1,16 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "synthetic-parts",
+  "title": "Synthetic measurements",
+  "objects": [
+    "activity",
+    "measurements"
+  ],
+  "required_features": [
+    "brain:dataset-parts-v1"
+  ],
+  "home": [
+    "activity"
+  ]
+}

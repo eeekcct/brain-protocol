@@ -1,0 +1,13 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "synthetic-views",
+  "title": "Synthetic activity views",
+  "objects": [
+    "activity",
+    "measurements"
+  ],
+  "home": [
+    "activity"
+  ]
+}

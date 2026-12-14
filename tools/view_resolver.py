@@ -1,10 +1,12 @@
-"""Reference checks and deterministic metric/rollup resolver; no rendering or authorization."""
+"""Reference checks and resolution of object, aggregate and geographic views without rendering."""
 import argparse
-import csv
 import json
 import math
 from datetime import timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from dataset_rows import dataset_rows, read_window
 
 ALLOWED = {
     'question': {'record','concept'}, 'procedure': {'concept','work'},
@@ -26,6 +28,25 @@ def column(cols, field, types=None, unit=None):
     require(c is not None and (types is None or c['type'] in types)
             and (unit is None or c.get('unit') == unit), 'invalid column: '+field)
     return c
+
+def calendar_zone(name):
+    if name == 'UTC':
+        return timezone.utc
+    if name.startswith(('posix/', 'right/')):
+        raise ValueError('unsupported timezone')
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError('unsupported timezone: ' + name) from exc
+
+
+def check_zones(collection):
+    """Publication checks all zones. Readers need zone rules only for a chosen rollup."""
+    data = collection['data']
+    for item in [*data['views'], *data.get('projections', [])]:
+        if 'aggregate' in item:
+            calendar_zone(item['aggregate']['timezone'])
+
 
 def check_profiles(o, cols, resolve, objects):
     for name, p in o.get('profiles',{}).items():
@@ -49,6 +70,7 @@ def check_profiles(o, cols, resolve, objects):
         elif kind=='measurement':
             require(bool(column(cs,d['value_field'],NUM).get('unit')),'measurement requires unit')
         elif kind=='geo-spatial':
+            require(d['latitude'] != d['longitude'], 'duplicate geographic column')
             for k in ('latitude','longitude'): column(cs,d[k],NUM,'degree')
 
 def check_view(v,q,cols,resolve,matches,objects,collection_id):
@@ -60,8 +82,14 @@ def check_view(v,q,cols,resolve,matches,objects,collection_id):
     if 'dataset' not in v: return
     target=resolve(v['dataset']);cs=cols.get(target['id'])
     require(cs is not None and matches(target,q),'dataset outside collection')
+    if v['kind'] in ('map','route'):
+        require(v['latitude'] != v['longitude'], 'duplicate geographic column')
+        for k in ('latitude','longitude'):
+            column(cs,v[k],NUM,'degree')
     if v['kind']=='route':
         column(cs,v['order_by'],{'datetime'})
+        if 'segment_by' in v:
+            column(cs,v['segment_by'],{'string'})
     if v['kind'] in ('metric','rollup-chart'):
         a=v if v['kind']=='metric' else v['aggregate']
         column(cs,a['field'],None if a['operation']=='count' else NUM)
@@ -93,19 +121,7 @@ def metric(rows, field, operation, c):
     if result==0:result=0.0
     return {'value':result,'unit':c.get('unit'),'count':n,'rows':len(rows)}
 
-def resolution_context(root, collection):
-    # Local trusted/authorized fixture only. Production adapters own authorization.
-    from validate import validate,load,within
-    root=Path(root).resolve();validate(root)
-    ids=set(load(within(root,'brain.json'))['objects'])
-    cache={}
-    def raw(i):
-        require(i in ids,'object not in manifest')
-        if i not in cache:cache[i]=load(within(root,'objects/'+i+'/object.json'))
-        return cache[i]
-    def get(i):
-        o=raw(i)
-        return get(o['target']) if o['type']=='redirect' else o
+def dependency_check(raw):
     def current(o):
         # The validated dependency graph is acyclic. Visit each dependency once.
         seen=set();pending=[o]
@@ -119,47 +135,156 @@ def resolution_context(root, collection):
                     return False
                 pending.append(source)
         return True
+    return current
+
+def resolution_context(root, collection, manifest=None):
+    # Opening a published snapshot must not rerun the writer over every body.
+    from validate import validate, load, within
+    from storage import object_path
+    from build_index import read_index
+    root = Path(root).resolve()
+    if manifest is None:
+        manifest = load(within(root, 'brain.json'))
+    if 'index' in manifest:
+        entries = read_index(root, manifest)
+        cache = {i: e['metadata'] for i, e in entries.items()}
+    else:
+        validate(root, verify_zones=False)
+        entries, cache = None, {}
+    ids = set(manifest['objects'])
+
+    def raw(i):
+        require(i in ids, 'object not in manifest')
+        if i not in cache:
+            cache[i] = load(within(root, object_path(manifest, i)))
+        return cache[i]
+
+    def get(i):
+        o=raw(i)
+        return get(o['target']) if o['type']=='redirect' else o
+    current=dependency_check(raw)
     coll=get(collection);require(coll['type']=='collection','not a collection')
     require(current(coll),'stale derived collection')
-    return root, coll, get, raw, current, ids
+    def dataset(view, window=None):
+        from validate import matches, check, decode
+        from taxonomy import Taxonomy
+        from build_index import encoded, entry_for
+        target = get(view['dataset'])
+        require(target['type'] == 'dataset', 'not a dataset')
+        require(current(target), 'stale derived dataset')
+        ident = target['id']
+        data = target['data']
+        columns = {c['name']: c for c in data['columns']}
+        if entries is not None:
+            # Use ordinary collection semantics, including redirects and category predicates.
+            taxonomy = Taxonomy(cache, get)
+            query = taxonomy.query(coll['data'].get('query', {}))
+            if 'ids' in query:
+                query = dict(query, ids={get(key)['id'] for key in query['ids']})
+            check_view(view, query, {ident: columns}, get,
+                       lambda obj, q: matches(obj, q, taxonomy), cache, coll['id'])
+            object_file = within(root, object_path(manifest, ident))
+            require(object_file.stat().st_size == entries[ident]['size'],
+                    'dataset metadata does not match index')
+            blob = object_file.read_bytes()
+            canonical = decode(blob)
+            check('object', canonical)
+            require(encoded(entry_for(canonical, blob)) == encoded(entries[ident]),
+                    'dataset metadata does not match index')
+        if window is not None:
+            return read_window(root, manifest, target, *window)
+        return dataset_view(dataset_rows(root, manifest, target), view, target, columns)
+
+    return dataset, coll, get, raw, current, ids
+
 
 def resolve_view(root, collection, view_id):
     from projections import expand_view, find_projection, object_projection
-    root,coll,get,raw,current,ids=resolution_context(root,collection)
+    dataset,coll,get,raw,current,ids=resolution_context(root,collection)
     v=next((v for v in coll['data']['views'] if v.get('id')==view_id),None)
     require(v is not None,'unknown view')
-    if 'projection' in v:
-        p=find_projection(coll['data'],v['projection'])
-        if p['kind']=='objects':return object_projection(coll,p,get,raw,current,ids)
     v=expand_view(coll['data'],v)
-    require(v['kind'] in ('metric','rollup-chart'),'unsupported resolver view')
-    return aggregate_view(root,v,get,current)
+    if v['kind'] in ('list','summary') or (v['kind']=='bookshelf' and 'projection' in v):
+        if 'projection' in v:
+            p=find_projection(coll['data'],v['projection'])
+        else:
+            p={'select':['title','type','status','revision','summary','tags']}
+        return object_projection(coll,p,get,raw,current,ids)
+    if v['kind']=='table':
+        return dataset(v, window=(0, 100))
+    require(v['kind'] in ('metric','rollup-chart','route','map'),'unsupported resolver view')
+    return dataset(v)
 
-def aggregate_view(root,v,get,current):
-    from validate import within
-    o=get(v['dataset']);require(current(o),'stale derived dataset')
-    d=o['data'];cs={c['name']:c for c in d['columns']}
-    with within(root/'objects'/o['id'],d['path']).open(encoding='utf-8',newline='') as f:
-        rows=[]
-        for r in csv.DictReader(f):
-            require(len(rows)<100000,'row limit exceeded')
-            rows.append(r)
-    a=v if v['kind']=='metric' else v['aggregate'];field=a['field'];op=a['operation']
+
+def resolve_table(root, collection, view_id, *, offset=0, limit=100):
+    dataset, coll, *_ = resolution_context(root, collection)
+    view = next((v for v in coll['data']['views'] if v.get('id') == view_id), None)
+    require(view is not None and view['kind'] == 'table', 'unknown table')
+    return dataset(view, window=(offset, limit))
+
+
+def dataset_view(source, v, o, cs):
+    rows=[]
+    for r in source:
+        require(len(rows)<100000,'row limit exceeded')
+        rows.append(r)
     out={'kind':v['kind'],'source':{'object':o['id'],'revision':o['revision']}}
+    if v['kind'] in ('route','map'):
+        return {**out, **geography(v,rows)}
+    a=v if v['kind']=='metric' else v['aggregate'];field=a['field'];op=a['operation']
     if v['kind']=='metric':return {**out,**metric(rows,field,op,cs[field])}
+    zone=calendar_zone(a['timezone'])
     groups={};missing=0
     for r in rows:
         t=r[a['time_field']]
         if not t:missing+=1;continue
-        dt=instant(t);key=dt.date().isoformat()[:{'day':10,'month':7,'year':4}[a['interval']]]
+        dt=instant(t).astimezone(zone);key=dt.date().isoformat()[:{'day':10,'month':7,'year':4}[a['interval']]]
         groups.setdefault(key,[]).append(r)
-    return {**out,'timezone':'UTC','missing_time':missing,'rows':len(rows),
+    return {**out,'timezone':a['timezone'],'missing_time':missing,'rows':len(rows),
             'buckets':[{'bucket':k,**metric(groups[k],field,op,cs[field])} for k in sorted(groups)]}
+
+def geography(view, rows):
+    """Return ordered WGS84 points. Only route segments denote connected paths."""
+    route = view['kind'] == 'route'
+    segment_by = view.get('segment_by')
+    ordered = list(enumerate(rows))
+    if route:
+        time = view['order_by']
+        ordered = [(i, row) for i, row in ordered if row[time]]
+        ordered.sort(key=lambda pair: instant(pair[1][time]))
+    segments, line = [], []
+    missing_coordinates = 0
+    previous = None
+    for index, row in ordered:
+        group = row[segment_by] if segment_by else None
+        if segment_by and (group != previous or not group):
+            line = []
+        previous = group
+        lat, lon = row[view['latitude']], row[view['longitude']]
+        if not lat or not lon or abs(float(lat)) > 90 or abs(float(lon)) > 180:
+            missing_coordinates += 1
+            line = []
+            continue
+        if not line:
+            line = []
+            segments.append(line)
+        line.append(dict(row=index,lat=float(lat),lon=float(lon)))
+        if not route:
+            line = []
+    return dict(rows=len(rows), missing_time=len(rows)-len(ordered),
+                missing_coordinates=missing_coordinates, segments=segments)
+
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('root');p.add_argument('collection');p.add_argument('view');p.add_argument('--projection',action='store_true')
+    p.add_argument('--offset',type=int)
+    p.add_argument('--limit',type=int)
     a=p.parse_args()
-    if a.projection:
+    if a.offset is not None or a.limit is not None:
+        if a.projection:p.error('table windows require a table view')
+        result=resolve_table(a.root,a.collection,a.view,offset=a.offset if a.offset is not None else 0,
+                             limit=a.limit if a.limit is not None else 100)
+    elif a.projection:
         from projections import resolve_projection
         result=resolve_projection(a.root,a.collection,a.view)
     else:result=resolve_view(a.root,a.collection,a.view)

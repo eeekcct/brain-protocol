@@ -29,9 +29,11 @@ Required common fields: `id`, `type`, `title`, `revision`, `status`, `created_at
 
 The type expresses the primary meaning, not an exclusive ontology. Do not create one object for every tiny fact; prefer useful semantic units. Status is `active`, `archived` or `superseded`. A `redirect` is a separate representation of a merged identity, with target and revision but no body. Retired IDs are recorded in manifest `tombstones`, except where privacy erasure requires otherwise. An isolated object is not necessarily invalid.
 
+Use separate IDs when parts need their own references, provenance, sharing, revision or retention. Keep subordinate files with the owner when they share its lifecycle. A heading, file boundary or dataset row alone does not justify another object. Logical links still target object IDs. Use a declared file selector or an edition and chapter ID to locate a part within its owner where supported.
+
 ## 4. Content and relations
 
-`content` lists a role (`primary`, `attachment`, `cover`), relative path and `media_type`. Markdown is recommended for ordinary knowledge; text, CSV, images, PDF and other types can be declared. Binary content is stored separately. The protocol does not require remote fetching, executing HTML or scripts, traversal outside the bundle, or following symlinks. Readers treat input as untrusted and show metadata plus a reason for unsupported formats. Markdown may use normal relative links, but `relations` is authoritative for logical object links.
+`content` lists a role (`primary`, `attachment`, `cover`, or the feature-gated [chapter](presentation.md#3-works-and-reading)), relative path and `media_type`. Markdown is recommended for ordinary knowledge; text, CSV, images, PDF and other types can be declared. Binary content is stored separately. The protocol does not require remote fetching, executing HTML or scripts, traversal outside the bundle, or following symlinks. Readers treat input as untrusted and show metadata plus a reason for unsupported formats. Markdown may use normal relative links, but `relations` is authoritative for logical object links.
 
 Relations are directed `{type,target}` pairs targeting same-brain IDs. Standard vocabulary: `related_to`, `part_of`, `derived_from`, `depends_on`, `supports`, `contradicts`, `supersedes`, `implements`, `references`. Readers derive reverse links; storing duplicate reverse edges is unnecessary. Preserve and display unknown relation types without inventing semantics. `part_of` MUST be acyclic. Redirects MUST resolve directly to a non-redirect live object; chains and cycles are prohibited. Cross-brain references are deferred. If a source revision differs from the current revision, report unavailable historical content rather than silently substituting current content.
 
@@ -48,3 +50,7 @@ See [Compaction](compaction.md) and [Conformance](conformance.md).
 [Compatibility](compatibility.md) defines handling of unclassified originals, unknown optional values, invalid data and unsupported capabilities.
 
 Optional `classifications` records stable category IDs independently of type, profiles, tags and physical paths. See [Classification and taxonomy](taxonomy.md).
+
+A merged identity retained as a redirect MUST NOT be reassigned to a new live object during ordinary maintenance. When merging its destination again, update the redirect to the final target in the same snapshot and increase its revision.
+
+In ordinary maintenance preserve the creation instant and never move the update instant backwards. These constraints apply to continuing non-redirect objects. Resolve timestamps as instants, allowing equivalent offsets. Retarget a redirect only when its previous destination also redirects to the new canonical object in the staged snapshot.

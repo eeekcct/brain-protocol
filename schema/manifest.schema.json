@@ -148,6 +148,50 @@
           },
           "minItems": 0,
           "maxItems": 4096
+        },
+        "catalogs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "collection": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+              },
+              "projection": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 524288
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^index/[a-z0-9][a-z0-9-]{0,63}\\.json$(?![\\s\\S])"
+              }
+            },
+            "required": [
+              "collection",
+              "projection",
+              "size",
+              "sha256",
+              "count",
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 4096
         }
       },
       "required": [
@@ -155,6 +199,24 @@
         "shards"
       ],
       "additionalProperties": false
+    },
+    "object_roots": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])",
+        "not": {
+          "enum": [
+            "objects",
+            "index"
+          ]
+        }
+      }
     }
   },
   "required": [

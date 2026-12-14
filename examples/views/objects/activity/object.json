@@ -1,0 +1,72 @@
+{
+  "id": "activity",
+  "type": "collection",
+  "title": "計測",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "data": {
+    "query": {
+      "ids": [
+        "measurements"
+      ]
+    },
+    "views": [
+      {
+        "kind": "map",
+        "dataset": "measurements",
+        "latitude": "lat",
+        "longitude": "lon",
+        "id": "map"
+      },
+      {
+        "kind": "route",
+        "id": "route",
+        "dataset": "measurements",
+        "latitude": "lat",
+        "longitude": "lon",
+        "order_by": "time",
+        "segment_by": "session"
+      },
+      {
+        "kind": "metric",
+        "id": "total",
+        "dataset": "measurements",
+        "field": "value",
+        "operation": "sum"
+      },
+      {
+        "kind": "rollup-chart",
+        "id": "monthly",
+        "dataset": "measurements",
+        "aggregate": {
+          "time_field": "time",
+          "interval": "month",
+          "timezone": "Asia/Tokyo",
+          "field": "value",
+          "operation": "sum"
+        }
+      },
+      {
+        "kind": "rollup-chart",
+        "id": "shared-monthly",
+        "projection": "monthly-distance"
+      }
+    ],
+    "projections": [
+      {
+        "id": "monthly-distance",
+        "kind": "rollup",
+        "dataset": "measurements",
+        "aggregate": {
+          "time_field": "time",
+          "interval": "month",
+          "timezone": "Asia/Tokyo",
+          "field": "value",
+          "operation": "sum"
+        }
+      }
+    ]
+  }
+}
