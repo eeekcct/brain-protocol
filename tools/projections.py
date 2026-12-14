@@ -75,6 +75,11 @@ def resolve_projection(root,collection,ident):
     from pathlib import Path
     root = Path(root).resolve()
     manifest = load(within(root, 'brain.json'))
+    if isinstance(manifest, dict) and 'pages' in manifest:
+        from paged import Snapshot
+        result = Snapshot(root, manifest).projection(collection, ident)
+        if result is not None:
+            return result
     if isinstance(manifest, dict) and 'index' in manifest:
         catalog = read_catalog(root, manifest, collection, ident)
         if catalog is not None:

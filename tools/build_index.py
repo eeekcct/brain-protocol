@@ -15,7 +15,8 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 def encoded(value):
-    return (json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False)+'\n').encode('utf-8')
+    from exact import dumps
+    return (dumps(value)+'\n').encode('utf-8')
 
 def metadata(o):
     if o['type']=='redirect':return dict(o)
@@ -134,6 +135,7 @@ def build(root,prefix_length=0,max_shard_bytes=512*1024,*,split_inactive=False,i
     if not isinstance(max_shard_bytes,int) or max_shard_bytes<1:raise ValueError('invalid shard byte limit')
     root=Path(root).resolve();validate(root,verify_index=False)
     mp=within(root,'brain.json');m=load(mp);old=m.get('index',{}).get('shards',[])
+    if 'pages' in m:raise ValueError('unpack the snapshot before rebuilding a flat index')
     old_catalogs=m.get('index',{}).get('catalogs',[])
     directory=root/'index'
     if directory.is_symlink():raise ValueError('symlink index directory')

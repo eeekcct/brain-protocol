@@ -97,7 +97,7 @@ def check_view(v,q,cols,resolve,matches,objects,collection_id):
 
 def instant(value):
     from validate import when
-    return when(value).astimezone(timezone.utc)
+    return when(value)
 
 def metric(rows, field, operation, c):
     values=[r[field] for r in rows if r[field]!='']
@@ -145,7 +145,12 @@ def resolution_context(root, collection, manifest=None):
     root = Path(root).resolve()
     if manifest is None:
         manifest = load(within(root, 'brain.json'))
-    if 'index' in manifest:
+    if 'pages' in manifest:
+        from paged import Snapshot
+        validate(root, verify_zones=False)
+        manifest, cache = Snapshot(root, manifest).all_objects()
+        entries = None
+    elif 'index' in manifest:
         entries = read_index(root, manifest)
         cache = {i: e['metadata'] for i, e in entries.items()}
     else:
@@ -200,7 +205,14 @@ def resolution_context(root, collection, manifest=None):
 
 def resolve_view(root, collection, view_id):
     from projections import expand_view, find_projection, object_projection
-    dataset,coll,get,raw,current,ids=resolution_context(root,collection)
+    from validate import load, within
+    manifest = load(within(Path(root).resolve(), 'brain.json'))
+    if 'pages' in manifest:
+        from paged import Snapshot
+        result = Snapshot(root, manifest).view(collection, view_id)
+        if result is not None:
+            return result
+    dataset,coll,get,raw,current,ids=resolution_context(root,collection,manifest)
     v=next((v for v in coll['data']['views'] if v.get('id')==view_id),None)
     require(v is not None,'unknown view')
     v=expand_view(coll['data'],v)
@@ -217,7 +229,12 @@ def resolve_view(root, collection, view_id):
 
 
 def resolve_table(root, collection, view_id, *, offset=0, limit=100):
-    dataset, coll, *_ = resolution_context(root, collection)
+    from validate import load, within
+    manifest = load(within(Path(root).resolve(), 'brain.json'))
+    if 'pages' in manifest:
+        from paged import Snapshot
+        return Snapshot(root, manifest).view(collection, view_id, table_only=True, offset=offset, limit=limit)
+    dataset, coll, *_ = resolution_context(root, collection, manifest)
     view = next((v for v in coll['data']['views'] if v.get('id') == view_id), None)
     require(view is not None and view['kind'] == 'table', 'unknown table')
     return dataset(view, window=(offset, limit))
@@ -238,7 +255,7 @@ def dataset_view(source, v, o, cs):
     for r in rows:
         t=r[a['time_field']]
         if not t:missing+=1;continue
-        dt=instant(t).astimezone(zone);key=dt.date().isoformat()[:{'day':10,'month':7,'year':4}[a['interval']]]
+        dt=instant(t)[0].astimezone(zone);key=dt.date().isoformat()[:{'day':10,'month':7,'year':4}[a['interval']]]
         groups.setdefault(key,[]).append(r)
     return {**out,'timezone':a['timezone'],'missing_time':missing,'rows':len(rows),
             'buckets':[{'bucket':k,**metric(groups[k],field,op,cs[field])} for k in sorted(groups)]}
@@ -281,9 +298,20 @@ def main():
     p.add_argument('--limit',type=int)
     a=p.parse_args()
     if a.offset is not None or a.limit is not None:
-        if a.projection:p.error('table windows require a table view')
-        result=resolve_table(a.root,a.collection,a.view,offset=a.offset if a.offset is not None else 0,
-                             limit=a.limit if a.limit is not None else 100)
+        offset = a.offset if a.offset is not None else 0
+        limit = a.limit if a.limit is not None else 100
+        if a.projection:
+            from paged import Snapshot
+            from validate import load, within
+            root = Path(a.root).resolve()
+            manifest = load(within(root, 'brain.json'))
+            if 'pages' not in manifest:
+                p.error('projection windows require a paged bundle')
+            result = Snapshot(root, manifest).projection(a.collection, a.view, offset=offset, limit=limit)
+            if result is None:
+                p.error('no paged catalog for that projection')
+        else:
+            result = resolve_table(a.root, a.collection, a.view, offset=offset, limit=limit)
     elif a.projection:
         from projections import resolve_projection
         result=resolve_projection(a.root,a.collection,a.view)

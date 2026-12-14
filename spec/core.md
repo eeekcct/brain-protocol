@@ -8,6 +8,8 @@ MUST denotes a requirement, SHOULD a recommendation with justified exceptions, a
 
 Logical identity is `(brain_id, object_id)`, not a path. IDs are 1–64 ASCII lowercase letters, digits or hyphens, starting with a letter or digit. Stable IDs such as UUIDs are recommended. Titles, moves and revisions MUST NOT change identity; retired IDs MUST NOT be reused. Timestamps are RFC 3339 with offsets. Revision is a positive integer that MUST increase for meaningful changes. See [Storage](storage.md) for exchange representation and atomic snapshots.
 
+Compare and sort instants after applying offsets, retaining every fractional second digit. Report unsupported precision explicitly. Distinct instants MUST NOT become ties through rounding.
+
 ## 3. Objects
 
 Required common fields: `id`, `type`, `title`, `revision`, `status`, `created_at`, `updated_at`. Optional fields: `language`, `summary`, `tags`, `aliases`, `scope`, `temporal`, `content`, `relations`, `provenance`, `data`, `retention`, `history`, `profiles`, `lifecycle`, `derivation`, `extensions`. Scope describes applicability; see [Lifecycle](lifecycle.md). See [Profiles](profiles.md) and [Derivation](derivation.md) for additional structure. Temporal fields describe observed time and validity, distinct from storage timestamps. Predictions MUST NOT be presented as current facts.

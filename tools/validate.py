@@ -1,11 +1,11 @@
 """Reference validation for the draft file binding; not a maintenance engine."""
-import argparse, json, math, sys
+import argparse, json, sys
 from dataset_rows import dataset_rows, content_digest
 from change_plan import check_plan, check_outcome
 from functools import cache
 from pathlib import Path
 from storage import check_layout, check_chapters, directory, object_path
-from datetime import datetime
+from exact import dumps, number, when
 from jsonschema import Draft202012Validator, FormatChecker
 SCHEMAS=Path(__file__).resolve().parents[1]/'schema'
 
@@ -18,11 +18,7 @@ def pairs(items):
     return d
 
 def finite(s): fail(f'non-finite JSON value: {s}')
-def parse_float(s):
-    v=float(s)
-    if not math.isfinite(v): fail('non-finite JSON number')
-    return v
-def decode(data): return json.loads(data.decode('utf-8'),object_pairs_hook=pairs,parse_constant=finite,parse_float=parse_float)
+def decode(data): return json.loads(data.decode('utf-8'),object_pairs_hook=pairs,parse_constant=finite,parse_float=number)
 def load(p): return decode(p.read_bytes())
 
 @cache
@@ -45,7 +41,6 @@ def within(root, rel):
 def unique(items, label):
     if len(set(items))!=len(items): fail(f'duplicate {label}')
 
-def when(s): return datetime.fromisoformat(s[:-1]+'+00:00' if s.endswith(('Z','z')) else s)
 def matches(o,q,category_context=None):
     if any(k in q for k in ('categories_all','categories_any','categories_none')):
         if category_context is None:fail('category context required')
@@ -66,7 +61,7 @@ def unit_value(root,m,o,u):
         if isinstance(v,dict) and key in v:v=v[key]
         elif isinstance(v,list) and re.fullmatch(r'0|[1-9][0-9]*',key) and int(key)<len(v):v=v[int(key)]
         else:fail('unresolved protected pointer')
-    return json.dumps(v,sort_keys=True,ensure_ascii=False,separators=(',',':'))
+    return dumps(v)
 
 def acyclic(edges, label):
     # Iterative traversal avoids the Python recursion limit on deep valid graphs.
@@ -83,17 +78,27 @@ def acyclic(edges, label):
             elif child not in done:
                 active.add(child);stack.append((child,iter(edges[child])))
 
-def validate(root, *, verify_index=True, verify_zones=True):
-    root=Path(root).resolve(); m=load(within(root,'brain.json'));check('manifest',m)
+def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
+    root=Path(root).resolve(); m=load(within(root,'brain.json'))
+    snapshot = None
+    if isinstance(m, dict) and 'pages' in m:
+        from paged import Snapshot
+        snapshot = Snapshot(root, m)
+        m, members = snapshot.directory()
+    check('manifest',m)
     check_layout(m)
     if 'maintenance' in m: check('maintenance',load(within(root,m['maintenance'])))
-    ingestion=load(within(root,m['ingestion'])) if 'ingestion' in m else None
+    ingestion=None
+    if 'ingestion' in m:
+        ingestion=snapshot.receipts() if snapshot else load(within(root,m['ingestion']))
     if 'ingestion' in m: check('ingestion',ingestion)
     ids=set(m['objects']); tomb=set(m.get('tombstones',[]))
     if ids&tomb: fail('live/tombstone ID overlap')
     objects={}; cols={}
     for i in m['objects']:
-        p=within(root,object_path(m,i));o=load(p);check('object',o)
+        p=within(root,object_path(m,i))
+        o=snapshot.object(i, members[i]) if snapshot else load(p)
+        check('object',o)
         if o['id']!=i: fail(f'ID mismatch: {i}')
         objects[i]=o
         if o['type']=='redirect': continue
@@ -194,6 +199,10 @@ def validate(root, *, verify_index=True, verify_zones=True):
                     if target['type']!='collection' or not any(v.get('id')==sec['view'] for v in target['data']['views']):fail('invalid page view reference')
     acyclic(graph,'part_of')
     acyclic(derivation_graph,'derivation')
+    if snapshot:
+        snapshot.verify_catalogs(objects, members)
+        if page_paths is not None:
+            page_paths.update(snapshot.store.visited)
     if 'index' in m and verify_index:
         from build_index import verify
         verify(root,m,objects)
@@ -204,7 +213,7 @@ STANDARD_RELATIONS={'related_to','part_of','derived_from','depends_on','supports
 def preserve_opaque(old,new,label):
     # Compare JSON values conservatively, distinguishing booleans from numbers.
     for key,value in old.items():
-        if key not in new or json.dumps(value,sort_keys=True,ensure_ascii=False,allow_nan=False)!=json.dumps(new[key],sort_keys=True,ensure_ascii=False,allow_nan=False):
+        if key not in new or dumps(value)!=dumps(new[key]):
             fail(f'opaque {label} changed: {key}')
 
 def opaque_profiles(o):
@@ -213,10 +222,10 @@ def opaque_profiles(o):
 def opaque_relations(o):
     return {(r['type'],r['target']) for r in o.get('relations',[]) if r['type'] not in STANDARD_RELATIONS}
 
-def receipt_ids(root, manifest, *, outstanding=False):
+def receipt_ids(root, manifest, *, outstanding=False, snapshot=None):
     if 'ingestion' not in manifest:
         return set()
-    sources = load(within(root, manifest['ingestion']))['sources']
+    sources = (snapshot.receipts() if snapshot else load(within(root, manifest['ingestion'])))['sources']
     return {(source['id'], item['key'], item['digest'])
             for source in sources for item in source['items']
             if not outstanding or item['status'] in ('pending', 'failed')}
@@ -252,15 +261,21 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
         if review_required is not None:
             review_required.extend(review)
     validate(after)
-    bm=load(before/'brain.json');am=load(after/'brain.json')
+    def logical(root):
+        m=load(root/'brain.json')
+        if 'pages' in m:
+            from paged import Snapshot
+            snap=Snapshot(root,m)
+            return (*snap.all_objects(),snap)
+        return m,{i:load(within(root,object_path(m,i))) for i in m['objects']},None
+    bm,b,bs=logical(before)
+    am,a,after_snapshot=logical(after)
     if bm['id']!=am['id']:fail('different brains')
-    retries = receipt_ids(before, bm, outstanding=True)
-    if retries and not retries <= receipt_ids(after, am):
+    retries = receipt_ids(before, bm, outstanding=True, snapshot=bs)
+    if retries and not retries <= receipt_ids(after, am, snapshot=after_snapshot):
         fail('outstanding ingestion receipt removed without reconciliation')
     preserve_opaque(bm.get('extensions',{}),am.get('extensions',{}),'manifest extension')
     if not set(bm.get('tombstones',[]))<=set(am.get('tombstones',[])):fail('removed tombstone')
-    def objects(root,m):return {i:load(within(root,object_path(m,i))) for i in m['objects']}
-    b=objects(before,bm);a=objects(after,am)
     from taxonomy import is_category
     policy=load(within(before,bm['maintenance'])) if 'maintenance' in bm else {}
     if bm.get('maintenance')!=am.get('maintenance') or ('maintenance' in bm and policy!=load(within(after,am['maintenance']))):fail('policy change requires separate review')
