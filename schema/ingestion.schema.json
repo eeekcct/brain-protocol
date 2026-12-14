@@ -78,8 +78,7 @@
                 }
               ]
             },
-            "minItems": 0,
-            "maxItems": 10000
+            "minItems": 0
           }
         },
         "required": [

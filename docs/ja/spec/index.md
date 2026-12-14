@@ -1,5 +1,7 @@
 # Index and synchronization — 0.1.0-draft
 
+この文書のindexと単一ファイルの上限は従来形式に適用する。[ページ分割](paging.md)ではカタログの意味を共通とし、所属情報と投影結果を別の木で扱う。
+
 ## スナップショット
 
 Readerは同時に一つの不変かつ認可済みsnapshotを利用する。adapterがsnapshot識別子と安定したrepository識別子を与え、表現は保存基盤に依存する。manifest・索引・Objectメタデータ・本文・添付を同じsnapshotで解決する。pathや論理revisionの一致だけで異なるsnapshotを混ぜない。Git commitは実装例。

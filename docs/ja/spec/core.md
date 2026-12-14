@@ -6,6 +6,8 @@ MUST は必須、SHOULD は理由のある例外を許す推奨、MAY は任意�
 ## 2. IDとスナップショット
 論理IDは `(brain_id, object_id)`。ASCII小文字、数字、ハイフンで1–64字、先頭は英数字。UUID等を推奨。改名・移動・改稿でIDを変えず廃止IDを再利用しない。日時はRFC 3339のオフセット付き。revisionは正整数で意味のある変更時に増加。交換形式と原子的公開は[Storage](storage.md)を参照。
 
+時刻を比較・整列するときはオフセットを反映し、小数秒を全桁保持する。扱えない精度は明示し、異なる瞬間を同順位にしない。
+
 ## 3. Object
 共通必須属性は id, type, title, revision, status, created_at, updated_at。任意属性 language, summary, tags, aliases, scope, temporal, content, relations, provenance, data, retention, history, extensions。`scope` は知識の適用範囲、`temporal` は観測日時・有効期間であり保存日時とは異なる。未来の推測を現在の事実にしない。
 

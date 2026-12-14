@@ -1,5 +1,7 @@
 # Index and synchronization — 0.1.0-draft
 
+The index field and single-file limits here apply to flat bundles. [Paged storage](paging.md) shares catalog semantics and uses separate trees for membership and projection results.
+
 ## Snapshot identity
 
 A reader consumes one immutable, authorized snapshot at a time. An adapter supplies a snapshot identity and stable repository identity; their representation is storage-specific. The manifest, indexes, object metadata, bodies and attachments MUST be resolved at that snapshot. Do not combine data from different snapshots merely because their paths or object revisions match. A Git commit is an example, not a required backend.

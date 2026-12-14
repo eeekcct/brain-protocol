@@ -15,6 +15,11 @@ def check_plan(plan, root=None, *, base_id=None):
     if root is not None:
         root = Path(root).resolve()
         m = load(within(root, 'brain.json'))
+        snapshot = None
+        if isinstance(m, dict) and 'pages' in m:
+            from paged import Snapshot
+            snapshot = Snapshot(root, m)
+            m, members = snapshot.directory()
         check('manifest', m)
         check_layout(m)
         ids = set(m['objects'])
@@ -29,7 +34,7 @@ def check_plan(plan, root=None, *, base_id=None):
             if key not in ids:
                 fail('missing base object: ' + key)
             if key not in cache:
-                cache[key] = load(within(root, object_path(m, key)))
+                cache[key] = snapshot.object(key, members[key]) if snapshot else load(within(root, object_path(m, key)))
             return cache[key]
 
     for change in plan['changes']:

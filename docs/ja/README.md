@@ -15,6 +15,7 @@
 - [Profiles](spec/profiles.md)
 - [Lifecycle](spec/lifecycle.md)
 - [Ingestion](spec/ingestion.md)
+- [ページ分割による保存](spec/paging.md)
 - [Derivation and projection](spec/derivation.md)
 - [Extended views](spec/views.md)
 - [Entry points and projections](spec/projections.md)
@@ -26,7 +27,7 @@
 
 [名前付き射影の共通カタログ](spec/index.md)を必要に応じて生成し、[連続する章](spec/presentation.md)を検証可能なUTF-8ファイルにまとめられる。作品内の章にはバイト範囲の指定が必須。読み書きは同じドラフトのコミットに固定する。
 
-Python 3.10+ と jsonschema が必要。リポジトリのルートから以下を実行する。
+Python 3.10+ とrequirements.txtの依存ライブラリが必要。相互運用試験にはNode.js 18以上も使う。リポジトリのルートから以下を実行する。
 
 ```sh
 python -m pip install -r requirements.txt
@@ -37,6 +38,10 @@ python tools/view_resolver.py examples/measurements activity table --offset 1 --
 python tools/view_resolver.py examples/views activity monthly
 python tools/view_resolver.py examples/views activity route
 python tools/view_resolver.py examples/bookshelf library by-shelf --projection
+python tools/paged.py pack examples/bookshelf /tmp/brain-paged
+python tools/view_resolver.py /tmp/brain-paged library by-shelf --projection --limit 1
+python tools/paged.py unpack /tmp/brain-paged /tmp/brain-flat
+python conformance/paging_scale.py
 ```
 
 [本棚の例](../../examples/bookshelf)で原作・主役のタグ、[保存先の指定](spec/storage.md)、[作品内の章](spec/presentation.md)を確認できる。保存先の指定と作品内の章は、それぞれ閲覧側の対応が必要。タグと[索引のプレビュー](spec/index.md)は従来の構造でも利用できる。

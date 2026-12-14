@@ -18,6 +18,7 @@ An open draft specification for maintaining, distilling, and presenting personal
 - [Profiles](spec/profiles.md)
 - [Lifecycle](spec/lifecycle.md)
 - [Ingestion](spec/ingestion.md)
+- [Paged storage](spec/paging.md)
 - [Derivation and projection](spec/derivation.md)
 - [Extended views](spec/views.md)
 - [Entry points and projections](spec/projections.md)
@@ -31,7 +32,7 @@ For efficient reading, the writer builds optional [projection catalogs](spec/ind
 
 ## Try it
 
-Use Python 3.10+ with the dependencies in requirements.txt.
+Use Python 3.10+ with the dependencies in requirements.txt. The interoperability test also uses Node.js 18 or later.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -42,6 +43,10 @@ python tools/view_resolver.py examples/measurements activity table --offset 1 --
 python tools/view_resolver.py examples/views activity monthly
 python tools/view_resolver.py examples/views activity route
 python tools/view_resolver.py examples/bookshelf library by-shelf --projection
+python tools/paged.py pack examples/bookshelf /tmp/brain-paged
+python tools/view_resolver.py /tmp/brain-paged library by-shelf --projection --limit 1
+python tools/paged.py unpack /tmp/brain-paged /tmp/brain-flat
+python conformance/paging_scale.py
 ```
 
 The [bookshelf fixture](examples/bookshelf) demonstrates source and lead tags, optional [object roots](spec/storage.md) and [local chapters](spec/presentation.md). The two storage features require explicit reader support. Tags and [index preview](spec/index.md) work with the existing layout.

@@ -97,7 +97,7 @@ def check_view(v,q,cols,resolve,matches,objects,collection_id):
 
 def instant(value):
     from validate import when
-    return when(value).astimezone(timezone.utc)
+    return when(value)
 
 def metric(rows, field, operation, c):
     values=[r[field] for r in rows if r[field]!='']
@@ -145,18 +145,37 @@ def resolution_context(root, collection, manifest=None):
     root = Path(root).resolve()
     if manifest is None:
         manifest = load(within(root, 'brain.json'))
-    if 'index' in manifest:
+    snapshot = None
+    paths = {}
+    if 'pages' in manifest:
+        from paged import Snapshot
+        snapshot = Snapshot(root, manifest)
+        entries, cache = None, {}
+    elif 'index' in manifest:
         entries = read_index(root, manifest)
         cache = {i: e['metadata'] for i, e in entries.items()}
     else:
         validate(root, verify_zones=False)
         entries, cache = None, {}
-    ids = set(manifest['objects'])
+    ids = None if snapshot else set(manifest['objects'])
+
+    def all_ids():
+        # Only a query without a usable catalog needs the complete member map.
+        if snapshot:
+            _, members = snapshot.directory()
+            for i, member in members.items():
+                if i not in cache:
+                    cache[i], paths[i] = snapshot.header(i, member)
+            return set(members)
+        return ids
 
     def raw(i):
-        require(i in ids, 'object not in manifest')
         if i not in cache:
-            cache[i] = load(within(root, object_path(manifest, i)))
+            if snapshot:
+                cache[i], paths[i] = snapshot.header(i)
+            else:
+                require(i in ids, 'object not in manifest')
+                cache[i] = load(within(root, object_path(manifest, i)))
         return cache[i]
 
     def get(i):
@@ -175,6 +194,10 @@ def resolution_context(root, collection, manifest=None):
         ident = target['id']
         data = target['data']
         columns = {c['name']: c for c in data['columns']}
+        if snapshot:
+            if window is not None:
+                return snapshot._table(target, paths[ident], *window)
+            return dataset_view(snapshot.rows(target, paths[ident]), view, target, columns)
         if entries is not None:
             # Use ordinary collection semantics, including redirects and category predicates.
             taxonomy = Taxonomy(cache, get)
@@ -195,29 +218,37 @@ def resolution_context(root, collection, manifest=None):
             return read_window(root, manifest, target, *window)
         return dataset_view(dataset_rows(root, manifest, target), view, target, columns)
 
-    return dataset, coll, get, raw, current, ids
+    return dataset, coll, get, raw, current, all_ids
 
 
-def resolve_view(root, collection, view_id):
+def resolve_view(root, collection, view_id, *, manifest=None, offset=0, limit=100):
     from projections import expand_view, find_projection, object_projection
-    dataset,coll,get,raw,current,ids=resolution_context(root,collection)
+    from validate import load, within
+    if manifest is None:
+        manifest = load(within(Path(root).resolve(), 'brain.json'))
+    dataset,coll,get,raw,current,all_ids=resolution_context(root,collection,manifest)
     v=next((v for v in coll['data']['views'] if v.get('id')==view_id),None)
     require(v is not None,'unknown view')
     v=expand_view(coll['data'],v)
     if v['kind'] in ('list','summary') or (v['kind']=='bookshelf' and 'projection' in v):
         if 'projection' in v:
             p=find_projection(coll['data'],v['projection'])
+            if 'pages' in manifest:
+                from paged import Snapshot
+                result = Snapshot(root, manifest).projection(coll['id'], v['projection'])
+                if result is not None:
+                    return result
         else:
             p={'select':['title','type','status','revision','summary','tags']}
-        return object_projection(coll,p,get,raw,current,ids)
+        return object_projection(coll,p,get,raw,current,all_ids())
     if v['kind']=='table':
-        return dataset(v, window=(0, 100))
+        return dataset(v, window=(offset, limit))
     require(v['kind'] in ('metric','rollup-chart','route','map'),'unsupported resolver view')
     return dataset(v)
 
 
-def resolve_table(root, collection, view_id, *, offset=0, limit=100):
-    dataset, coll, *_ = resolution_context(root, collection)
+def resolve_table(root, collection, view_id, *, offset=0, limit=100, manifest=None):
+    dataset, coll, *_ = resolution_context(root, collection, manifest)
     view = next((v for v in coll['data']['views'] if v.get('id') == view_id), None)
     require(view is not None and view['kind'] == 'table', 'unknown table')
     return dataset(view, window=(offset, limit))
@@ -238,7 +269,7 @@ def dataset_view(source, v, o, cs):
     for r in rows:
         t=r[a['time_field']]
         if not t:missing+=1;continue
-        dt=instant(t).astimezone(zone);key=dt.date().isoformat()[:{'day':10,'month':7,'year':4}[a['interval']]]
+        dt=instant(t)[0].astimezone(zone);key=dt.date().isoformat()[:{'day':10,'month':7,'year':4}[a['interval']]]
         groups.setdefault(key,[]).append(r)
     return {**out,'timezone':a['timezone'],'missing_time':missing,'rows':len(rows),
             'buckets':[{'bucket':k,**metric(groups[k],field,op,cs[field])} for k in sorted(groups)]}
@@ -281,9 +312,20 @@ def main():
     p.add_argument('--limit',type=int)
     a=p.parse_args()
     if a.offset is not None or a.limit is not None:
-        if a.projection:p.error('table windows require a table view')
-        result=resolve_table(a.root,a.collection,a.view,offset=a.offset if a.offset is not None else 0,
-                             limit=a.limit if a.limit is not None else 100)
+        offset = a.offset if a.offset is not None else 0
+        limit = a.limit if a.limit is not None else 100
+        if a.projection:
+            from paged import Snapshot
+            from validate import load, within
+            root = Path(a.root).resolve()
+            manifest = load(within(root, 'brain.json'))
+            if 'pages' not in manifest:
+                p.error('projection windows require a paged bundle')
+            result = Snapshot(root, manifest).projection(a.collection, a.view, offset=offset, limit=limit)
+            if result is None:
+                p.error('no paged catalog for that projection')
+        else:
+            result = resolve_table(a.root, a.collection, a.view, offset=offset, limit=limit)
     elif a.projection:
         from projections import resolve_projection
         result=resolve_projection(a.root,a.collection,a.view)

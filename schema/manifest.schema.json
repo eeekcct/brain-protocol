@@ -217,14 +217,91 @@
           ]
         }
       }
+    },
+    "pages": {
+      "type": "object",
+      "properties": {
+        "members": {
+          "$ref": "#/$defs/ref"
+        },
+        "catalogs": {
+          "$ref": "#/$defs/ref"
+        }
+      },
+      "required": [
+        "members",
+        "catalogs"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
     "protocol",
     "version",
     "id",
-    "title",
-    "objects"
+    "title"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "ref": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 524288
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "sha256",
+        "size",
+        "count"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "if": {
+    "required": [
+      "pages"
+    ]
+  },
+  "then": {
+    "required": [
+      "required_features"
+    ],
+    "properties": {
+      "required_features": {
+        "contains": {
+          "const": "brain:paging-v1"
+        }
+      },
+      "objects": false,
+      "object_roots": false,
+      "tombstones": false,
+      "index": false
+    }
+  },
+  "else": {
+    "required": [
+      "objects"
+    ],
+    "properties": {
+      "required_features": {
+        "not": {
+          "contains": {
+            "const": "brain:paging-v1"
+          }
+        }
+      }
+    }
+  }
 }
