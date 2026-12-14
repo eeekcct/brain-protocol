@@ -1,0 +1,62 @@
+"""Resolve a snapshot's declared layout without discovering files by traversal."""
+from taxonomy import FEATURE as TAXONOMY
+
+ROOTS = 'brain:object-roots-v1'
+CHAPTERS = 'brain:local-chapters-v1'
+
+
+def check_layout(manifest):
+    features = set(manifest.get('required_features', []))
+    if features - {TAXONOMY, ROOTS, CHAPTERS}:
+        raise ValueError('unsupported required_features')
+    roots = manifest.get('object_roots', {})
+    if 'object_roots' in manifest and ROOTS not in features:
+        raise ValueError('object_roots requires ' + ROOTS)
+    if roots.keys() - set(manifest['objects']):
+        raise ValueError('unlisted object root')
+    for field in ('maintenance', 'ingestion'):
+        path = manifest.get(field, '')
+        if path.startswith('index/'):
+            raise ValueError('reserved index namespace')
+        parts = path.split('/')
+        if len(parts) >= 2 and parts[1] in roots and roots[parts[1]] == parts[0]:
+            raise ValueError('object root overlaps ' + field)
+
+
+def directory(manifest, ident):
+    return manifest.get('object_roots', {}).get(ident, 'objects') + '/' + ident
+
+
+def object_path(manifest, ident):
+    return directory(manifest, ident) + '/object.json'
+
+
+def check_chapters(manifest, obj, resolve):
+    ident = obj['id']
+    local = {f['path']: f for f in obj.get('content', []) if f['role'] == 'chapter'}
+    if local and obj['type'] != 'work':
+        raise ValueError('chapter content requires a work')
+    if obj['type'] != 'work':
+        return
+    editions = obj['data']['editions']
+    if len({e['id'] for e in editions}) != len(editions):
+        raise ValueError('duplicate edition ID')
+    used = set()
+    for edition in editions:
+        if len({c['id'] for c in edition['chapters']}) != len(edition['chapters']):
+            raise ValueError('duplicate chapter ID')
+        for chapter in edition['chapters']:
+            if 'path' in chapter:
+                if CHAPTERS not in manifest.get('required_features', []):
+                    raise ValueError('local chapter requires ' + CHAPTERS)
+                path = chapter['path']
+                if path == 'object.json' or path not in local or not local[path]['media_type'].startswith('text/'):
+                    raise ValueError('undeclared or non-text chapter: ' + ident)
+                used.add(path)
+            else:
+                target = resolve(chapter['object'])
+                if not any(f['role'] == 'primary' and f['media_type'].startswith('text/')
+                           for f in target.get('content', [])):
+                    raise ValueError('chapter lacks text body: ' + ident)
+    if used != local.keys():
+        raise ValueError('unreferenced chapter file: ' + ident)

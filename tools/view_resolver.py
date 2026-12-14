@@ -97,11 +97,13 @@ def resolution_context(root, collection):
     # Local trusted/authorized fixture only. Production adapters own authorization.
     from validate import validate,load,within
     root=Path(root).resolve();validate(root)
-    ids=set(load(within(root,'brain.json'))['objects'])
+    from storage import object_path
+    manifest=load(within(root,'brain.json'))
+    ids=set(manifest['objects'])
     cache={}
     def raw(i):
         require(i in ids,'object not in manifest')
-        if i not in cache:cache[i]=load(within(root,'objects/'+i+'/object.json'))
+        if i not in cache:cache[i]=load(within(root,object_path(manifest,i)))
         return cache[i]
     def get(i):
         o=raw(i)
@@ -139,7 +141,10 @@ def aggregate_view(root,v,get,current):
     from validate import within
     o=get(v['dataset']);require(current(o),'stale derived dataset')
     d=o['data'];cs={c['name']:c for c in d['columns']}
-    with within(root/'objects'/o['id'],d['path']).open(encoding='utf-8',newline='') as f:
+    from storage import directory
+    from validate import load
+    folder=directory(load(within(root,'brain.json')),o['id'])
+    with within(root,folder+'/'+d['path']).open(encoding='utf-8',newline='') as f:
         rows=[]
         for r in csv.DictReader(f):
             require(len(rows)<100000,'row limit exceeded')

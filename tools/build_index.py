@@ -5,6 +5,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
+from storage import check_layout, object_path
 
 FIELDS=('id','type','title','revision','status','created_at','updated_at','language',
         'summary','tags','aliases','scope','temporal','content','relations','history','lifecycle','derivation','classifications')
@@ -21,37 +22,53 @@ def metadata(o):
     from taxonomy import is_category
     if is_category(o):result['profiles']={'brain:taxonomy':o['profiles']['brain:taxonomy']}
     if o['type'] in ('collection','page','dataset'):result['data']=o['data']
-    elif o['type']=='work':result['data']={k:o['data'][k] for k in ('shelf',) if k in o['data']}
+    elif o['type']=='work':
+        result['data']={k:o['data'][k] for k in ('shelf',) if k in o['data']}
+        if 'content' in o:
+            result['content']=[f for f in o['content'] if f['role']!='chapter']
     return result
 
-def expected(root,o):
+def expected(root,m,o):
     from validate import within
-    p=within(root,'objects/'+o['id']+'/object.json')
+    p=within(root,object_path(m,o['id']))
     data=p.read_bytes()
     return {'sha256':digest(data),'size':len(data),'metadata':metadata(o)}
 
-def read_index(root,m):
-    """Check index structure, checksums and coverage without fetching object files."""
+def _read_shards(root,m,limit=None):
     from validate import check,load,within
     root=Path(root).resolve();check('manifest',m)
-    from taxonomy import FEATURE
-    if set(m.get('required_features',[]))-{FEATURE}:raise ValueError('unsupported required_features')
-    if set(m['objects']) & set(m.get('tombstones',[])):raise ValueError('live/tombstone overlap')
-    for field in ('maintenance','ingestion'):
-        if m.get(field,'').startswith('index/'):raise ValueError('reserved index namespace')
-    descriptors=m['index']['shards'];seen=set();entries={}
-    for d in descriptors:
-        path=d['path']
-        if path in seen:raise ValueError('duplicate index shard')
-        seen.add(path);p=within(root,path)
+    check_layout(m)
+    members=set(m['objects'])
+    if members & set(m.get('tombstones',[])):raise ValueError('live/tombstone overlap')
+    descriptors=m['index']['shards']
+    if len({d['path'] for d in descriptors})!=len(descriptors):raise ValueError('duplicate index shard')
+    entries={}
+    for d in descriptors[:limit]:
+        p=within(root,d['path'])
         if p.stat().st_size!=d['size']:raise ValueError('index byte size mismatch')
         if digest(p.read_bytes())!=d['sha256']:raise ValueError('index checksum mismatch')
         shard=load(p);check('index-shard',shard)
         if len(shard['entries'])!=d['count']:raise ValueError('index count mismatch')
         keys=[e['metadata']['id'] for e in shard['entries']]
-        if keys!=sorted(keys) or len(set(keys))!=len(keys) or set(keys)&set(entries):
+        if keys!=sorted(keys) or len(set(keys))!=len(keys) or any(k in entries for k in keys):
             raise ValueError('index order or duplicate ID')
+        if not members.issuperset(keys):raise ValueError('unlisted index entry')
         entries.update(zip(keys,shard['entries']))
+    return entries
+
+
+def read_preview(root,m,limit=1):
+    """Provisional titles and tags only. No link resolution or search claims."""
+    if type(limit) is not int or limit<1:raise ValueError('invalid preview limit')
+    entries=_read_shards(root,m,limit)
+    items=[{k:o[k] for k in ('id','title','type','tags') if k in o}
+           for row in entries.values() if (o:=row['metadata']).get('status')=='active']
+    return {'partial':True,'items':items}
+
+
+def read_index(root,m):
+    """Check index structure, checksums and coverage without fetching object files."""
+    entries=_read_shards(root,m)
     if set(entries)!=set(m['objects']):raise ValueError('index coverage mismatch')
     for i,e in entries.items():
         o=e['metadata']
@@ -71,7 +88,7 @@ def read_index(root,m):
 def verify(root,m,objects):
     entries=read_index(root,m)
     for i,o in objects.items():
-        if encoded(entries[i])!=encoded(expected(root,o)):raise ValueError('stale or inconsistent index: '+i)
+        if encoded(entries[i])!=encoded(expected(root,m,o)):raise ValueError('stale or inconsistent index: '+i)
 
 def replace_file(path,data):
     if path.is_symlink():raise ValueError('symlink output path')
@@ -84,8 +101,9 @@ def replace_file(path,data):
     finally:
         if os.path.exists(name):os.unlink(name)
 
-def build(root,prefix_length=0,max_shard_bytes=512*1024):
+def build(root,prefix_length=0,max_shard_bytes=512*1024,*,split_inactive=False):
     from validate import validate,load,within,check
+    if split_inactive and prefix_length:raise ValueError('choose one partition strategy')
     if prefix_length not in (0,1,2):raise ValueError('prefix length must be 0, 1 or 2')
     if not isinstance(max_shard_bytes,int) or max_shard_bytes<1:raise ValueError('invalid shard byte limit')
     root=Path(root).resolve();validate(root,verify_index=False)
@@ -94,17 +112,29 @@ def build(root,prefix_length=0,max_shard_bytes=512*1024):
     if directory.is_symlink():raise ValueError('symlink index directory')
     groups={}
     for i in sorted(m['objects']):
-        o=load(within(root,'objects/'+i+'/object.json'))
-        key=digest(i.encode('ascii'))[:prefix_length]
-        groups.setdefault(key,[]).append(expected(root,o))
+        o=load(within(root,object_path(m,i)))
+        if split_inactive:
+            key='cold' if o.get('status') in ('archived','superseded') else 'hot'
+        else:
+            key=digest(i.encode('ascii'))[:prefix_length]
+        groups.setdefault(key,[]).append(expected(root,m,o))
     prepared={};descriptors=[]
     # Keep existing split boundaries to avoid merging and refetching unaffected
     # partitions after deletion. Only preserve recognized generator names.
     import re
-    old_prefixes=[Path(d['path']).stem for d in old
-                  if re.fullmatch(r'index/[0-9a-f]{1,64}\.json',d['path'])]
-    split_prefixes={p[:n] for p in old_prefixes for n in range(len(p))}
-    pending=list(reversed(sorted(groups.items())))
+    if split_inactive:
+        split_prefixes=set()
+        for descriptor in old:
+            match=re.fullmatch(r'index/(hot|cold)([01]*)\.json',descriptor['path'])
+            if match:
+                group,bits=match.groups()
+                split_prefixes.update(group+bits[:n] for n in range(len(bits)))
+        pending=[(key,groups[key]) for key in ('cold','hot') if key in groups]
+    else:
+        old_prefixes=[Path(d['path']).stem for d in old
+                      if re.fullmatch(r'index/[0-9a-f]{1,64}\.json',d['path'])]
+        split_prefixes={p[:n] for p in old_prefixes for n in range(len(p))}
+        pending=list(reversed(sorted(groups.items())))
     while pending:
         key,entries=pending.pop()
         shard={'version':1,'entries':entries};data=encoded(shard)
@@ -113,7 +143,12 @@ def build(root,prefix_length=0,max_shard_bytes=512*1024):
             if len(key)>=64:raise ValueError('cannot split index further')
             sub={}
             for e in entries:
-                k=digest(e['metadata']['id'].encode('ascii'))[:len(key)+1]
+                h=digest(e['metadata']['id'].encode('ascii'))
+                if split_inactive:
+                    bit=len(key.removeprefix('hot').removeprefix('cold'))
+                    k=key+format(int(h,16),'0256b')[bit]
+                else:
+                    k=h[:len(key)+1]
                 sub.setdefault(k,[]).append(e)
             pending.extend(reversed(sorted(sub.items())))
             continue
@@ -149,6 +184,8 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('root',type=Path);p.add_argument('--prefix-length',type=int,choices=(0,1,2),default=0)
     p.add_argument('--max-shard-bytes',type=int,default=512*1024)
-    args=p.parse_args();print(json.dumps(build(args.root,args.prefix_length,args.max_shard_bytes),indent=2))
+    p.add_argument('--split-inactive',action='store_true',help='order active metadata first and split by hash bits')
+    args=p.parse_args()
+    print(json.dumps(build(args.root,args.prefix_length,args.max_shard_bytes,split_inactive=args.split_inactive),indent=2))
 
 if __name__=='__main__':main()

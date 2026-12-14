@@ -1,0 +1,44 @@
+{
+  "id": "harbor",
+  "type": "work",
+  "title": "夜明けの渡し船",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "data": {
+    "shelf": "fiction",
+    "editions": [
+      {
+        "id": "first",
+        "title": "初版",
+        "chapters": [
+          {
+            "id": "one",
+            "title": "始発",
+            "path": "chapters/dawn.md"
+          },
+          {
+            "id": "two",
+            "title": "絵葉書",
+            "object": "postcard"
+          }
+        ]
+      }
+    ]
+  },
+  "tags": [
+    "source-work:霧の港",
+    "source-work:時計塔の町",
+    "lead:灯",
+    "lead:凪",
+    "短編"
+  ],
+  "content": [
+    {
+      "role": "chapter",
+      "path": "chapters/dawn.md",
+      "media_type": "text/markdown"
+    }
+  ]
+}

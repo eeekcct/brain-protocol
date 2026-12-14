@@ -20,7 +20,21 @@ type=collection の `data` は `query` と `views`。queryは type配列、tags_
 viewsは順序付きの `{kind,label,...}`。任意の安定idは同一collection内で一意。table/chart/mapにはdataset ID、chartにはx/y、mapにはlatitude/longitudeを指定する。指定datasetはquery結果に含まれる必要がある。timelineには date_field と任意の history_of（対象ID）。[Compaction](compaction.md)の保持範囲に従う。対応していないviewは一覧に戻り、理由を表示する。表示ヒントにレイアウト、UI色、画面遷移、特定アプリの識別子は含めない。
 
 ## 3. 作品・読書
-work.data は shelf（任意）、editions（順序付き）、各editionはid/title/chapters、各chapterはid/title/object。章は他Objectへの参照とし、同一作品内で版ID、同一版内で章IDを一意とする。版を自動的に他の版へ置換しない。完成版の章本文を指すObjectは不変として扱い、改稿は新しい章Objectと版IDを割り当てる。変更のない章は既存Objectを共有できる。v0.1のファイル束は過去revisionの復元を必須としないため、完成版の保持をGit履歴だけに依存させない。表紙はcontent role=cover。読書位置はReader側の利用者データでありBrain本文の正本とは別管理。推奨キーは brain ID、work ID、edition ID、chapter ID、chapter revision、段落位置（正規化テキストのハッシュ＋出現順位）と見出し。更新で復元不能なら章先頭に戻すなど理由を表示する。本文が取得できない場合に補完しない。
+
+作品は任意の棚と順序付きの版を持つ。版にはID、タイトル、順序付きの章がある。版IDは作品内、章IDは版内で一意とする。各章はID・タイトルと次のどちらか一つを持つ。同一版に両方式の章を混在できる。
+
+- `object` はredirectを解決し、primaryのテキストを持つオブジェクトを参照する。個別に参照・共有する記録に適する。
+- `path` にはmanifestの `required_features` に `brain:local-chapters-v1` が必要。作品自身のcontent宣言のうち、roleが `chapter` でメディア型が `text/*` の一件とパスが完全一致すること。[保存規則](storage.md)に従い、`object.json` は指定不可。章ファイルを宣言できるのは作品だけで、各ファイルを少なくとも一つの章から参照する。検証済みの作品情報から選択した本文だけを開き、他章や案内・表紙を混ぜない。
+
+登録済みの各版は保護対象。章の順序・定義・本文のバイト列を維持する。新版では作品のrevisionを上げて章ファイルを追加できる。改稿には新版ID、変更した章には新しい章IDとパスを割り当てる。変更のない章はファイルを共有できる。必要な本文を同じスナップショットに残し、Git履歴だけに依存せず、別の版を黙って代用しない。表紙にはrole `cover` を使う。
+
+読書位置は閲覧側で管理する。Brain・作品・版・章のIDに、必要に応じて段落ハッシュ・出現順・見出しを組み合わせる。外部参照は対象IDとrevision、作品内の章は宣言済みパスと検証した本文の同一性を確認する。タグだけの変更で位置を失う必要はない。復元できない場合や本文を取得できない場合は理由を示す。
+
+### 本棚用タグ
+
+任意の表記規則として原作ごとに `source-work:<作品名>`、主役ごとに `lead:<人物名>` を付ける。例は `["source-work:霧の港","source-work:時計塔の町","lead:灯","lead:凪","短編"]`。最初の半角コロンだけで分割し、接頭辞の大小文字を区別する。値が空、前後に空白がある場合やその他のタグは通常タグとして扱う。元の文字列と順序を保つ。表示用のラベルから同一人物・原作と主役の対応関係・利用者の好みを推定しない。省略は未記録を示す。根拠に基づいて付与し、不確かな役割は空けておく。
+
+本棚ではタイトルとともに原作と主役を区別して複数表示し、通常のタグも確認できるようにすることを推奨する。索引のtagsを使うか、objects射影で `tags` を選ぶ。既存の完全一致条件 `{"type":["work"],"tags_all":["source-work:霧の港","lead:灯"]}` などで絞り込める。タグだけなら章の取得も分類オブジェクトの追加も機能宣言も不要。[架空の本棚例](../../../examples/bookshelf)を参照。
 
 ## 4. Dataset
 v0.1ではUTF-8 CSV（ヘッダー付き）を対象とする。data.pathはcontentに宣言したCSV、columnsはname/type（string/number/integer/boolean/datetime）と任意のunit。空欄はnull。ヘッダー順をcolumnsと一致させる。booleanはtrue/false、numberは有限、datetimeはオフセット付き日時。chartのyはnumber/integer、map列もnumber/integerで単位degree。範囲外や欠損は表示しない。CSVを数式として実行しない。大きいデータは部分読み込みと上限を明示する。画像、PDF、音声、3D等はmedia_typeを宣言し、対応可能なReaderで表示するがv0.1の描画方式は規格化しない。

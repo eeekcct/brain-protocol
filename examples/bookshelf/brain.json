@@ -1,0 +1,21 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "synthetic-shelf",
+  "title": "物語の本棚",
+  "objects": [
+    "library",
+    "harbor",
+    "postcard"
+  ],
+  "object_roots": {
+    "harbor": "works"
+  },
+  "required_features": [
+    "brain:object-roots-v1",
+    "brain:local-chapters-v1"
+  ],
+  "home": [
+    "library"
+  ]
+}

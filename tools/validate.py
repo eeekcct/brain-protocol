@@ -1,6 +1,7 @@
 """Reference validation for the draft file binding; not a maintenance engine."""
 import argparse, csv, json, math, sys
 from pathlib import Path
+from storage import check_layout, check_chapters, directory, object_path
 from datetime import datetime
 from jsonschema import Draft202012Validator, FormatChecker
 SCHEMAS=Path(__file__).resolve().parents[1]/'schema'
@@ -42,11 +43,11 @@ def matches(o,q,category_context=None):
         if not category_context.matches(o,q):return False
     return o['type']!='redirect' and o['status'] in q.get('status',['active']) and ('type' not in q or o['type'] in q['type']) and ('ids' not in q or o['id'] in q['ids']) and set(q.get('tags_all',[]))<=set(o.get('tags',[])) and ('tags_any' not in q or bool(set(q['tags_any']) & set(o.get('tags',[])))) and not (set(q.get('tags_none',[])) & set(o.get('tags',[])))
 
-def unit_value(root,o,u):
+def unit_value(root,m,o,u):
     sel=u['selector']
     if u['kind']=='file':
         if not any(c['path']==sel for c in o.get('content',[])):fail('undeclared protected file')
-        return within(root/'objects'/o['id'],sel).read_bytes()
+        return within(root,directory(m,o['id'])+'/'+sel).read_bytes()
     if not sel.startswith('/'):fail('invalid pointer')
     import re
     v=o
@@ -60,10 +61,7 @@ def unit_value(root,o,u):
 
 def validate(root, *, verify_index=True):
     root=Path(root).resolve(); m=load(within(root,'brain.json'));check('manifest',m)
-    from taxonomy import FEATURE
-    if set(m.get('required_features',[]))-{FEATURE}: fail('unsupported required_features')
-    for field in ('maintenance','ingestion'):
-        if m.get(field,'').startswith('index/'):fail('reserved index namespace')
+    check_layout(m)
     if 'maintenance' in m: check('maintenance',load(within(root,m['maintenance'])))
     ingestion=load(within(root,m['ingestion'])) if 'ingestion' in m else None
     if 'ingestion' in m: check('ingestion',ingestion)
@@ -71,7 +69,7 @@ def validate(root, *, verify_index=True):
     if ids&tomb: fail('live/tombstone ID overlap')
     objects={}; cols={}
     for i in m['objects']:
-        p=within(root,f'objects/{i}/object.json');o=load(p);check('object',o)
+        p=within(root,object_path(m,i));o=load(p);check('object',o)
         if o['id']!=i: fail(f'ID mismatch: {i}')
         objects[i]=o
         if o['type']=='redirect': continue
@@ -82,7 +80,7 @@ def validate(root, *, verify_index=True):
         for c in o.get('content',[]):
             if c['path'] in files: fail(f'duplicate content path: {i}')
             files[c['path']]=c['media_type'];within(p.parent,c['path'])
-        for u in o.get('retention',{}).get('protect',[]):unit_value(root,o,u)
+        for u in o.get('retention',{}).get('protect',[]):unit_value(root,m,o,u)
         h=o.get('history',{})
         if 'from' in h and 'until' in h and when(h['from'])>when(h['until']):fail('invalid history bounds')
         if o['type']=='dataset':
@@ -148,13 +146,7 @@ def validate(root, *, verify_index=True):
                 target=resolve(src['object'])
                 original=objects[src['object']]
                 if src.get('revision',1)>original['revision']: fail(f'future source revision: {i}')
-        if o['type']=='work':
-            editions=o['data']['editions'];unique([e['id'] for e in editions],'edition ID')
-            for e in editions:
-                unique([c['id'] for c in e['chapters']],'chapter ID')
-                for c in e['chapters']:
-                    target=resolve(c['object'])
-                    if not any(f['role']=='primary' and f['media_type'].startswith('text/') for f in target.get('content',[])):fail(f'chapter lacks text body: {i}')
+        check_chapters(m,o,resolve)
         if o['type']=='collection':
             d=o['data'];q=taxonomy.query(d.get('query',{}))
             def scoped_matches(target,query):return matches(target,query,taxonomy)
@@ -228,14 +220,16 @@ def compare(before,after):
     if bm['id']!=am['id']:fail('different brains')
     preserve_opaque(bm.get('extensions',{}),am.get('extensions',{}),'manifest extension')
     if not set(bm.get('tombstones',[]))<=set(am.get('tombstones',[])):fail('removed tombstone')
-    def objects(root,m):return {i:load(root/'objects'/i/'object.json') for i in m['objects']}
+    def objects(root,m):return {i:load(within(root,object_path(m,i))) for i in m['objects']}
     b=objects(before,bm);a=objects(after,am)
     from taxonomy import is_category
     policy=load(within(before,bm['maintenance'])) if 'maintenance' in bm else {}
     if bm.get('maintenance')!=am.get('maintenance') or ('maintenance' in bm and policy!=load(within(after,am['maintenance']))):fail('policy change requires separate review')
-    chapters={c['object'] for o in b.values() if o['type']=='work' for e in o['data']['editions'] for c in e['chapters']}
+    chapters={c['object'] for o in b.values() if o['type']=='work' for e in o['data']['editions'] for c in e['chapters'] if 'object' in c}
     chapters={b[i]['target'] if b[i]['type']=='redirect' else i for i in chapters}
-    def body(root,o):return {c['path']:(c['role'],c['media_type'],within(root/'objects'/o['id'],c['path']).read_bytes()) for c in o.get('content',[])}
+    def body(root,m,o):
+        return {c['path']:(c['role'],c['media_type'],within(root,directory(m,o['id'])+'/'+c['path']).read_bytes())
+                for c in o.get('content',[])}
     for i,o in b.items():
         n=a.get(i);ret=o.get('retention');exact=(o['type'] in set(policy.get('protected_types',[]))|{'record','work','dataset','asset'} or i in chapters or (ret and ret['fidelity']=='exact'))
         # Third-party semantics are opaque to this reference comparator.
@@ -255,15 +249,26 @@ def compare(before,after):
             if i not in am.get('tombstones',[]):fail('missing tombstone')
             continue
         if n['revision']<o['revision']:fail('revision decreased')
-        if (n!=o or body(before,o)!=body(after,n)) and n['revision']<=o['revision']:fail('changed without revision increase')
+        old_files=body(before,bm,o)
+        new_files=body(after,am,n)
+        if (n!=o or old_files!=new_files) and n['revision']<=o['revision']:fail('changed without revision increase')
         if ret and n.get('retention')!=ret:fail('retention change requires separate review')
         for u in (ret or {}).get('protect',[]):
-            if unit_value(before,o,u)!=unit_value(after,n,u):fail('protected unit changed')
-        if exact and (n['type']!=o['type'] or body(before,o)!=body(after,n)):fail('exact object content changed')
+            if unit_value(before,bm,o,u)!=unit_value(after,am,n,u):fail('protected unit changed')
+        if exact:
+            # New editions may add chapter files. Never edit an existing file or
+            # append unrelated attachments as a side effect of publishing a work.
+            preserved = dict(new_files)
+            if o['type']=='work':
+                for path in new_files.keys()-old_files.keys():
+                    if new_files[path][0]=='chapter':
+                        del preserved[path]
+            if n['type']!=o['type'] or old_files!=preserved:fail('exact object content changed')
         if o['type']=='work':
             if n['type']!='work' or any(e not in n['data']['editions'] for e in o['data']['editions']):fail('existing edition changed')
             for e in o['data']['editions']:
                 for c in e['chapters']:
+                    if 'path' in c:continue
                     ident=c['object'];old_target=b[ident].get('target',ident);new_target=a[ident].get('target',ident)
                     if old_target!=new_target:fail('existing chapter target changed')
         h=o.get('history');nh=n.get('history')
@@ -279,16 +284,16 @@ def check_plan(d,root=None):
             if u['object'] not in {t['id'] for t in c['targets']}:fail('affected unit outside targets')
             if u['disposition']=='transferred' and not u.get('destination'):fail('transfer destination required')
         if root is not None:
-            root=Path(root).resolve();m=load(root/'brain.json');ids=set(m['objects'])
+            root=Path(root).resolve();m=load(within(root,'brain.json'));check('manifest',m);check_layout(m);ids=set(m['objects'])
             for t in c['targets']:
                 i=t['id'];expected=t['expected_revision']
                 if expected is None:
                     if i in ids or i in m.get('tombstones',[]):fail('expected new ID exists or retired')
-                elif i not in ids or load(root/'objects'/i/'object.json')['revision']!=expected:fail('expected revision mismatch')
+                elif i not in ids or load(within(root,object_path(m,i)))['revision']!=expected:fail('expected revision mismatch')
             for u in units:
                 if u['disposition']=='unknown':fail('unknown loss blocks application')
                 if u['object'] not in ids:fail('unit missing from base')
-                unit_value(root,load(root/'objects'/u['object']/'object.json'),u['unit'])
+                unit_value(root,m,load(within(root,object_path(m,u['object']))),u['unit'])
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);p.add_argument('--changeset',type=Path);p.add_argument('--before',type=Path);a=p.parse_args()

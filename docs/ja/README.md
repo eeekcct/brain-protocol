@@ -31,7 +31,10 @@ python -m pip install -r requirements.txt
 python tools/validate.py examples/demo --changeset examples/changeset.json
 python -m unittest discover -s conformance/tests -v
 python tools/view_resolver.py examples/demo activity monthly
+python tools/view_resolver.py examples/bookshelf library by-shelf --projection
 ```
+
+[本棚の例](../../examples/bookshelf)で原作・主役のタグ、[保存先の指定](spec/storage.md)、[作品内の章](spec/presentation.md)を確認できる。保存先の指定と作品内の章は、それぞれ閲覧側の対応が必要。タグと[索引のプレビュー](spec/index.md)は従来の構造でも利用できる。
 
 公開例は架空データのみとし、実際の個人知識・非公開の識別子・認証情報・ログは含めない。
 

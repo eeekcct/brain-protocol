@@ -23,7 +23,20 @@ Views are ordered `{kind,label,...}` entries with optional stable `id`, unique w
 
 ## 3. Works and reading
 
-Work data contains optional shelf and ordered editions. Editions contain id/title/chapters; each chapter contains id/title/object. Chapters reference text-bearing objects. Edition IDs are unique within a work, chapter IDs within an edition. Never substitute another edition silently. Chapter content of completed editions is immutable. Allocate new edition and changed chapter IDs for revisions; unchanged chapters can be shared. The file binding does not require restoration of previous revisions, so do not depend exclusively on Git history for completed editions. Covers use content role=cover. Reading position is reader-owned user data, not canonical brain content. Suggested key: brain, work, edition, chapter, chapter revision, paragraph hash plus occurrence and heading. Explain fallback when restoration fails; never fabricate unavailable text.
+A work has an optional shelf and ordered editions. Each edition has id, title and ordered chapters. Edition IDs are unique per work and chapter IDs per edition. A chapter MUST have id, title and exactly one target. Both forms may occur in the same edition.
+
+- `object` resolves through redirects to an object declaring primary text. Use it for independently referenced or shared records.
+- `path` requires `brain:local-chapters-v1` in manifest `required_features`. Match exactly one content declaration on the work with role `chapter` and a `text/*` media type. Apply [storage](storage.md) path rules and never target `object.json`. Only a work may declare chapter files, and each MUST be used by at least one local chapter. Load the verified work before opening the selected file. Other chapters, guides and covers are not part of its text.
+
+Every registered edition is protected. Keep its ordered chapter descriptors and bytes unchanged. A new edition may add new chapter files with an increased work revision. Allocate new edition and changed chapter IDs and fresh paths for changed text. Unchanged chapters can share files. Keep all required bytes in the snapshot. Do not rely on repository history or silently substitute another edition. Covers use role `cover`.
+
+Reading positions belong to the reader. Key them by brain, work, edition and chapter IDs plus a paragraph hash, occurrence and heading as appropriate. Check the target object and revision for external chapters or the declared path and verified body identity for local ones. A tag edit alone need not lose a position. Explain failed restoration and unavailable text.
+
+### Bookshelf tags
+
+The optional work tag convention uses `source-work:<title>` for each original work and `lead:<name>` for each principal character. For example, `["source-work:North Pier","source-work:The Clock","lead:Lin","lead:Rei","short story"]`. Split only at the first ASCII colon. Prefixes are case-sensitive. Empty or whitespace-padded values and other tags remain ordinary tags. Preserve literal tags and order. These are display labels, with no implied object identity, pairing between arrays, or user preference. Omission means unrecorded. Use evidence for each label and leave uncertain roles unset.
+
+Bookshelves SHOULD show recorded source titles and leads separately alongside the title, including multiple values. Keep ordinary tags accessible. Use indexed tags or select `tags` in an objects projection. Existing exact tag predicates apply unchanged, e.g. `{"type":["work"],"tags_all":["source-work:North Pier","lead:Lin"]}`. No extra chapter reads, category objects or required feature are needed for tags. See the [synthetic example](../examples/bookshelf).
 
 ## 4. Datasets
 

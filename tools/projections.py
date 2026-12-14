@@ -67,3 +67,17 @@ def resolve_projection(root,collection,ident):
     if p['kind']=='objects':return object_projection(coll,p,get,raw,current,ids)
     result=aggregate_view(root,projection_view(p),get,current)
     return {**result,'kind':p['kind']}
+
+def work_labels(work):
+    """Group optional bookshelf tags using only work metadata, preserving order."""
+    if work.get('type') != 'work':
+        raise ValueError('expected work')
+    labels = {'source_works': [], 'leads': [], 'other': []}
+    roles = {'source-work': 'source_works', 'lead': 'leads'}
+    for tag in work.get('tags', []):
+        prefix, _, value = tag.partition(':')
+        if prefix in roles and value.strip() and value == value.strip():
+            labels[roles[prefix]].append(value)
+        else:
+            labels['other'].append(tag)
+    return labels

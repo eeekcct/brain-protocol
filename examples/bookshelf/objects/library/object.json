@@ -1,0 +1,46 @@
+{
+  "id": "library",
+  "type": "collection",
+  "title": "本棚",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "data": {
+    "query": {
+      "type": [
+        "work"
+      ]
+    },
+    "views": [
+      {
+        "kind": "bookshelf",
+        "id": "shelf",
+        "projection": "by-shelf"
+      },
+      {
+        "kind": "list",
+        "id": "list",
+        "projection": "by-shelf"
+      }
+    ],
+    "projections": [
+      {
+        "id": "by-shelf",
+        "kind": "objects",
+        "group_by": "shelf",
+        "select": [
+          "title",
+          "shelf",
+          "revision",
+          "tags"
+        ],
+        "sort": {
+          "field": "title",
+          "direction": "asc"
+        }
+      }
+    ],
+    "default_view": "shelf"
+  }
+}
