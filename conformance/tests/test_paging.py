@@ -149,6 +149,81 @@ class Paging(unittest.TestCase):
         self.assertEqual(store.all('parts', ref), parts)
         self.assertEqual(list(store.scan('parts', ref, (0, 1))), [(0, parts[-1])])
 
+    def test_window_through_redirect_preserves_overlapping_groups(self):
+        shutil.copytree(ROOT/'examples/taxonomy', self.src)
+        path = self.src/'brain.json'
+        m = load(path)
+        alias = 'previous-library'
+        m['objects'].append(alias)
+        m['entry_points'] = [dict(id='reading', label='Read', target=alias, projection='by-category')]
+        path.write_bytes(encoded(m))
+        folder = self.src/'objects'/alias
+        folder.mkdir()
+        (folder/'object.json').write_bytes(encoded(dict(id=alias, type='redirect', target='library', revision=2)))
+        full = resolve_projection(self.src, alias, 'by-category')
+        convert(self.src, self.dst)
+        snap = Snapshot(self.dst)
+        self.assertEqual(full, snap.projection(alias, 'by-category'))
+        for index, expected in enumerate(full['items']):
+            result = snap.projection(alias, 'by-category', offset=index, limit=1)
+            self.assertEqual(result['items'], [expected])
+            self.assertEqual(result['source'], full['source'])
+            self.assertEqual(result['groups'], [dict(key=g['key'], ids=[expected['id']])
+                                                for g in full['groups'] if expected['id'] in g['ids']])
+        end = snap.projection(alias, 'by-category', offset=full['returned'], limit=1)
+        self.assertEqual((end['items'], end['groups'], end['next_offset']), ([], [], None))
+
+    def test_aggregates_and_routes_ignore_unrelated_bodies(self):
+        for name in ('demo', 'measurements', 'views'):
+            src, dst = ROOT/'examples'/name, self.root/name
+            convert(src, dst)
+            if name == 'demo':
+                # A partial checkout can serve a selected result, never a full validation.
+                (dst/'ingestion.json').unlink()
+                (dst/'objects/library/object.json').unlink()
+                with self.assertRaises(ValueError):
+                    validate(dst)
+            activity = load(src/'objects/activity/object.json')['data']
+            for view in activity['views']:
+                if view['kind'] in ('map', 'metric', 'rollup-chart', 'route', 'table'):
+                    self.assertEqual(resolve_view(dst, 'activity', view['id']),
+                                     resolve_view(src, 'activity', view['id']))
+            for proj in activity.get('projections', []):
+                self.assertEqual(resolve_projection(dst, 'activity', proj['id']),
+                                 resolve_projection(src, 'activity', proj['id']))
+            if name == 'measurements':
+                (dst/'objects/measurements/part-2.csv').unlink()
+                with self.assertRaises(ValueError):
+                    resolve_view(dst, 'activity', 'total')
+
+    def test_repack_after_staged_update(self):
+        convert(ROOT/'examples/demo', self.dst)
+        snap = Snapshot(self.dst)
+        m = load(self.dst/'brain.json')
+        old = m['pages']['members']
+        edit = {'former': dict(id='former', retired=True)}
+        m['pages']['members'] = snap.store.update('members', old, edit)
+        (self.dst/'brain.json').write_bytes(encoded(m))
+        previous = page_path(old['sha256'])
+        flat, again = self.root/'flat', self.root/'again'
+        convert(self.dst, flat, unpack=True)
+        convert(flat, again)
+        self.assertEqual(compare(self.dst, again), validate(self.dst))
+        self.assertTrue(Snapshot(again).member('former')['retired'])
+        self.assertEqual((again/previous).read_bytes(), (self.dst/previous).read_bytes())
+
+    def test_corrupt_existing_page_cannot_be_reused(self):
+        store = Store(self.root)
+        base = store.mapping('members', [])
+        change = dict(id='retired-id', retired=True)
+        new = store.update('members', base, {change['id']: change})
+        path = self.root/page_path(base['sha256'])
+        data = path.read_bytes().replace(b'members', b'invalid')
+        path.write_bytes(data)
+        with self.assertRaisesRegex(ValueError, 'existing page bytes differ'):
+            store.update('members', new, {change['id']: None})
+        self.assertEqual(path.read_bytes(), data)
+
     def test_copy_on_write(self):
         store = Store(self.root)
         old = store.mapping('members', [dict(id=f'id-{i}', retired=True) for i in range(5000)])

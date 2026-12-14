@@ -7,9 +7,9 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from build_index import encoded
+from build_index import build, encoded
 from paged import Snapshot, convert
-from validate import load
+from validate import compare, load
 from view_resolver import resolve_table
 
 
@@ -64,6 +64,35 @@ def measure(label, operation):
     return result, paths
 
 
+def file_sizes(root):
+    return {p.relative_to(root): p.stat().st_size for p in root.rglob('*') if p.is_file()}
+
+
+def measure_insert(flat, packed, revised):
+    # A matching record near the start changes both limited projections.
+    manifest = load(flat/'brain.json')
+    ident = 'entry-00000-a'
+    obj = load(flat/'objects/entry-00000/object.json')
+    obj.update(id=ident, title='追加の記録')
+    folder = flat/'objects'/ident
+    folder.mkdir()
+    (folder/'object.json').write_bytes(encoded(obj))
+    manifest['objects'].append(ident)
+    (flat/'brain.json').write_bytes(encoded(manifest))
+    convert(flat, revised)
+    compare(packed, revised)
+    old, new = file_sizes(packed), file_sizes(revised)
+    changed = {f: n for f, n in new.items()
+               if f not in old or (packed/f).read_bytes() != (revised/f).read_bytes()}
+    pages = {f for f in old if f.parts[0] == '_pages'}
+    print('one matching insert', len(changed), 'new or changed files,', sum(changed.values()), 'bytes,',
+          len(pages.intersection(new) - changed.keys()), 'of', len(pages), 'pages reusable')
+    print('total bytes after insert, flat without index', sum(file_sizes(flat).values()))
+    build(flat)
+    print('total bytes after insert, flat with reference index', sum(file_sizes(flat).values()))
+    print('total bytes after insert, paged', sum(new.values()))
+
+
 if __name__ == '__main__':
     with TemporaryDirectory() as tmp:
         base = Path(tmp)
@@ -75,6 +104,7 @@ if __name__ == '__main__':
             result, _ = measure(f'{n} first 20', lambda: Snapshot(packed).projection('log', f'set-{n}', limit=20))
             assert result['total'] == n and result['matched'] == 1600 and result['returned'] == 20
         measure('one object', lambda: Snapshot(packed).object('entry-02399'))
+        measure_insert(flat, packed, base/'revised')
         snap = Snapshot(packed)
         before = set((packed / '_pages').glob('*/*.json'))
         # Stage only the directory mutation. No publication or object revision implied.

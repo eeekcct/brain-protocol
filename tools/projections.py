@@ -84,9 +84,9 @@ def resolve_projection(root,collection,ident):
         catalog = read_catalog(root, manifest, collection, ident)
         if catalog is not None:
             return projection_result(catalog)
-    dataset,coll,get,raw,current,ids=resolution_context(root,collection,manifest)
+    dataset,coll,get,raw,current,all_ids=resolution_context(root,collection,manifest)
     p=find_projection(coll['data'],ident)
-    if p['kind']=='objects':return object_projection(coll,p,get,raw,current,ids)
+    if p['kind']=='objects':return object_projection(coll,p,get,raw,current,all_ids())
     result=dataset(projection_view(p))
     return {**result,'kind':p['kind']}
 

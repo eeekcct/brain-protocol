@@ -58,6 +58,26 @@ class Store:
         self.root = Path(root)
         self.visited = set()
 
+    def check_namespace(self):
+        # Unpacking preserves older unreachable pages. Accept only intact page storage.
+        base = self.root / '_pages'
+        if not base.exists() and not base.is_symlink():
+            return
+        if base.is_symlink() or not base.is_dir() or not any(base.iterdir()):
+            raise ValueError('occupied page namespace')
+        for folder in base.iterdir():
+            if (folder.is_symlink() or not folder.is_dir() or not re.fullmatch('[0-9a-f]{2}', folder.name)
+                    or not any(folder.iterdir())):
+                raise ValueError('occupied page namespace')
+            for file in folder.iterdir():
+                if (file.is_symlink() or not file.is_file() or file.stat().st_size > MAX_BYTES
+                        or not re.fullmatch('[0-9a-f]{64}[.]json', file.name)):
+                    raise ValueError('occupied page namespace')
+                blob = file.read_bytes()
+                if page_path(digest(blob)) != file.relative_to(self.root).as_posix():
+                    raise ValueError('existing page digest mismatch')
+                check('page', decode(blob))
+
     def _put(self, kind, count, **body):
         data = encoded(dict(kind=kind, **body))
         sha = digest(data)
@@ -65,8 +85,13 @@ class Store:
         ref_count(ref)
         path = self.root / page_path(sha)
         path.parent.mkdir(exist_ok=True, parents=True)
-        if not path.exists():
-            path.write_bytes(data)
+        if path.exists():
+            existing = within(self.root, page_path(sha))
+            if existing.stat().st_size != len(data) or existing.read_bytes() != data:
+                raise ValueError('existing page bytes differ: ' + page_path(sha))
+        else:
+            with path.open('xb') as file:
+                file.write(data)
         return ref
 
     def mapping(self, kind, items, depth=0):

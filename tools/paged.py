@@ -7,9 +7,9 @@ import tempfile
 
 from build_index import digest, encoded, metadata
 from catalogs import projection_result, render_catalogs
-from dataset_rows import _verified_part, read_window
+from dataset_rows import _verified_part, dataset_rows, read_window
 from page_tree import Store, ref_count, verified
-from storage import check_layout, object_path
+from storage import PARTS, check_layout, object_path
 from validate import check, load, validate, within
 
 FEATURE = 'brain:paging-v1'
@@ -46,6 +46,7 @@ class Snapshot:
         self.store = Store(self.root)
         m = dict(load(within(self.root, 'brain.json')) if manifest is None else manifest)
         check('manifest', m)
+        self.manifest = dict(m)
         self.pages = m.pop('pages')
         m['required_features'] = [x for x in m['required_features'] if x != FEATURE]
         if not m['required_features']:
@@ -93,8 +94,11 @@ class Snapshot:
         check_layout(m)
         path = object_path(m, ident)
         obj = verified(self.root, path, item)
-        if obj['type'] == 'dataset' and 'parts' in obj['data']:
-            raise ValueError('paged datasets require a part tree for multipart content')
+        if obj['type'] == 'dataset':
+            if 'parts' in obj['data']:
+                raise ValueError('paged datasets require a part tree for multipart content')
+            if 'part_tree' in obj['data'] and PARTS not in m.get('required_features', []):
+                raise ValueError('partitioned dataset requires ' + PARTS)
         if obj['id'] != ident:
             raise ValueError('object ID mismatch')
         return obj, path
@@ -166,7 +170,17 @@ class Snapshot:
     def projection(self, collection, projection, *, offset=0, limit=None):
         header = self.store.get('catalogs', self.pages['catalogs'], collection + '/' + projection)
         if header is None:
-            return None
+            # Only canonical IDs have catalog keys. A missing key may be an old entry point.
+            member = self.member(collection)
+            if not member or 'retired' in member:
+                return None
+            obj, _ = self.header(collection, member)
+            if obj['type'] != 'redirect':
+                return None
+            collection = obj['target']
+            header = self.store.get('catalogs', self.pages['catalogs'], collection + '/' + projection)
+            if header is None:
+                return None
         if (header['collection'], header['projection']) != (collection, projection):
             raise ValueError('invalid catalog key')
         ref = header.pop('rows')
@@ -191,34 +205,25 @@ class Snapshot:
         return result
 
     def view(self, collection, view_id, *, table_only=False, offset=0, limit=100):
-        from view_resolver import dependency_check
+        from view_resolver import resolve_table, resolve_view
+        if table_only:
+            return resolve_table(self.root, collection, view_id, offset=offset, limit=limit, manifest=self.manifest)
+        return resolve_view(self.root, collection, view_id, manifest=self.manifest, offset=offset, limit=limit)
 
-        headers = {}
+    def _local_manifest(self, ident, path):
+        m = dict(self.base, objects=[ident])
+        if not path.startswith('objects/'):
+            m['object_roots'] = {ident: path.split('/')[0]}
+        return m
 
-        def raw(ident):
-            if ident not in headers:
-                headers[ident] = self.header(ident)
-            return headers[ident][0]
-
-        def resolve(ident):
-            obj = raw(ident)
-            obj = raw(obj['target']) if obj['type'] == 'redirect' else obj
-            if not dependency_check(raw)(obj):
-                raise ValueError('stale derived object')
-            return obj
-
-        coll = resolve(collection)
-        if coll['type'] != 'collection':
-            raise ValueError('not a collection')
-        view = next((v for v in coll['data']['views'] if v.get('id') == view_id), None)
-        if not view or (table_only and view['kind'] != 'table'):
-            raise ValueError('unknown view')
-        if view['kind'] == 'table':
-            target = resolve(view['dataset'])
-            return self._table(target, headers[target['id']][1], offset, limit)
-        if view['kind'] in ('bookshelf', 'summary', 'list') and 'projection' in view:
-            return self.projection(coll['id'], view['projection'])
-        return None
+    def rows(self, obj, path):
+        """Read the selected dataset once, including any empty parts."""
+        data = obj['data']
+        if 'part_tree' not in data:
+            yield from dataset_rows(self.root, self._local_manifest(obj['id'], path), obj)
+            return
+        for _, part in self.store.scan('parts', data['part_tree']):
+            yield from _verified_part((self.root / path).parent, part, data['columns'])
 
     def table(self, ident, offset=0, limit=100):
         return self._table(*self.header(ident), offset, limit)
@@ -230,10 +235,7 @@ class Snapshot:
             raise ValueError('not a dataset')
         data = obj['data']
         if 'part_tree' not in data:
-            m = dict(self.base, objects=[ident])
-            if not path.startswith('objects/'):
-                m['object_roots'] = {ident: path.split('/')[0]}
-            return read_window(self.root, m, obj, offset, limit)
+            return read_window(self.root, self._local_manifest(ident, path), obj, offset, limit)
         ref, columns = data['part_tree'], data['columns']
         total = ref_count(ref)
         result = []
@@ -254,9 +256,8 @@ def compact_parts(store, obj):
 
 
 def _pack(root, m):
-    if (root / '_pages').exists() or (root / '_pages').is_symlink():
-        raise ValueError('occupied page namespace')
     store = Store(root)
+    store.check_namespace()
     index = m.pop('index', {})
     for descriptor in index.get('shards', []) + index.get('catalogs', []):
         within(root, descriptor['path']).unlink()
