@@ -18,3 +18,7 @@ The independent `taxonomy/` fixture demonstrates a multi-parent category graph, 
 The synthetic [bookshelf](bookshelf) stores two chapters as byte ranges of one file under `works/` and links a separate record for the third. The shelf selects ordinary tags for two source works and two leads. Run `python tools/view_resolver.py examples/bookshelf library by-shelf --projection`. To exercise the optional preview, copy the fixture into a staging directory and use `python tools/build_index.py STAGE --split-inactive`.
 
 The synthetic [views](views) fixture crosses midnight in Tokyo and includes distinct sessions, tied timestamps and gaps. Run `python tools/view_resolver.py examples/views activity monthly` for January and February totals of 1 and 9 km, or replace `monthly` with `route` for five separate segments.
+
+The measurements fixture represents the same two logical rows as the demo using two immutable CSV parts. Run `python tools/view_resolver.py examples/measurements activity table --offset 1 --limit 1` to request the second row. Use a staged copy with a generated index to exercise selective reads. Part sizes in this fixture are deliberately tiny.
+
+The synthetic archive-plan.json applies to a staged copy of demo with learning archived at revision 2. For that copy, use `python tools/validate.py STAGE --before examples/demo --changeset examples/archive-plan.json --base-id synthetic-base-1`. The identifier here is a fixture value. Use an independently obtained storage snapshot ID in real comparisons.

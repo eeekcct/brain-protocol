@@ -52,3 +52,5 @@ See [Compaction](compaction.md) and [Conformance](conformance.md).
 Optional `classifications` records stable category IDs independently of type, profiles, tags and physical paths. See [Classification and taxonomy](taxonomy.md).
 
 A merged identity retained as a redirect MUST NOT be reassigned to a new live object during ordinary maintenance. When merging its destination again, update the redirect to the final target in the same snapshot and increase its revision.
+
+In ordinary maintenance preserve the creation instant and never move the update instant backwards. These constraints apply to continuing non-redirect objects. Resolve timestamps as instants, allowing equivalent offsets. Retarget a redirect only when its previous destination also redirects to the new canonical object in the staged snapshot.

@@ -48,7 +48,21 @@ Consumers may recognize these labels or treat them as ordinary tags. The protoco
 
 ## 4. Datasets
 
-UTF-8 CSV with headers is the initial binding. `data.path` references declared CSV content. Columns have name/type (`string`, `number`, `integer`, `boolean`, `datetime`) and optional unit. Empty cells mean null. Header order matches columns. Column names MUST be unique. Integer cells use ASCII `[+-]?[0-9]+`. Number cells use a signed or unsigned decimal with at least one ASCII digit, an optional decimal point and an optional exponent (`[eE][+-]?[0-9]+`). Match the entire cell without trimming or digit separators. Booleans use true/false; numbers are finite; datetimes carry offsets. Chart y and map coordinates are numeric; map coordinate units are degree. Missing and out-of-range points are not plotted. Do not execute spreadsheet formulas. Disclose partial loading and limits. Images, PDF, audio and 3D formats can be declared with media_type, but rendering is not standardized in this draft.
+UTF-8 CSV with headers is the initial binding. For a single file, `data.path` references declared CSV content. Columns have name/type (`string`, `number`, `integer`, `boolean`, `datetime`) and optional unit. Empty cells mean null. Header order matches columns. Column names MUST be unique. Integer cells use ASCII `[+-]?[0-9]+`. Number cells use a signed or unsigned decimal with at least one ASCII digit, an optional decimal point and an optional exponent (`[eE][+-]?[0-9]+`). Match the entire cell without trimming or digit separators. Booleans use true/false; numbers are finite; datetimes carry offsets. Chart y and map coordinates are numeric; map coordinate units are degree. Missing and out-of-range points are not plotted. Do not execute spreadsheet formulas. Disclose partial loading and limits. Images, PDF, audio and 3D formats can be declared with media_type, but rendering is not standardized in this draft.
+
+### Appendable datasets
+
+A dataset MUST choose one CSV binding. A single file uses `data.path`. An appendable dataset uses a nonempty ordered `data.parts` array and declares `brain:dataset-parts-v1` in manifest required_features. All parts share the same columns, units, access and retention. Each part has a distinct object-relative path declared as primary text/csv content, exact byte size, lowercase SHA-256 and a count `rows` of logical records excluding its own header. Count quoted multi-line cells using CSV rules. Counts and their sum must be nonnegative safe integers.
+
+Read records in parts order, then in file order. Every part repeats the exact column names in the same order. A file boundary has no effect on sort ties, route breaks, missing values, aggregations or calendar intervals. Repeated measurements remain distinct. Apply [ingestion](ingestion.md) deduplication to input identities before appending. The writer MUST verify every declaration, header, type, size, digest and count before publishing the dataset and ingestion state together.
+
+Ordinary appends preserve the complete old descriptor prefix, files and column definitions. Add new primary CSV files at fresh paths, advance the dataset revision and reconcile indexes. Existing single-file data can become the first part without rewriting the file when its path, primary declaration, bytes and columns remain unchanged. Do not repurpose old attachments. Reordering, rewriting, removing or changing units requires a separate reviewed migration or a new dataset with explicit derivation. Batch related rows by ingestion period or byte budget. Neither a row nor a file boundary requires a new object ID.
+
+### Table windows
+
+Readers MAY use counts from a pinned, publisher-validated snapshot to fetch only parts intersecting a requested window. Check the selected canonical metadata and verify the entire selected parts before returning the result. Never skip a required part on error. An aggregate or route requires its complete input. Offsets are zero-based logical row positions within that snapshot and have no durable meaning across snapshots.
+
+The reference table result contains source ID and revision, columns, offset, total, items and next_offset (null at end). Values preserve CSV text with null for missing cells. The reference default is 100 rows with a maximum request of 10,000. An unindexed bundle still incurs full validation. This window contract does not define a transport or a UI.
 
 ## 5. Shared search
 

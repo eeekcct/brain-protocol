@@ -33,6 +33,7 @@ python -m pip install -r requirements.txt
 python tools/validate.py examples/demo --changeset examples/changeset.json
 python -m unittest discover -s conformance/tests -v
 python tools/view_resolver.py examples/demo activity monthly
+python tools/view_resolver.py examples/measurements activity table --offset 1 --limit 1
 python tools/view_resolver.py examples/views activity monthly
 python tools/view_resolver.py examples/views activity route
 python tools/view_resolver.py examples/bookshelf library by-shelf --projection
@@ -45,3 +46,5 @@ python tools/view_resolver.py examples/bookshelf library by-shelf --projection
 公開例は架空データのみとし、実際の個人知識・非公開の識別子・認証情報・ログは含めない。
 
 `--before BASE` は保守的なスナップショット比較であり、更新実行や権限検査ではない。
+
+[計測の分割例](../../examples/measurements)で、過去のCSVを変えずに追記する形式と表の範囲取得を確認できる。[データセット](spec/presentation.md)と[変更計画の照合](spec/maintenance.md)も参照。

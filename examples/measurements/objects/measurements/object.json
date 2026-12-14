@@ -1,0 +1,79 @@
+{
+  "id": "measurements",
+  "type": "dataset",
+  "title": "架空の計測",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "content": [
+    {
+      "role": "primary",
+      "path": "part-1.csv",
+      "media_type": "text/csv"
+    },
+    {
+      "role": "primary",
+      "path": "part-2.csv",
+      "media_type": "text/csv"
+    }
+  ],
+  "data": {
+    "columns": [
+      {
+        "name": "time",
+        "type": "datetime"
+      },
+      {
+        "name": "value",
+        "type": "number",
+        "unit": "km"
+      },
+      {
+        "name": "lat",
+        "type": "number",
+        "unit": "degree"
+      },
+      {
+        "name": "lon",
+        "type": "number",
+        "unit": "degree"
+      }
+    ],
+    "parts": [
+      {
+        "path": "part-1.csv",
+        "size": 49,
+        "sha256": "bc8d1a3a3211ddb18b074c3d107eed62bf629a0effd9ec178c71bf6cb22f7b1a",
+        "rows": 1
+      },
+      {
+        "path": "part-2.csv",
+        "size": 53,
+        "sha256": "07661d17ba51e17bbf10d7703e4759059691937c69e9bc915c62e5cc21cabdf3",
+        "rows": 1
+      }
+    ]
+  },
+  "profiles": {
+    "brain:time-series": {
+      "version": 1,
+      "data": {
+        "time_field": "time"
+      }
+    },
+    "brain:measurement": {
+      "version": 1,
+      "data": {
+        "value_field": "value"
+      }
+    },
+    "brain:geo-spatial": {
+      "version": 1,
+      "data": {
+        "latitude": "lat",
+        "longitude": "lon"
+      }
+    }
+  }
+}

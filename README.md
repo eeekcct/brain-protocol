@@ -38,6 +38,7 @@ python -m pip install -r requirements.txt
 python tools/validate.py examples/demo --changeset examples/changeset.json
 python -m unittest discover -s conformance/tests -v
 python tools/view_resolver.py examples/demo activity monthly
+python tools/view_resolver.py examples/measurements activity table --offset 1 --limit 1
 python tools/view_resolver.py examples/views activity monthly
 python tools/view_resolver.py examples/views activity route
 python tools/view_resolver.py examples/bookshelf library by-shelf --projection
@@ -48,3 +49,5 @@ The [bookshelf fixture](examples/bookshelf) demonstrates source and lead tags, o
 `schema/` contains JSON Schema 2020-12 definitions. `examples/demo/` is synthetic. `tools/validate.py` checks structure, references, local paths, books and datasets. Use `--before BASE` for conservative snapshot comparison; this is not a transaction executor or authorization check. It cannot establish factual correctness, semantic equivalence, consent, authorization, encryption, or verified erasure. Portable snapshot/index synchronization semantics are specified; network APIs, transport implementation, a full viewer and a distillation engine are out of scope.
 
 Do not publish real personal knowledge, private identifiers, credentials or logs in this repository.
+
+The [measurement fixture](examples/measurements) demonstrates immutable CSV parts and bounded table reads. See [dataset bindings](spec/presentation.md#appendable-datasets) and [staged plan checks](spec/maintenance.md#plan-and-staged-snapshot-checks).

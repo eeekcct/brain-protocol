@@ -6,7 +6,7 @@ from datetime import timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from dataset_rows import rows as dataset_rows
+from dataset_rows import dataset_rows, read_window
 
 ALLOWED = {
     'question': {'record','concept'}, 'procedure': {'concept','work'},
@@ -165,11 +165,10 @@ def resolution_context(root, collection, manifest=None):
     current=dependency_check(raw)
     coll=get(collection);require(coll['type']=='collection','not a collection')
     require(current(coll),'stale derived collection')
-    def dataset(view):
-        from validate import matches, check, decode, unique
+    def dataset(view, window=None):
+        from validate import matches, check, decode
         from taxonomy import Taxonomy
         from build_index import encoded, entry_for
-        from storage import directory
         target = get(view['dataset'])
         require(target['type'] == 'dataset', 'not a dataset')
         require(current(target), 'stale derived dataset')
@@ -192,12 +191,9 @@ def resolution_context(root, collection, manifest=None):
             check('object', canonical)
             require(encoded(entry_for(canonical, blob)) == encoded(entries[ident]),
                     'dataset metadata does not match index')
-            files = canonical.get('content', [])
-            unique([f['path'] for f in files], 'dataset content path')
-            require(any(f['path'] == data['path'] and f['media_type'] == 'text/csv'
-                        for f in files), 'undeclared CSV')
-        path = within(root, directory(manifest, ident) + '/' + data['path'])
-        return dataset_view(path, view, target, columns)
+        if window is not None:
+            return read_window(root, manifest, target, *window)
+        return dataset_view(dataset_rows(root, manifest, target), view, target, columns)
 
     return dataset, coll, get, raw, current, ids
 
@@ -214,14 +210,22 @@ def resolve_view(root, collection, view_id):
         else:
             p={'select':['title','type','status','revision','summary','tags']}
         return object_projection(coll,p,get,raw,current,ids)
+    if v['kind']=='table':
+        return dataset(v, window=(0, 100))
     require(v['kind'] in ('metric','rollup-chart','route','map'),'unsupported resolver view')
     return dataset(v)
 
 
-def dataset_view(path, v, o, cs):
-    d=o['data']
+def resolve_table(root, collection, view_id, *, offset=0, limit=100):
+    dataset, coll, *_ = resolution_context(root, collection)
+    view = next((v for v in coll['data']['views'] if v.get('id') == view_id), None)
+    require(view is not None and view['kind'] == 'table', 'unknown table')
+    return dataset(view, window=(offset, limit))
+
+
+def dataset_view(source, v, o, cs):
     rows=[]
-    for r in dataset_rows(path,d['columns']):
+    for r in source:
         require(len(rows)<100000,'row limit exceeded')
         rows.append(r)
     out={'kind':v['kind'],'source':{'object':o['id'],'revision':o['revision']}}
@@ -273,8 +277,14 @@ def geography(view, rows):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('root');p.add_argument('collection');p.add_argument('view');p.add_argument('--projection',action='store_true')
+    p.add_argument('--offset',type=int)
+    p.add_argument('--limit',type=int)
     a=p.parse_args()
-    if a.projection:
+    if a.offset is not None or a.limit is not None:
+        if a.projection:p.error('table windows require a table view')
+        result=resolve_table(a.root,a.collection,a.view,offset=a.offset if a.offset is not None else 0,
+                             limit=a.limit if a.limit is not None else 100)
+    elif a.projection:
         from projections import resolve_projection
         result=resolve_projection(a.root,a.collection,a.view)
     else:result=resolve_view(a.root,a.collection,a.view)

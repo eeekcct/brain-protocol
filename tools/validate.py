@@ -1,6 +1,7 @@
 """Reference validation for the draft file binding; not a maintenance engine."""
 import argparse, json, math, sys
-from dataset_rows import rows as dataset_rows
+from dataset_rows import dataset_rows, content_digest
+from change_plan import check_plan, check_outcome
 from functools import cache
 from pathlib import Path
 from storage import check_layout, check_chapters, directory, object_path
@@ -109,8 +110,7 @@ def validate(root, *, verify_index=True, verify_zones=True):
         if 'from' in h and 'until' in h and when(h['from'])>when(h['until']):fail('invalid history bounds')
         if o['type']=='dataset':
             d=o['data']; names=[c['name'] for c in d['columns']];unique(names,'column name');cols[i]={c['name']:c for c in d['columns']}
-            if files.get(d['path'])!='text/csv': fail(f'undeclared CSV: {i}')
-            for _ in dataset_rows(within(p.parent,d['path']),d['columns']):
+            for _ in dataset_rows(root, m, o):
                 pass
     def resolve(i):
         if i not in objects: fail(f'unresolved live reference: {i}')
@@ -222,10 +222,34 @@ def receipt_ids(root, manifest, *, outstanding=False):
             if not outstanding or item['status'] in ('pending', 'failed')}
 
 
-def compare(before,after):
+def check_history(old, new):
+    if not old:
+        return
+    if not new:
+        fail('history coverage removed')
+    if new['reduced']:
+        return
+    if old['reduced'] or old['mode'] != new['mode']:
+        fail('history coverage change not disclosed')
+    for key in ('from', 'until'):
+        if key not in old:
+            continue
+        if key not in new:
+            fail('history coverage bound removed')
+        start, end = when(old[key]), when(new[key])
+        if (key == 'from' and end > start) or (key == 'until' and end < start):
+            fail('history coverage narrowed without disclosure')
+
+
+def compare(before,after,*,plan=None,base_id=None,review_required=None):
     # Conservative mechanical comparison, not approval or semantic verification.
     before=Path(before).resolve();after=Path(after).resolve()
-    validate(before);validate(after)
+    validate(before)
+    if plan is not None:
+        review = check_plan(plan, before, base_id=base_id)
+        if review_required is not None:
+            review_required.extend(review)
+    validate(after)
     bm=load(before/'brain.json');am=load(after/'brain.json')
     if bm['id']!=am['id']:fail('different brains')
     retries = receipt_ids(before, bm, outstanding=True)
@@ -241,8 +265,14 @@ def compare(before,after):
     chapters={c['object'] for o in b.values() if o['type']=='work' for e in o['data']['editions'] for c in e['chapters'] if 'object' in c}
     chapters={b[i]['target'] if b[i]['type']=='redirect' else i for i in chapters}
     def body(root,m,o):
-        return {c['path']:(c['role'],c['media_type'],within(root,directory(m,o['id'])+'/'+c['path']).read_bytes())
-                for c in o.get('content',[])}
+        # Both snapshots are pinned and already validated. Reuse verified part hashes.
+        verified = {part['path']: part['sha256'] for part in o['data'].get('parts', [])} if o['type']=='dataset' else {}
+        result = {}
+        for c in o.get('content', []):
+            name = c['path']
+            digest = verified.get(name) or content_digest(within(root, directory(m, o['id']) + '/' + name))
+            result[name] = (c['role'], c['media_type'], digest)
+        return result
     for i,o in b.items():
         n=a.get(i);ret=o.get('retention');exact=(o['type'] in set(policy.get('protected_types',[]))|{'record','work','dataset','asset'} or i in chapters or (ret and ret['fidelity']=='exact'))
         # Third-party semantics are opaque to this reference comparator.
@@ -262,6 +292,12 @@ def compare(before,after):
             if i not in am.get('tombstones',[]):fail('missing tombstone')
             continue
         if o['type']=='redirect' and n['type']!='redirect':fail('redirect identity cannot be reused')
+        if o['type']=='redirect' and n['target']!=o['target']:
+            if a.get(o['target'],{}).get('target')!=n['target']:
+                fail('redirect retargeted without a corresponding merge')
+        if o['type']!='redirect' and n['type']!='redirect':
+            if when(n['created_at'])!=when(o['created_at']):fail('creation instant changed')
+            if when(n['updated_at'])<when(o['updated_at']):fail('update instant decreased')
         if n['revision']<o['revision']:fail('revision decreased')
         old_files=body(before,bm,o)
         new_files=body(after,am,n)
@@ -277,6 +313,12 @@ def compare(before,after):
                 for path in new_files.keys()-old_files.keys():
                     if new_files[path][0]=='chapter':
                         del preserved[path]
+            if o['type']=='dataset' and n['type']=='dataset':
+                from dataset_rows import check_append
+                added = check_append(o['data'], n['data'])
+                for path in added:
+                    if path in old_files:fail('append requires a fresh CSV path')
+                    del preserved[path]
             if n['type']!=o['type'] or old_files!=preserved:fail('exact object content changed')
         if o['type']=='work':
             old_editions = o['data']['editions']
@@ -288,37 +330,46 @@ def compare(before,after):
                     if 'path' in c:continue
                     ident=c['object'];old_target=b[ident].get('target',ident);new_target=a[ident].get('target',ident)
                     if old_target!=new_target:fail('existing chapter target changed')
-        h=o.get('history');nh=n.get('history')
-        if h and (not nh or (h['reduced'] and not nh['reduced']) or (h['mode']!=nh['mode'] and not nh['reduced'])):fail('history coverage change not disclosed')
+        check_history(o.get('history'), n.get('history'))
+    if plan is not None:
+        check_outcome(plan, before, bm, b, after, am, a)
     return len(a)
 
-def check_plan(d,root=None):
-    check('changeset',d)
-    for c in d['changes']:
-        unique([t['id'] for t in c['targets']],'change target')
-        units=c.get('units',[]);unique([(u['object'],u['unit']['kind'],u['unit']['selector']) for u in units],'affected unit')
-        for u in units:
-            if u['object'] not in {t['id'] for t in c['targets']}:fail('affected unit outside targets')
-            if u['disposition']=='transferred' and not u.get('destination'):fail('transfer destination required')
-        if root is not None:
-            root=Path(root).resolve();m=load(within(root,'brain.json'));check('manifest',m);check_layout(m);ids=set(m['objects'])
-            for t in c['targets']:
-                i=t['id'];expected=t['expected_revision']
-                if expected is None:
-                    if i in ids or i in m.get('tombstones',[]):fail('expected new ID exists or retired')
-                elif i not in ids or load(within(root,object_path(m,i)))['revision']!=expected:fail('expected revision mismatch')
-            for u in units:
-                if u['disposition']=='unknown':fail('unknown loss blocks application')
-                if u['object'] not in ids:fail('unit missing from base')
-                unit_value(root,m,load(within(root,object_path(m,u['object']))),u['unit'])
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('root',type=Path);p.add_argument('--changeset',type=Path);p.add_argument('--before',type=Path);a=p.parse_args()
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('root', type=Path)
+    p.add_argument('--changeset', type=Path)
+    p.add_argument('--before', type=Path)
+    p.add_argument('--base-id', help='snapshot identity supplied independently by the storage adapter')
+    a = p.parse_args()
+    if a.base_id is not None and not (a.before and a.changeset):
+        p.error('--base-id requires --before and --changeset')
     try:
-        n=validate(a.root)
-        if a.before:compare(a.before,a.root)
-        if a.changeset:check_plan(load(a.changeset),a.before)
+        plan = load(a.changeset) if a.changeset else None
+        if a.changeset and plan is None:
+            fail('invalid changeset')
+        if a.before:
+            review = []
+            n = compare(a.before, a.root, plan=plan, base_id=a.base_id, review_required=review)
+        else:
+            n = validate(a.root)
+            if plan is not None:
+                check_plan(plan)
         print(f'PASS: {n} objects; structure and supported semantic checks')
-    except Exception as e:print(f'FAIL: {e}',file=sys.stderr);return 1
+        if plan is not None:
+            if not a.before:
+                print('Plan shape only. No base, policy or outcome checked.')
+            else:
+                if a.base_id is None:
+                    print('Base snapshot identity not checked.')
+                if review:
+                    print('Separate review required for ' + ', '.join(review))
+                print('Staged object checks only. Authorization and publication remain external.')
+    except Exception as e:
+        print(f'FAIL: {e}', file=sys.stderr)
+        return 1
     return 0
+
+
 if __name__=='__main__':sys.exit(main())

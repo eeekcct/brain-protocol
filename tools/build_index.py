@@ -99,6 +99,9 @@ def read_index(root,m):
             dependencies[ident].append(target['id'])
         if o['type'] in ('collection', 'dataset'):
             check('object',o)
+        if o['type']=='dataset':
+            from dataset_rows import check_dataset
+            check_dataset(m,o)
         if o['type']=='collection':
             unique([v['id'] for v in o['data']['views'] if 'id' in v], 'view ID')
             unique([p['id'] for p in o['data'].get('projections',[])], 'projection ID')

@@ -186,7 +186,19 @@
                 "disposition",
                 "reason"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "if": {
+                "properties": {
+                  "disposition": {
+                    "const": "transferred"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "destination"
+                ]
+              }
             }
           }
         },
@@ -209,6 +221,39 @@
             "then": {
               "required": [
                 "units"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "operation": {
+                  "const": "merge"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "destination"
+              ],
+              "properties": {
+                "targets": {
+                  "minItems": 2
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "operation": {
+                  "const": "supersede"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "destination"
               ]
             }
           }
