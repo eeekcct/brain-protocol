@@ -16,3 +16,5 @@ To generate an indexed example without modifying the checked-in source fixture, 
 The independent `taxonomy/` fixture demonstrates a multi-parent category graph, stable redirects, overlapping groups, unclassified records and the required feature declaration. Try `python tools/validate.py examples/taxonomy` and `python tools/view_resolver.py examples/taxonomy library by-category --projection`. It does not change the compact legacy demo.
 
 The synthetic [bookshelf](bookshelf) stores two chapters as byte ranges of one file under `works/` and links a separate record for the third. The shelf selects ordinary tags for two source works and two leads. Run `python tools/view_resolver.py examples/bookshelf library by-shelf --projection`. To exercise the optional preview, copy the fixture into a staging directory and use `python tools/build_index.py STAGE --split-inactive`.
+
+The synthetic [views](views) fixture crosses midnight in Tokyo and includes distinct sessions, tied timestamps and gaps. Run `python tools/view_resolver.py examples/views activity monthly` for January and February totals of 1 and 9 km, or replace `monthly` with `route` for five separate segments.

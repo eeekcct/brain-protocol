@@ -61,11 +61,11 @@ def object_projection(coll,p,get,raw,current,ids):
     return result
 
 def resolve_projection(root,collection,ident):
-    from view_resolver import resolution_context,aggregate_view
-    root,coll,get,raw,current,ids=resolution_context(root,collection)
+    from view_resolver import resolution_context
+    dataset,coll,get,raw,current,ids=resolution_context(root,collection)
     p=find_projection(coll['data'],ident)
     if p['kind']=='objects':return object_projection(coll,p,get,raw,current,ids)
-    result=aggregate_view(root,projection_view(p),get,current)
+    result=dataset(projection_view(p))
     return {**result,'kind':p['kind']}
 
 def work_labels(work):

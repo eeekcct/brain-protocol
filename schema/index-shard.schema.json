@@ -1030,6 +1030,10 @@
                                         "type": "string",
                                         "minLength": 1
                                       },
+                                      "segment_by": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
                                       "order_by": {
                                         "type": "string",
                                         "minLength": 1
@@ -1117,7 +1121,9 @@
                                             ]
                                           },
                                           "timezone": {
-                                            "const": "UTC"
+                                            "type": "string",
+                                            "maxLength": 128,
+                                            "pattern": "^(UTC|[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)+)$(?![\\s\\S])"
                                           },
                                           "field": {
                                             "type": "string",
@@ -1411,7 +1417,9 @@
                                             ]
                                           },
                                           "timezone": {
-                                            "const": "UTC"
+                                            "type": "string",
+                                            "maxLength": 128,
+                                            "pattern": "^(UTC|[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)+)$(?![\\s\\S])"
                                           },
                                           "field": {
                                             "type": "string",

@@ -1,12 +1,46 @@
 """Build and read a bounded, exact bookshelf result for a single snapshot."""
 from hashlib import sha256
 from pathlib import Path
+from unicodedata import normalize
 
 from projections import find_projection, object_projection
 from storage import check_layout, object_path
 from view_resolver import dependency_check
 
 MAX_SHELF_BYTES = 512 * 1024
+
+
+def display_fields(work):
+    fields = ('id', 'title', 'revision', 'status', 'tags', 'aliases', 'summary')
+    row = {k: work[k] for k in fields if k in work}
+    if 'shelf' in work['data']:
+        row['shelf'] = work['data']['shelf']
+    covers = [dict(path=f['path'], media_type=f['media_type']) for f in work.get('content', [])
+              if f['role'] == 'cover' and f['media_type'].startswith('image/')]
+    if covers:
+        row['covers'] = covers
+    return row
+
+
+def filter_shelf(shelf, query='', *, tags_all=()):
+    """Narrow this view only. Keep the global order, groups and coverage."""
+    words = normalize('NFKC', query).lower().split()
+    tags = set(tags_all)
+
+    def matches(row):
+        labels = row.get('tags', [])
+        fields = [row['title'], row['id'], 'work', row.get('summary', ''),
+                  *labels, *row.get('aliases', [])]
+        text = normalize('NFKC', ' '.join(fields)).lower()
+        return tags.issubset(labels) and all(word in text for word in words)
+
+    items = [row for row in shelf['items'] if matches(row)]
+    ids = {row['id'] for row in items}
+    result = dict(shelf, items=items, stale_ids=[i for i in shelf['stale_ids'] if i in ids])
+    if 'groups' in shelf:
+        result['groups'] = [dict(g, ids=members) for g in shelf['groups']
+                            if (members := [i for i in g['ids'] if i in ids])]
+    return result
 
 
 def render_shelves(entries):
@@ -35,20 +69,23 @@ def render_shelves(entries):
                 work = entry['metadata']
                 if work['type'] != 'work':
                     continue
-                row = {k: work[k] for k in ('id', 'title', 'revision', 'status', 'tags') if k in work}
-                if 'shelf' in work['data']:
-                    row['shelf'] = work['data']['shelf']
+                row = display_fields(work)
                 rows.append(dict(row, size=entry['size'], sha256=entry['sha256']))
             ids = {r['id'] for r in rows}
             shelf = dict(version=1, collection=key, view=view['id'], items=rows,
                          limited=result['matched'] > result['returned'],
                          stale_ids=[i for i in result['stale_ids'] if i in ids])
             if 'groups' in result:
+                shelf['group_by'] = projection['group_by']
                 shelf['groups'] = []
                 for group in result['groups']:
                     members = [i for i in group['ids'] if i in ids]
                     if members:
-                        shelf['groups'].append(dict(key=group['key'], ids=members))
+                        record = dict(key=group['key'], ids=members)
+                        if shelf['group_by'] == 'category' and group['key'] is not None:
+                            category = objects[group['key']]
+                            record.update(title=category['title'], status=category['status'])
+                        shelf['groups'].append(record)
             yield shelf
 
 
@@ -88,10 +125,26 @@ def _read_shelf(root, manifest, d):
     members = set(ids)
     if not members.issubset(manifest['objects']) or not members.issuperset(shelf['stale_ids']):
         raise ValueError('invalid shelf membership')
-    unique([g['key'] for g in shelf.get('groups', [])], 'shelf group')
-    for group in shelf.get('groups', []):
-        if not members.issuperset(group['ids']):
+    groups = shelf.get('groups', [])
+    unique([g['key'] for g in groups], 'shelf group')
+    order = {key: pos for pos, key in enumerate(ids)}
+    grouped = set()
+    category = shelf.get('group_by') == 'category'
+    listed = set(manifest['objects'])
+    for group in groups:
+        key = group['key']
+        if category and key is not None:
+            if key not in listed or 'title' not in group or 'status' not in group:
+                raise ValueError('missing shelf category')
+        elif 'title' in group or 'status' in group:
+            raise ValueError('unexpected category metadata')
+        group_ids = group['ids']
+        if (not members.issuperset(group_ids) or group_ids != sorted(group_ids, key=order.get)
+                or (not category and grouped.intersection(group_ids))):
             raise ValueError('invalid shelf group')
+        grouped.update(group_ids)
+    if 'groups' in shelf and grouped != members:
+        raise ValueError('incomplete shelf groups')
     return shelf
 
 
@@ -115,9 +168,8 @@ def read_work(root, manifest, shelf, ident, max_bytes=512*1024):
     path = within(Path(root), object_path(manifest, ident))
     work = _read_exact(path, item, max_bytes)
     check('object', work)
-    fields = ('id', 'title', 'status', 'revision', 'tags')
-    if (work['type'] != 'work' or any(work.get(k) != item.get(k) for k in fields)
-            or work['data'].get('shelf') != item.get('shelf')):
+    if work['type'] != 'work' or display_fields(work) != {
+            k: v for k, v in item.items() if k not in ('sha256', 'size')}:
         raise ValueError('work does not match shelf')
     return work
 

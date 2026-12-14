@@ -4,6 +4,6 @@
 
 overview（題・要約・型・scope）、standard（概要とprimary本文）、full（標準に添付・関係・根拠）を取得粒度として使える。別々の保存正本を作らない。欠損する要約・根拠は正本として生成せず、省略または生成プレビューと明示する。全粒度に認可を適用。古い派生結果は明示または理由付き非表示。参照だけで原本・過去版・再生成条件が利用可能とは限らない。
 
-決定的な集計とUTCロールアップは[Views](views.md)。任意フィルタパイプライン・結合・式・IANAタイムゾーン集計・自動キャッシュ再生成は将来課題。discover/search/get/expand/project/queryおよびplan/diff/validate/compact/audit/applyなどの操作APIは将来候補。通信・変更APIは未規定。計画と実行結果を区別する。
+決定的な集計と指定地域での暦集計は[Views](views.md)。任意フィルタパイプライン・結合・式・自動キャッシュ再生成は将来課題。discover/search/get/expand/project/queryおよびplan/diff/validate/compact/audit/applyなどの操作APIは将来候補。通信・変更APIは未規定。計画と実行結果を区別する。
 
 [Entry points and projections](projections.md)で有界な名前付きobjects/metric/rollupを追加。キャッシュ/事前計算は全依存・query所属・認可範囲と照合する。任意pipelineと自動代替は将来。

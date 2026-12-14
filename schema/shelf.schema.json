@@ -60,6 +60,41 @@
           "shelf": {
             "type": "string",
             "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "covers": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "media_type": {
+                  "type": "string",
+                  "pattern": "^image/[a-zA-Z0-9.+-]+$(?![\\s\\S])"
+                }
+              },
+              "required": [
+                "path",
+                "media_type"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -100,6 +135,17 @@
             },
             "uniqueItems": true,
             "minItems": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "active",
+              "archived",
+              "superseded"
+            ]
           }
         },
         "required": [
@@ -108,6 +154,14 @@
         ],
         "additionalProperties": false
       }
+    },
+    "group_by": {
+      "enum": [
+        "category",
+        "shelf",
+        "type",
+        "status"
+      ]
     }
   },
   "required": [
@@ -118,5 +172,13 @@
     "items",
     "stale_ids"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "dependentRequired": {
+    "group_by": [
+      "groups"
+    ],
+    "groups": [
+      "group_by"
+    ]
+  }
 }

@@ -1,5 +1,6 @@
 """Reference validation for the draft file binding; not a maintenance engine."""
-import argparse, csv, json, math, sys
+import argparse, json, math, sys
+from dataset_rows import rows as dataset_rows
 from functools import cache
 from pathlib import Path
 from storage import check_layout, check_chapters, directory, object_path
@@ -66,6 +67,21 @@ def unit_value(root,m,o,u):
         else:fail('unresolved protected pointer')
     return json.dumps(v,sort_keys=True,ensure_ascii=False,separators=(',',':'))
 
+def acyclic(edges, label):
+    # Iterative traversal avoids the Python recursion limit on deep valid graphs.
+    done=set();active=set()
+    for start in edges:
+        if start in done:continue
+        stack=[(start,iter(edges[start]))];active.add(start)
+        while stack:
+            i,children=stack[-1]
+            child=next(children,None)
+            if child is None:
+                stack.pop();active.remove(i);done.add(i)
+            elif child in active:fail(f'{label} cycle: {child}')
+            elif child not in done:
+                active.add(child);stack.append((child,iter(edges[child])))
+
 def validate(root, *, verify_index=True):
     root=Path(root).resolve(); m=load(within(root,'brain.json'));check('manifest',m)
     check_layout(m)
@@ -93,18 +109,8 @@ def validate(root, *, verify_index=True):
         if o['type']=='dataset':
             d=o['data']; names=[c['name'] for c in d['columns']];unique(names,'column name');cols[i]={c['name']:c for c in d['columns']}
             if files.get(d['path'])!='text/csv': fail(f'undeclared CSV: {i}')
-            with within(p.parent,d['path']).open(encoding='utf-8',newline='') as f:
-                reader=csv.reader(f,strict=True)
-                if next(reader,None)!=names: fail(f'CSV header mismatch: {i}')
-                for row in reader:
-                    if len(row)!=len(names): fail(f'CSV row mismatch: {i}')
-                    for c,v in zip(d['columns'],row):
-                        if v=='':continue
-                        typ=c['type']
-                        if typ=='number' and not math.isfinite(float(v)): fail(f'non-finite CSV: {i}')
-                        if typ=='integer': int(v)
-                        if typ=='boolean' and v not in ('true','false'):fail(f'invalid boolean: {i}')
-                        if typ=='datetime' and not FormatChecker().conforms(v,'date-time'):fail(f'invalid timestamp: {i}')
+            for _ in dataset_rows(within(p.parent,d['path']),d['columns']):
+                pass
     def resolve(i):
         if i not in objects: fail(f'unresolved live reference: {i}')
         o=objects[i]
@@ -131,7 +137,7 @@ def validate(root, *, verify_index=True):
         for key,field in (('view','views'),('projection','projections')):
             if key in e and (target['type']!='collection' or not any(v.get('id')==e[key] for v in target['data'].get(field,[]))):fail('invalid entry point '+key)
     graph={}; derivation_graph={}
-    from view_resolver import check_view, check_profiles
+    from view_resolver import check_view, check_profiles, check_view_features
     for i,o in objects.items():
         if o['type']=='redirect': resolve(i);continue
         graph[i]=[];derivation_graph[i]=[]
@@ -155,6 +161,7 @@ def validate(root, *, verify_index=True):
                 if src.get('revision',1)>original['revision']: fail(f'future source revision: {i}')
         check_chapters(root,m,o,resolve)
         if o['type']=='collection':
+            check_view_features(m,o)
             d=o['data'];q=taxonomy.query(d.get('query',{}))
             def scoped_matches(target,query):return matches(target,query,taxonomy)
             if 'ids' in q:q={**q,'ids':list({resolve(ident)['id'] for ident in q['ids']})}
@@ -184,20 +191,6 @@ def validate(root, *, verify_index=True):
                 else:
                     target=resolve(sec['collection'])
                     if target['type']!='collection' or not any(v.get('id')==sec['view'] for v in target['data']['views']):fail('invalid page view reference')
-    def acyclic(edges, label):
-        # Iterative traversal avoids the Python recursion limit on deep valid graphs.
-        done=set();active=set()
-        for start in edges:
-            if start in done:continue
-            stack=[(start,iter(edges[start]))];active.add(start)
-            while stack:
-                i,children=stack[-1]
-                child=next(children,None)
-                if child is None:
-                    stack.pop();active.remove(i);done.add(i)
-                elif child in active:fail(f'{label} cycle: {child}')
-                elif child not in done:
-                    active.add(child);stack.append((child,iter(edges[child])))
     acyclic(graph,'part_of')
     acyclic(derivation_graph,'derivation')
     if 'index' in m and verify_index:

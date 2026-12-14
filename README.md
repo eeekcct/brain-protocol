@@ -25,7 +25,7 @@ An open draft specification for maintaining, distilling, and presenting personal
 - [Compatibility and unavailable data](spec/compatibility.md)
 - [Classification and taxonomy](spec/taxonomy.md)
 
-Compaction, composite pages, profiles, lifecycle, ingestion, derivation and extended views are normative draft contracts. The reference resolver implements object projections, metric and UTC rollup; it is not a renderer. The validator is not a semantic reviewer or authorization engine.
+Compaction, composite pages, profiles, lifecycle, ingestion, derivation and extended views are normative draft contracts. The reference resolver implements object projections, metrics, calendar rollups, map points and route segments; it is not a renderer. The validator is not a semantic reviewer or authorization engine.
 
 For efficient reading, the writer builds a [direct shelf index](spec/index.md#direct-bookshelf-reads) and can [pack consecutive chapters](spec/presentation.md#packing-local-chapters) into verified UTF-8 files. The draft adds required byte ranges for local chapters. Pin the matching revision for readers and writers.
 
@@ -38,6 +38,8 @@ python -m pip install -r requirements.txt
 python tools/validate.py examples/demo --changeset examples/changeset.json
 python -m unittest discover -s conformance/tests -v
 python tools/view_resolver.py examples/demo activity monthly
+python tools/view_resolver.py examples/views activity monthly
+python tools/view_resolver.py examples/views activity route
 python tools/view_resolver.py examples/bookshelf library by-shelf --projection
 ```
 

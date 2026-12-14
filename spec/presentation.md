@@ -48,7 +48,7 @@ Bookshelves SHOULD show recorded source titles and leads separately alongside th
 
 ## 4. Datasets
 
-UTF-8 CSV with headers is the initial binding. `data.path` references declared CSV content. Columns have name/type (`string`, `number`, `integer`, `boolean`, `datetime`) and optional unit. Empty cells mean null. Header order matches columns. Booleans use true/false; numbers are finite; datetimes carry offsets. Chart y and map coordinates are numeric; map coordinate units are degree. Missing and out-of-range points are not plotted. Do not execute spreadsheet formulas. Disclose partial loading and limits. Images, PDF, audio and 3D formats can be declared with media_type, but rendering is not standardized in this draft.
+UTF-8 CSV with headers is the initial binding. `data.path` references declared CSV content. Columns have name/type (`string`, `number`, `integer`, `boolean`, `datetime`) and optional unit. Empty cells mean null. Header order matches columns. Column names MUST be unique. Integer cells use ASCII `[+-]?[0-9]+`. Number cells use a signed or unsigned decimal with at least one ASCII digit, an optional decimal point and an optional exponent (`[eE][+-]?[0-9]+`). Match the entire cell without trimming or digit separators. Booleans use true/false; numbers are finite; datetimes carry offsets. Chart y and map coordinates are numeric; map coordinate units are degree. Missing and out-of-range points are not plotted. Do not execute spreadsheet formulas. Disclose partial loading and limits. Images, PDF, audio and 3D formats can be declared with media_type, but rendering is not standardized in this draft.
 
 ## 5. Shared search
 
@@ -58,7 +58,7 @@ Basic search covers title, aliases, tags, summary, type and ID. Full text, headi
 
 A page has `data.sections` (1–100 ordered entries), each with a unique stable `id`, `label` and either `object` (non-page, non-collection object shown in detail) or `collection` and `view` (stable view ID). Resolve redirects before type checking. Nested pages are not supported. A section references content rather than duplicating it. Optional manifest `home` lists page/collection IDs in order; resolve and deduplicate canonical IDs. When absent, expose active pages/collections alongside ordinary search. Layout is reader-owned. Unsupported sections fall back to safe links/list/metadata with a reason; distinguish empty, unavailable, partial and reduced coverage. Authorization applies to each section.
 
-See [Extended views](views.md) for additional view kinds and deterministic metrics/UTC rollups. [Derivation and projection](derivation.md) describes overview, standard and full access. Precomputed typed datasets remain supported.
+See [Extended views](views.md) for additional view kinds and deterministic metrics and calendar rollups. [Derivation and projection](derivation.md) describes overview, standard and full access. Precomputed typed datasets remain supported.
 
 [Entry points and projections](projections.md) extends collection queries, named data projections and optional default views and entry points. Presentation remains independent of device navigation.
 

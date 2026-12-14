@@ -3,11 +3,13 @@ from taxonomy import FEATURE as TAXONOMY
 
 ROOTS = 'brain:object-roots-v1'
 CHAPTERS = 'brain:local-chapters-v1'
+ZONES = 'brain:zoned-rollups-v1'
+SEGMENTS = 'brain:route-segments-v1'
 
 
 def check_layout(manifest):
     features = set(manifest.get('required_features', []))
-    if features - {TAXONOMY, ROOTS, CHAPTERS}:
+    if features - {TAXONOMY, ROOTS, CHAPTERS, ZONES, SEGMENTS}:
         raise ValueError('unsupported required_features')
     roots = manifest.get('object_roots', {})
     if 'object_roots' in manifest and ROOTS not in features:

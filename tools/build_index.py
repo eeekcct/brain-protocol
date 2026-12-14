@@ -83,9 +83,29 @@ def read_index(root,m):
     def resolve(i):
         if i not in objects:raise ValueError('unresolved indexed classification reference')
         o=objects[i];return objects[o['target']] if o['type']=='redirect' else o
+    from view_resolver import check_view_features
+    from validate import acyclic, check, unique
+    dependencies = {}
     taxonomy=Taxonomy(objects,resolve)
     for o in objects.values():
-        if o['type']=='collection':taxonomy.query(o['data'].get('query',{}),evaluate=False)
+        ident = o['id']
+        sources = o.get('derivation', {}).get('sources', [])
+        unique([source['object'] for source in sources], 'derivation source')
+        dependencies[ident] = []
+        for source in sources:
+            key = source['object']
+            target = resolve(key)
+            if source['revision'] > objects[key]['revision']:
+                raise ValueError('future derivation revision')
+            dependencies[ident].append(target['id'])
+        if o['type'] in ('collection', 'dataset'):
+            check('object',o)
+        if o['type']=='collection':
+            unique([v['id'] for v in o['data']['views'] if 'id' in v], 'view ID')
+            unique([p['id'] for p in o['data'].get('projections',[])], 'projection ID')
+            check_view_features(m,o)
+            taxonomy.query(o['data'].get('query',{}),evaluate=False)
+    acyclic(dependencies, 'derivation')
     return entries
 
 def verify(root,m,objects):

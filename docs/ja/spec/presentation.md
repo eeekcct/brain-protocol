@@ -45,7 +45,7 @@ viewsは順序付きの `{kind,label,...}`。任意の安定idは同一collectio
 本棚ではタイトルとともに原作と主役を区別して複数表示し、通常のタグも確認できるようにすることを推奨する。索引のtagsを使うか、objects射影で `tags` を選ぶ。既存の完全一致条件 `{"type":["work"],"tags_all":["source-work:霧の港","lead:灯"]}` などで絞り込める。タグだけなら章の取得も分類オブジェクトの追加も機能宣言も不要。[架空の本棚例](../../../examples/bookshelf)を参照。
 
 ## 4. Dataset
-v0.1ではUTF-8 CSV（ヘッダー付き）を対象とする。data.pathはcontentに宣言したCSV、columnsはname/type（string/number/integer/boolean/datetime）と任意のunit。空欄はnull。ヘッダー順をcolumnsと一致させる。booleanはtrue/false、numberは有限、datetimeはオフセット付き日時。chartのyはnumber/integer、map列もnumber/integerで単位degree。範囲外や欠損は表示しない。CSVを数式として実行しない。大きいデータは部分読み込みと上限を明示する。画像、PDF、音声、3D等はmedia_typeを宣言し、対応可能なReaderで表示するがv0.1の描画方式は規格化しない。
+v0.1ではUTF-8 CSV（ヘッダー付き）を対象とする。data.pathはcontentに宣言したCSV、columnsはname/type（string/number/integer/boolean/datetime）と任意のunit。空欄はnull。ヘッダー順をcolumnsと一致させ、列名を重複させない。integerはASCIIの `[+-]?[0-9]+`。numberはASCIIの数字を1桁以上含む十進数とし、符号・小数点・指数部（`[eE][+-]?[0-9]+`）は任意。前後の空白や桁区切りを許さずセル全体を照合する。booleanはtrue/false、numberは有限、datetimeはオフセット付き日時。chartのyはnumber/integer、map列もnumber/integerで単位degree。範囲外や欠損は表示しない。CSVを数式として実行しない。大きいデータは部分読み込みと上限を明示する。画像、PDF、音声、3D等はmedia_typeを宣言し、対応可能なReaderで表示するがv0.1の描画方式は規格化しない。
 
 ## 5. Reader向け共通検索
 タイトル・別名・タグ・summary・型・IDを基本対象とする。本文検索、見出し索引、形態素解析、埋め込みは拡張。検索対象範囲を明示し、未取得・未対応を一致なしと断定しない。リンク、バックリンク、出典、版は共通データから導出する。索引更新はsnapshot単位で切り替える。MCP/HTTPとの接続は将来アダプターとして検討する。
@@ -55,7 +55,7 @@ page.data.sectionsは1〜100の順序付き項目。各項目は一意の安定i
 
 事前集約した型付きデータセットも表示できる。
 
-追加ビューとUTC集計は[Extended views](views.md)、表示粒度は[Derivation](derivation.md)に従う。従来の追加ビュー提案に優先する。
+追加ビューと指定地域での暦集計は[Extended views](views.md)、表示粒度は[Derivation](derivation.md)に従う。従来の追加ビュー提案に優先する。
 
 [Entry points and projections](projections.md)でquery拡張・名前付き射影・任意の既定viewと入口を定義する。端末のナビゲーション配置は独立。
 

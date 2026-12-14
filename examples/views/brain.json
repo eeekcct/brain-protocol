@@ -1,0 +1,17 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "synthetic-views",
+  "title": "Synthetic activity views",
+  "required_features": [
+    "brain:zoned-rollups-v1",
+    "brain:route-segments-v1"
+  ],
+  "objects": [
+    "activity",
+    "measurements"
+  ],
+  "home": [
+    "activity"
+  ]
+}
