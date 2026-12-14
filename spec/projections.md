@@ -35,3 +35,5 @@ For heavy computations, publish an explicit derived dataset with [Derivation](de
 The reference resolver supports standalone named object/metric/rollup projections, and expansion of projection-backed list/summary/bookshelf (data result only) and metric/rollup-chart views. It does not render or implement production authorization.
 
 [Taxonomy](taxonomy.md) adds category predicates, descendant selection, classification field projection and overlapping category groups. Other group kinds retain their disjoint semantics.
+
+An objects projection can be published as an optional [catalog](index.md#optional-projection-catalogs) even if no view references it. Views consuming the same projection share its result. A view filter applies after the projection limit and MUST preserve the original coverage disclosure.

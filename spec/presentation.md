@@ -36,15 +36,15 @@ Every range MUST be in bounds and separately decodable as UTF-8. Across all edit
 
 For bulk ingestion prefer bounded multi-chapter files. The reference `pack_chapters` targets 128 KiB and starts a new file before a whole chapter would exceed the target. A larger chapter up to 512 KiB gets its own file. Beyond that, explicitly subdivide before registration or keep an independent record. The helper rejects oversized input and never truncates it. Reuse unchanged ranges when adding an edition and pack new material separately. Repacking a registered edition requires reviewed migration.
 
-Every registered edition is protected. Keep its ordered chapter descriptors and bytes unchanged. A new edition may add new chapter files with an increased work revision. Allocate new edition and changed chapter IDs and fresh paths for changed text. Unchanged chapters can share files. Keep all required bytes in the snapshot. Do not rely on repository history or silently substitute another edition. Covers use role `cover`.
+Every registered edition is protected. Preserve the relative order of existing editions when adding a new one. Keep its ordered chapter descriptors and bytes unchanged. A new edition may add new chapter files with an increased work revision. Allocate new edition and changed chapter IDs and fresh paths for changed text. Unchanged chapters can share files. Keep all required bytes in the snapshot. Do not rely on repository history or silently substitute another edition. Covers use role `cover`.
 
 Reading positions belong to the reader. Key them by brain, work, edition and chapter IDs plus a paragraph hash, occurrence and heading as appropriate. Check the target object and revision for external chapters or the declared path and verified body identity for local ones. A tag edit alone need not lose a position. Explain failed restoration and unavailable text.
 
-### Bookshelf tags
+### Example tag vocabulary for works (informative)
 
 The optional work tag convention uses `source-work:<title>` for each original work and `lead:<name>` for each principal character. For example, `["source-work:North Pier","source-work:The Clock","lead:Lin","lead:Rei","short story"]`. Split only at the first ASCII colon. Prefixes are case-sensitive. Empty or whitespace-padded values and other tags remain ordinary tags. Preserve literal tags and order. These are display labels, with no implied object identity, pairing between arrays, or user preference. Omission means unrecorded. Use evidence for each label and leave uncertain roles unset.
 
-Bookshelves SHOULD show recorded source titles and leads separately alongside the title, including multiple values. Keep ordinary tags accessible. Use indexed tags or select `tags` in an objects projection. Existing exact tag predicates apply unchanged, e.g. `{"type":["work"],"tags_all":["source-work:North Pier","lead:Lin"]}`. No extra chapter reads, category objects or required feature are needed for tags. See the [synthetic example](../examples/bookshelf).
+Consumers may recognize these labels or treat them as ordinary tags. The protocol reserves no tag prefixes and prescribes no placement. Use indexed tags or select `tags` in an objects projection. Existing exact tag predicates apply unchanged, e.g. `{"type":["work"],"tags_all":["source-work:North Pier","lead:Lin"]}`. No extra chapter reads, category objects or required feature are needed for tags. See the [synthetic example](../examples/bookshelf).
 
 ## 4. Datasets
 

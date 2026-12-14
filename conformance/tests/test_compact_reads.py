@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'tools'))
 from build_index import build, encoded
 from chapters import ChapterReader, MAX_BYTES, pack_chapters
-from shelves import read_shelf, read_work
+from catalogs import read_catalog, read_object
 from validate import load, validate
 
 
@@ -42,8 +42,8 @@ class CompactReads(unittest.TestCase):
         self.assertEqual(len(files), 3)
         build(self.root)
         m = load(self.manifest)
-        shelf = read_shelf(self.root, m, 'library', 'shelf')
-        work = read_work(self.root, m, shelf, 'harbor')
+        shelf = read_catalog(self.root, m, 'library', 'by-shelf')
+        work = read_object(self.root, m, shelf, 'harbor')
         reader = ChapterReader(self.root, m, work)
         from chapters import verified_block
         with patch('chapters.verified_block', wraps=verified_block) as fetch:
@@ -58,8 +58,8 @@ class CompactReads(unittest.TestCase):
         self.assertEqual(len(files), 2)
         build(self.root)
         m = load(self.manifest)
-        shelf = read_shelf(self.root,m,'library','shelf')
-        work = read_work(self.root,m,shelf,'harbor')
+        shelf = read_catalog(self.root,m,'library','by-shelf')
+        work = read_object(self.root,m,shelf,'harbor')
         reader = ChapterReader(self.root,m,work)
         self.assertEqual([reader.read('first',i) for i,_,_ in rows], [b for _,_,b in rows])
         self.assertEqual(len(m['objects']), 3)
@@ -118,41 +118,42 @@ class CompactReads(unittest.TestCase):
             (self.root/d['path']).unlink()
         self.library.unlink()
         self.work.unlink()
-        shelf = read_shelf(self.root,m,'library','shelf')
+        shelf = read_catalog(self.root,m,'library','by-shelf')
         self.assertEqual([r['id'] for r in shelf['items']], ['harbor'])
         self.assertIn('lead:灯',shelf['items'][0]['tags'])
         self.assertEqual(shelf['groups'],[dict(key='fiction',ids=['harbor'])])
         self.assertFalse(shelf['limited'])
-        self.assertIsNone(read_shelf(self.root,m,'library','missing'))
+        self.assertIsNone(read_catalog(self.root,m,'library','missing'))
 
     def test_edited_shelf_rejected_even_with_updated_hash(self):
         build(self.root)
         m = load(self.manifest)
-        d = m['index']['shelves'][0]
+        d = m['index']['catalogs'][0]
         file = self.root/d['path']
         shelf = load(file)
         shelf['items'][0]['tags'] = ['lead:X']
         data = encoded(shelf)
         file.write_bytes(data)
         with self.assertRaises(ValueError):
-            read_shelf(self.root,m,'library','shelf')
+            read_catalog(self.root,m,'library','by-shelf')
         d.update(size=len(data),sha256=sha256(data).hexdigest())
         self.manifest.write_bytes(encoded(m))
-        with self.assertRaisesRegex(ValueError,'inconsistent shelf'):
+        with self.assertRaisesRegex(ValueError,'inconsistent catalog'):
             validate(self.root)
 
     def test_work_digest_and_removal(self):
         build(self.root)
         m = load(self.manifest)
-        shelf = read_shelf(self.root,m,'library','shelf')
+        shelf = read_catalog(self.root,m,'library','by-shelf')
         self.work.write_bytes(self.work.read_bytes()+b' ')
         with self.assertRaises(ValueError):
-            read_work(self.root,m,shelf,'harbor')
+            read_object(self.root,m,shelf,'harbor')
         lib = load(self.library)
         lib['data']['views'][0]['kind'] = 'list'
         self.library.write_bytes(encoded(lib))
-        self.assertNotIn('shelves',build(self.root))
-        self.assertFalse((self.root/m['index']['shelves'][0]['path']).exists())
+        self.assertEqual(len(build(self.root)['catalogs']), 1)
+        self.assertNotIn('catalogs', build(self.root, include_catalogs=False))
+        self.assertFalse((self.root/m['index']['catalogs'][0]['path']).exists())
 
     def test_limit_filter_groups_and_unchanged_rebuild(self):
         lib = load(self.library)
@@ -167,7 +168,7 @@ class CompactReads(unittest.TestCase):
         shutil.copytree(self.work.parent,other)
         (other/'object.json').write_bytes(encoded(obj))
         index = build(self.root)
-        shelf = read_shelf(self.root,load(self.manifest),'library','shelf')
+        shelf = read_catalog(self.root,load(self.manifest),'library','by-shelf')
         self.assertTrue(shelf['limited'])
         self.assertEqual([row['id'] for row in shelf['items']],['second'])
         self.assertEqual(shelf['groups'],[dict(key='fiction',ids=['second'])])
@@ -175,10 +176,10 @@ class CompactReads(unittest.TestCase):
         lib['data']['query']['tags_all'] = ['unknown']
         self.library.write_bytes(encoded(lib))
         build(self.root)
-        self.assertEqual(read_shelf(self.root,load(self.manifest),'library','shelf')['items'],[])
+        self.assertEqual(read_catalog(self.root,load(self.manifest),'library','by-shelf')['items'],[])
 
     def test_oversized_shelf_falls_back(self):
-        with patch('build_index.MAX_SHELF_BYTES', 1):
-            self.assertNotIn('shelves', build(self.root))
-        self.assertIsNone(read_shelf(self.root,load(self.manifest),'library','shelf'))
+        with patch('build_index.MAX_CATALOG_BYTES', 1):
+            self.assertNotIn('catalogs', build(self.root))
+        self.assertIsNone(read_catalog(self.root,load(self.manifest),'library','by-shelf'))
         self.assertEqual(validate(self.root),3)

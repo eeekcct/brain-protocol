@@ -35,3 +35,5 @@ list/summary/bookshelfはobjects projectionを参照でき、独自に分類/並
 参照Resolverは独立したobjects/metric/rollupと、projection付きlist/summary/bookshelf（データ結果のみ）・metric/rollup-chartを解決する。描画・本番認可は実装しない。
 
 [Taxonomy](taxonomy.md)で分類条件、子孫選択、所属項目射影、重複所属groupを追加。他のgroupは従来通り互いに素。
+
+objects射影は参照するビューがなくても任意の[カタログ](index.md)として公開できる。同じ射影を使うビューは結果を共有する。表示側での絞り込みは射影の件数制限後に行い、元の収録範囲を明示する。

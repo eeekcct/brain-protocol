@@ -50,3 +50,5 @@ See [Compaction](compaction.md) and [Conformance](conformance.md).
 [Compatibility](compatibility.md) defines handling of unclassified originals, unknown optional values, invalid data and unsupported capabilities.
 
 Optional `classifications` records stable category IDs independently of type, profiles, tags and physical paths. See [Classification and taxonomy](taxonomy.md).
+
+A merged identity retained as a redirect MUST NOT be reassigned to a new live object during ordinary maintenance. When merging its destination again, update the redirect to the final target in the same snapshot and increase its revision.

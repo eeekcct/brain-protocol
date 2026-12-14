@@ -6,7 +6,7 @@ import os
 import tempfile
 from pathlib import Path
 from storage import check_layout, object_path
-from shelves import MAX_SHELF_BYTES, check_descriptors, render_shelves, verify_shelves
+from catalogs import MAX_CATALOG_BYTES, check_descriptors, render_catalogs, verify_catalogs
 
 FIELDS=('id','type','title','revision','status','created_at','updated_at','language',
         'summary','tags','aliases','scope','temporal','content','relations','history','lifecycle','derivation','classifications')
@@ -83,7 +83,6 @@ def read_index(root,m):
     def resolve(i):
         if i not in objects:raise ValueError('unresolved indexed classification reference')
         o=objects[i];return objects[o['target']] if o['type']=='redirect' else o
-    from view_resolver import check_view_features
     from validate import acyclic, check, unique
     dependencies = {}
     taxonomy=Taxonomy(objects,resolve)
@@ -103,7 +102,6 @@ def read_index(root,m):
         if o['type']=='collection':
             unique([v['id'] for v in o['data']['views'] if 'id' in v], 'view ID')
             unique([p['id'] for p in o['data'].get('projections',[])], 'projection ID')
-            check_view_features(m,o)
             taxonomy.query(o['data'].get('query',{}),evaluate=False)
     acyclic(dependencies, 'derivation')
     return entries
@@ -113,7 +111,7 @@ def verify(root,m,objects):
     for i,o in objects.items():
         if encoded(entries[i])!=encoded(expected(root,m,o)):raise ValueError('stale or inconsistent index: '+i)
 
-    verify_shelves(Path(root),m,entries)
+    verify_catalogs(Path(root),m,entries)
 
 def replace_file(path,data):
     if path.is_symlink():raise ValueError('symlink output path')
@@ -126,14 +124,14 @@ def replace_file(path,data):
     finally:
         if os.path.exists(name):os.unlink(name)
 
-def build(root,prefix_length=0,max_shard_bytes=512*1024,*,split_inactive=False):
+def build(root,prefix_length=0,max_shard_bytes=512*1024,*,split_inactive=False,include_catalogs=True):
     from validate import validate,load,within,check,decode
     if split_inactive and prefix_length:raise ValueError('choose one partition strategy')
     if prefix_length not in (0,1,2):raise ValueError('prefix length must be 0, 1 or 2')
     if not isinstance(max_shard_bytes,int) or max_shard_bytes<1:raise ValueError('invalid shard byte limit')
     root=Path(root).resolve();validate(root,verify_index=False)
     mp=within(root,'brain.json');m=load(mp);old=m.get('index',{}).get('shards',[])
-    old_shelves=m.get('index',{}).get('shelves',[])
+    old_catalogs=m.get('index',{}).get('catalogs',[])
     directory=root/'index'
     if directory.is_symlink():raise ValueError('symlink index directory')
     groups={}
@@ -186,19 +184,27 @@ def build(root,prefix_length=0,max_shard_bytes=512*1024,*,split_inactive=False):
         descriptors.append({'path':path,'sha256':digest(data),'size':len(data),'count':len(entries)})
         if len(descriptors)>4096:raise ValueError('too many index shards')
     m['index']={'version':1,'shards':descriptors}
-    # One bounded result per named bookshelf. Larger views use normal resolution.
-    for shelf in render_shelves(by_id):
-        data=encoded(shelf)
-        if len(data)>MAX_SHELF_BYTES or len(m['index'].get('shelves',[]))>=4096:
+    # Materialize each selected object projection once, independent of view count.
+    for catalog in render_catalogs(by_id) if include_catalogs else ():
+        if len(m['index'].get('catalogs',[]))>=4096:
+            break
+        data=encoded(catalog)
+        if len(data)>MAX_CATALOG_BYTES:
             continue
-        check('shelf',shelf)
-        key={k:shelf[k] for k in ('collection','view')}
-        path='index/shelf-'+digest(encoded(key))[:40]+'.json'
-        if path in prepared:raise ValueError('shelf path collision')
+        check('catalog',catalog)
+        key={k:catalog[k] for k in ('collection','projection')}
+        path='index/catalog-'+digest(encoded(key))[:40]+'.json'
+        if path in prepared:raise ValueError('catalog path collision')
         prepared[path]=data
-        m['index'].setdefault('shelves',[]).append(dict(
-            key,path=path,sha256=digest(data),size=len(data),count=len(shelf['items'])))
+        m['index'].setdefault('catalogs',[]).append(dict(
+            key,path=path,sha256=digest(data),size=len(data),count=len(catalog['items'])))
     check('manifest',m)
+    # Refuse collisions before changing any generated file.
+    owned = {d['path'] for d in old + old_catalogs}
+    for path in owned | prepared.keys():
+        dest = root / path
+        if dest.is_symlink() or (dest.exists() and (not dest.is_file() or path not in owned)):
+            raise ValueError('index output conflicts with existing path: ' + path)
     directory.mkdir(exist_ok=True)
     for path,data in prepared.items():
         dest=root/path
@@ -207,7 +213,7 @@ def build(root,prefix_length=0,max_shard_bytes=512*1024,*,split_inactive=False):
     manifest_bytes=encoded(m)
     if mp.read_bytes()!=manifest_bytes:replace_file(mp,manifest_bytes)
     # Only remove obsolete previously declared generated paths; no history erasure.
-    for d in old+old_shelves:
+    for d in old+old_catalogs:
         if d['path'] not in prepared:
             p=root/d['path']
             if p.is_symlink():raise ValueError('symlink obsolete shard')
@@ -227,7 +233,8 @@ def main():
     p.add_argument('root',type=Path);p.add_argument('--prefix-length',type=int,choices=(0,1,2),default=0)
     p.add_argument('--max-shard-bytes',type=int,default=512*1024)
     p.add_argument('--split-inactive',action='store_true',help='order active metadata first and split by hash bits')
+    p.add_argument('--no-catalogs',action='store_true',help='generate only the global metadata index')
     args=p.parse_args()
-    print(json.dumps(build(args.root,args.prefix_length,args.max_shard_bytes,split_inactive=args.split_inactive),indent=2))
+    print(json.dumps(build(args.root,args.prefix_length,args.max_shard_bytes,split_inactive=args.split_inactive,include_catalogs=not args.no_catalogs),indent=2))
 
 if __name__=='__main__':main()

@@ -40,16 +40,12 @@ def calendar_zone(name):
         raise ValueError('unsupported timezone: ' + name) from exc
 
 
-def check_view_features(manifest, collection):
-    from storage import ZONES, SEGMENTS
-    features = manifest.get('required_features', [])
+def check_zones(collection):
+    """Publication checks all zones. Readers need zone rules only for a chosen rollup."""
     data = collection['data']
     for item in [*data['views'], *data.get('projections', [])]:
-        if item.get('aggregate', {}).get('timezone', 'UTC') != 'UTC':
-            require(ZONES in features, 'local rollup requires ' + ZONES)
+        if 'aggregate' in item:
             calendar_zone(item['aggregate']['timezone'])
-        if 'segment_by' in item:
-            require(SEGMENTS in features, 'route segmentation requires ' + SEGMENTS)
 
 
 def check_profiles(o, cols, resolve, objects):
@@ -141,18 +137,19 @@ def dependency_check(raw):
         return True
     return current
 
-def resolution_context(root, collection):
+def resolution_context(root, collection, manifest=None):
     # Opening a published snapshot must not rerun the writer over every body.
     from validate import validate, load, within
     from storage import object_path
     from build_index import read_index
     root = Path(root).resolve()
-    manifest = load(within(root, 'brain.json'))
+    if manifest is None:
+        manifest = load(within(root, 'brain.json'))
     if 'index' in manifest:
         entries = read_index(root, manifest)
         cache = {i: e['metadata'] for i, e in entries.items()}
     else:
-        validate(root)
+        validate(root, verify_zones=False)
         entries, cache = None, {}
     ids = set(manifest['objects'])
 

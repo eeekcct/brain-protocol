@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
 from build_index import build, digest, encoded, read_index
 from projections import resolve_projection
-from shelves import filter_shelf, read_shelf, read_work
+from catalogs import filter_catalog, read_catalog, read_object
 from validate import load, validate
 from view_resolver import resolve_view
 
@@ -62,14 +62,14 @@ class Delivery(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unsupported timezone'):
             validate(self.root)
 
-    def test_each_extension_requires_declaration(self):
-        path = self.root / 'brain.json'
-        manifest = load(path)
-        for feature in manifest['required_features']:
-            path.write_bytes(encoded(dict(manifest, required_features=[f for f in
-                                    manifest['required_features'] if f != feature])))
-            with self.assertRaisesRegex(ValueError, feature):
-                validate(self.root)
+    def test_unrelated_views_do_not_require_zone_rules(self):
+        from unittest.mock import patch
+        build(self.root)
+        with patch('view_resolver.calendar_zone', side_effect=ValueError('zone unavailable')):
+            self.assertEqual(self.view('total')['value'], 15)
+            self.assertEqual(len(self.view('route')['segments']), 5)
+            with self.assertRaisesRegex(ValueError, 'zone unavailable'):
+                self.view('monthly')
 
     def test_route_breaks_on_change_missing_or_blank(self):
         build(self.root)
@@ -179,22 +179,23 @@ class Delivery(unittest.TestCase):
         for d in index['shards']:
             (root / d['path']).unlink()
         shutil.rmtree(root / 'objects')
-        shelf = read_shelf(root, manifest, 'library', 'shelf')
+        shelf = read_catalog(root, manifest, 'library', 'by-shelf')
         self.assertEqual(shelf['group_by'], 'category')
         self.assertEqual([g['title'] for g in shelf['groups']], ['Science', 'Technology'])
         self.assertEqual(shelf['items'][0]['covers'], [dict(path='cover.png', media_type='image/png')])
-        read_work(root, manifest, shelf, 'harbor')
-        shelf.update(limited=True, stale_ids=['harbor'])
-        self.assertEqual(filter_shelf(shelf, 'FERRY 渡し場', tags_all=['lead:灯']), shelf)
-        self.assertEqual(filter_shelf(shelf, '霧の港', tags_all=['lead:凪']), shelf)
-        empty = filter_shelf(shelf, '渡し場', tags_all=['lead:不明'])
+        read_object(root, manifest, shelf, 'harbor')
+        shelf.update(limited=True, matched=2, stale_ids=['harbor'])
+        original = filter_catalog(shelf)
+        self.assertEqual(filter_catalog(shelf, 'FERRY 渡し場', tags_all=['lead:灯']), original)
+        self.assertEqual(filter_catalog(shelf, '霧の港', tags_all=['lead:凪']), original)
+        empty = filter_catalog(shelf, '渡し場', tags_all=['lead:不明'])
         self.assertTrue(empty['limited'])
         for key in ('groups', 'stale_ids', 'items'):
             self.assertEqual(empty[key], [])
-        d = manifest['index']['shelves'][0]
+        d = manifest['index']['catalogs'][0]
         del shelf['groups'][0]['title']
         data = encoded(shelf)
         (root / d['path']).write_bytes(data)
         d.update(size=len(data), sha256=digest(data))
-        with self.assertRaisesRegex(ValueError, 'missing shelf category'):
-            read_shelf(root, manifest, 'library', 'shelf')
+        with self.assertRaisesRegex(ValueError, 'missing catalog category'):
+            read_catalog(root, manifest, 'library', 'by-shelf')

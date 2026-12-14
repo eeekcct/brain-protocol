@@ -17,3 +17,5 @@ graph/timeline/bookshelf/table/chart/map/gallery/pageは任意能力。対応を
 [Compatibility](compatibility.md)で保守的保持とfallbackを定義。参照比較は同一IDの既存不透明値・未知関係を検査するが隠れた参照や未登録ファイル保持は証明しない。
 
 分類対応はbrain:taxonomy-v1で宣言。参照検査はcategory ID、階層、所属参照、機能宣言、射影所属を検証する。比較器は既存category redirectも含め分類ID削除・非category化を保守的に拒否。統合の意味同等性や認可は機械保証しない。
+
+描画・経路の区切り・現地暦の集計・カタログ・タグ語彙は任意能力で、データ全体の機能宣言を要求しない。対応を表明する結果はすべての引数の意味を守り、実行できない結果は未対応と明示する。未知のrequired_featuresには引き続き互換性規則を適用する。`conformance/catalog-cases.json` で正本・全体索引・カタログの結果の一致を検証する。

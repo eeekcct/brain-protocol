@@ -82,7 +82,7 @@ def acyclic(edges, label):
             elif child not in done:
                 active.add(child);stack.append((child,iter(edges[child])))
 
-def validate(root, *, verify_index=True):
+def validate(root, *, verify_index=True, verify_zones=True):
     root=Path(root).resolve(); m=load(within(root,'brain.json'));check('manifest',m)
     check_layout(m)
     if 'maintenance' in m: check('maintenance',load(within(root,m['maintenance'])))
@@ -101,6 +101,7 @@ def validate(root, *, verify_index=True):
         if 'valid_from' in t and 'valid_until' in t and when(t['valid_until'])<when(t['valid_from']): fail(f'invalid temporal range: {i}')
         files={}
         for c in o.get('content',[]):
+            if c['path']=='object.json': fail('metadata cannot be content: ' + c['role'])
             if c['path'] in files: fail(f'duplicate content path: {i}')
             files[c['path']]=c['media_type'];within(p.parent,c['path'])
         for u in o.get('retention',{}).get('protect',[]):unit_value(root,m,o,u)
@@ -137,7 +138,7 @@ def validate(root, *, verify_index=True):
         for key,field in (('view','views'),('projection','projections')):
             if key in e and (target['type']!='collection' or not any(v.get('id')==e[key] for v in target['data'].get(field,[]))):fail('invalid entry point '+key)
     graph={}; derivation_graph={}
-    from view_resolver import check_view, check_profiles, check_view_features
+    from view_resolver import check_view, check_profiles, check_zones
     for i,o in objects.items():
         if o['type']=='redirect': resolve(i);continue
         graph[i]=[];derivation_graph[i]=[]
@@ -161,7 +162,7 @@ def validate(root, *, verify_index=True):
                 if src.get('revision',1)>original['revision']: fail(f'future source revision: {i}')
         check_chapters(root,m,o,resolve)
         if o['type']=='collection':
-            check_view_features(m,o)
+            if verify_zones:check_zones(o)
             d=o['data'];q=taxonomy.query(d.get('query',{}))
             def scoped_matches(target,query):return matches(target,query,taxonomy)
             if 'ids' in q:q={**q,'ids':list({resolve(ident)['id'] for ident in q['ids']})}
@@ -212,12 +213,24 @@ def opaque_profiles(o):
 def opaque_relations(o):
     return {(r['type'],r['target']) for r in o.get('relations',[]) if r['type'] not in STANDARD_RELATIONS}
 
+def receipt_ids(root, manifest, *, outstanding=False):
+    if 'ingestion' not in manifest:
+        return set()
+    sources = load(within(root, manifest['ingestion']))['sources']
+    return {(source['id'], item['key'], item['digest'])
+            for source in sources for item in source['items']
+            if not outstanding or item['status'] in ('pending', 'failed')}
+
+
 def compare(before,after):
     # Conservative mechanical comparison, not approval or semantic verification.
     before=Path(before).resolve();after=Path(after).resolve()
     validate(before);validate(after)
     bm=load(before/'brain.json');am=load(after/'brain.json')
     if bm['id']!=am['id']:fail('different brains')
+    retries = receipt_ids(before, bm, outstanding=True)
+    if retries and not retries <= receipt_ids(after, am):
+        fail('outstanding ingestion receipt removed without reconciliation')
     preserve_opaque(bm.get('extensions',{}),am.get('extensions',{}),'manifest extension')
     if not set(bm.get('tombstones',[]))<=set(am.get('tombstones',[])):fail('removed tombstone')
     def objects(root,m):return {i:load(within(root,object_path(m,i))) for i in m['objects']}
@@ -248,6 +261,7 @@ def compare(before,after):
             if exact or ret:fail('protected object removed')
             if i not in am.get('tombstones',[]):fail('missing tombstone')
             continue
+        if o['type']=='redirect' and n['type']!='redirect':fail('redirect identity cannot be reused')
         if n['revision']<o['revision']:fail('revision decreased')
         old_files=body(before,bm,o)
         new_files=body(after,am,n)
@@ -265,7 +279,10 @@ def compare(before,after):
                         del preserved[path]
             if n['type']!=o['type'] or old_files!=preserved:fail('exact object content changed')
         if o['type']=='work':
-            if n['type']!='work' or any(e not in n['data']['editions'] for e in o['data']['editions']):fail('existing edition changed')
+            old_editions = o['data']['editions']
+            registered = {e['id'] for e in old_editions}
+            if [e for e in n['data']['editions'] if e['id'] in registered] != old_editions:
+                fail('existing edition changed or reordered')
             for e in o['data']['editions']:
                 for c in e['chapters']:
                     if 'path' in c:continue

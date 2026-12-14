@@ -1303,7 +1303,7 @@
                                           ]
                                         },
                                         "minItems": 1,
-                                        "maxItems": 12,
+                                        "maxItems": 13,
                                         "uniqueItems": true
                                       },
                                       "group_by": {

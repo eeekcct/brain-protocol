@@ -9,7 +9,7 @@
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
     },
-    "view": {
+    "projection": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
     },
@@ -95,6 +95,97 @@
               ],
               "additionalProperties": false
             }
+          },
+          "type": {
+            "enum": [
+              "record",
+              "concept",
+              "claim",
+              "experience",
+              "decision",
+              "preference",
+              "project",
+              "work",
+              "dataset",
+              "asset",
+              "collection",
+              "page"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scope": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "subject": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "versions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "environment": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "context": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "subject"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "temporal": {
+            "type": "object",
+            "properties": {
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "valid_from": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "valid_until": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "classifications": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+            },
+            "minItems": 0,
+            "maxItems": 100,
+            "uniqueItems": true
           }
         },
         "required": [
@@ -103,7 +194,8 @@
           "revision",
           "status",
           "size",
-          "sha256"
+          "sha256",
+          "type"
         ],
         "additionalProperties": false
       }
@@ -162,15 +254,49 @@
         "type",
         "status"
       ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "matched": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "select": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "title",
+          "type",
+          "status",
+          "summary",
+          "tags",
+          "aliases",
+          "created_at",
+          "updated_at",
+          "scope",
+          "temporal",
+          "shelf",
+          "revision",
+          "classifications"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 13,
+      "uniqueItems": true
     }
   },
   "required": [
     "version",
     "collection",
-    "view",
+    "projection",
     "limited",
     "items",
-    "stale_ids"
+    "stale_ids",
+    "revision",
+    "matched",
+    "select"
   ],
   "additionalProperties": false,
   "dependentRequired": {

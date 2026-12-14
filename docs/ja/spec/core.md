@@ -46,3 +46,5 @@ manifestの protocol=brain と version=0.1.0-draft を照合する。未知の�
 [Compatibility](compatibility.md)で未分類原本、未知任意値、不正データ、未対応機能の扱いを定義する。
 
 任意classificationsは型、profile、tag、物理pathと独立した安定category IDの所属を記録。[Classification and taxonomy](taxonomy.md)参照。
+
+統合後にリダイレクトとして残したIDを通常保守で新たな実体に再割当てしてはならない。統合先をさらに統合するときは同じスナップショットで最終参照先に更新し、リダイレクトのrevisionを上げる。

@@ -3,26 +3,28 @@ from taxonomy import FEATURE as TAXONOMY
 
 ROOTS = 'brain:object-roots-v1'
 CHAPTERS = 'brain:local-chapters-v1'
-ZONES = 'brain:zoned-rollups-v1'
-SEGMENTS = 'brain:route-segments-v1'
 
 
 def check_layout(manifest):
     features = set(manifest.get('required_features', []))
-    if features - {TAXONOMY, ROOTS, CHAPTERS, ZONES, SEGMENTS}:
+    if features - {TAXONOMY, ROOTS, CHAPTERS}:
         raise ValueError('unsupported required_features')
     roots = manifest.get('object_roots', {})
     if 'object_roots' in manifest and ROOTS not in features:
         raise ValueError('object_roots requires ' + ROOTS)
     if roots.keys() - set(manifest['objects']):
         raise ValueError('unlisted object root')
+    occupied = {'brain.json'}
+    object_dirs = {directory(manifest, i) for i in manifest['objects']}
     for field in ('maintenance', 'ingestion'):
-        path = manifest.get(field, '')
-        if path.startswith('index/'):
+        if field not in manifest:
+            continue
+        path = manifest[field]
+        if path == 'index' or path.startswith('index/'):
             raise ValueError('reserved index namespace')
-        parts = path.split('/')
-        if len(parts) >= 2 and parts[1] in roots and roots[parts[1]] == parts[0]:
-            raise ValueError('object root overlaps ' + field)
+        if path in occupied or '/'.join(path.split('/')[:2]) in object_dirs:
+            raise ValueError('object root or metadata overlaps ' + field)
+        occupied.add(path)
 
 
 def directory(manifest, ident):

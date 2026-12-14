@@ -1,0 +1,18 @@
+[
+  {
+    "fixture": "demo",
+    "collection": "library",
+    "projection": "by-shelf",
+    "expected_file": "projection-cases.json",
+    "expected_case": 0,
+    "consumers": ["list", "shelf"]
+  },
+  {
+    "fixture": "taxonomy",
+    "collection": "library",
+    "projection": "by-category",
+    "expected_file": "taxonomy-cases.json",
+    "expected_case": 0,
+    "consumers": ["grouped"]
+  }
+]

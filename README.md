@@ -27,11 +27,11 @@ An open draft specification for maintaining, distilling, and presenting personal
 
 Compaction, composite pages, profiles, lifecycle, ingestion, derivation and extended views are normative draft contracts. The reference resolver implements object projections, metrics, calendar rollups, map points and route segments; it is not a renderer. The validator is not a semantic reviewer or authorization engine.
 
-For efficient reading, the writer builds a [direct shelf index](spec/index.md#direct-bookshelf-reads) and can [pack consecutive chapters](spec/presentation.md#packing-local-chapters) into verified UTF-8 files. The draft adds required byte ranges for local chapters. Pin the matching revision for readers and writers.
+For efficient reading, the writer builds optional [projection catalogs](spec/index.md#optional-projection-catalogs) and can [pack consecutive chapters](spec/presentation.md#packing-local-chapters) into verified UTF-8 files. The draft adds required byte ranges for local chapters. Pin the matching revision for readers and writers.
 
 ## Try it
 
-Python 3.10+ and jsonschema are required.
+Use Python 3.10+ with the dependencies in requirements.txt.
 
 ```sh
 python -m pip install -r requirements.txt
