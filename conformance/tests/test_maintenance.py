@@ -129,6 +129,46 @@ class Maintenance(unittest.TestCase):
         self.edit('learning', history={**h, 'from':'2025-01-01T09:00:00+09:00'},revision=2)
         self.assertEqual(compare(self.base,self.stage),10)
 
+    def test_narrowing_requires_the_affected_objects_compaction_plan(self):
+        before = {'mode': 'full', 'reduced': True, 'until': '2026-01-31T00:00:00Z'}
+        self.edit('learning', base=True, history=before)
+        self.edit('learning', history=dict(before, until='2026-01-10T00:00:00Z'), revision=2)
+        self.change.update(operation='revise')
+        with self.assertRaisesRegex(ValueError, 'compact plan'):
+            compare(self.base, self.stage, plan=self.plan)
+        unit = dict(object='learning', unit=dict(kind='pointer', selector='/history/until'),
+                    disposition='authorized_loss', reason='Synthetic review case')
+        self.change.update(operation='compact', units=[unit])
+        review = []
+        self.assertEqual(compare(self.base, self.stage, plan=self.plan, review_required=review), 10)
+        self.assertEqual(review, ['authorized_loss', 'compact'])
+        for root in (self.base, self.stage):
+            policy = load(root/'maintenance.json')
+            policy['operations']['compact'] = 'deny'
+            (root/'maintenance.json').write_bytes(encoded(policy))
+        with self.assertRaisesRegex(ValueError, 'denied'):
+            compare(self.base, self.stage, plan=self.plan)
+
+    def test_extending_coverage_does_not_require_compaction(self):
+        before = {'mode': 'full', 'reduced': False, 'until': '2026-01-01T00:00:00Z'}
+        self.edit('learning', base=True, history=before)
+        self.edit('learning', history=dict(before, until='2026-01-10T00:00:00Z'), revision=2)
+        self.change.update(operation='revise')
+        self.assertEqual(compare(self.base, self.stage, plan=self.plan), 10)
+
+    def test_protected_primary_text_keeps_its_reading_order(self):
+        for root in (self.base, self.stage):
+            folder = root/'objects/source-01'
+            (folder/'end.md').write_bytes(b'last')
+            obj = load(folder/'object.json')
+            obj['content'].append(dict(role='primary', path='end.md', media_type='text/markdown'))
+            if root == self.stage:
+                obj['content'].reverse()
+                obj['revision'] += 1
+            (folder/'object.json').write_bytes(encoded(obj))
+        with self.assertRaisesRegex(ValueError, 'primary content reordered'):
+            compare(self.base, self.stage)
+
     def test_registration_and_update_instants(self):
         self.edit('learning', revision=2, created_at='2024-01-01T00:00:00Z')
         with self.assertRaisesRegex(ValueError, 'creation instant'):

@@ -222,23 +222,25 @@ def receipt_ids(root, manifest, *, outstanding=False):
             if not outstanding or item['status'] in ('pending', 'failed')}
 
 
-def check_history(old, new):
+def check_history(old, new, *, compact_planned=None):
     if not old:
         return
     if not new:
         fail('history coverage removed')
-    if new['reduced']:
-        return
-    if old['reduced'] or old['mode'] != new['mode']:
-        fail('history coverage change not disclosed')
+    changed = old['mode'] != new['mode'] or old['reduced'] != new['reduced']
     for key in ('from', 'until'):
         if key not in old:
             continue
         if key not in new:
-            fail('history coverage bound removed')
-        start, end = when(old[key]), when(new[key])
-        if (key == 'from' and end > start) or (key == 'until' and end < start):
-            fail('history coverage narrowed without disclosure')
+            changed = True
+            continue
+        previous, current = when(old[key]), when(new[key])
+        if (key == 'from' and current > previous) or (key == 'until' and current < previous):
+            changed = True
+    if changed and not new['reduced']:
+        fail('history coverage change not disclosed')
+    if changed and compact_planned is False:
+        fail('history coverage change requires a compact plan for this object')
 
 
 def compare(before,after,*,plan=None,base_id=None,review_required=None):
@@ -273,6 +275,12 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
             digest = verified.get(name) or content_digest(within(root, directory(m, o['id']) + '/' + name))
             result[name] = (c['role'], c['media_type'], digest)
         return result
+    def primary_order(files):
+        return [name for name, (role, _, _) in files.items() if role == 'primary']
+
+    compacted = None if plan is None else {
+        u['object'] for c in plan['changes'] if c['operation'] == 'compact' for u in c['units']
+    }
     for i,o in b.items():
         n=a.get(i);ret=o.get('retention');exact=(o['type'] in set(policy.get('protected_types',[]))|{'record','work','dataset','asset'} or i in chapters or (ret and ret['fidelity']=='exact'))
         # Third-party semantics are opaque to this reference comparator.
@@ -320,6 +328,10 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
                     if path in old_files:fail('append requires a fresh CSV path')
                     del preserved[path]
             if n['type']!=o['type'] or old_files!=preserved:fail('exact object content changed')
+            # Primary content is read in declaration order. Equality of path maps
+            # alone would allow the parts of a protected text to be rearranged.
+            if primary_order(old_files) != primary_order(preserved):
+                fail('exact object primary content reordered')
         if o['type']=='work':
             old_editions = o['data']['editions']
             registered = {e['id'] for e in old_editions}
@@ -330,7 +342,8 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
                     if 'path' in c:continue
                     ident=c['object'];old_target=b[ident].get('target',ident);new_target=a[ident].get('target',ident)
                     if old_target!=new_target:fail('existing chapter target changed')
-        check_history(o.get('history'), n.get('history'))
+        check_history(o.get('history'), n.get('history'),
+                      compact_planned=None if compacted is None else i in compacted)
     if plan is not None:
         check_outcome(plan, before, bm, b, after, am, a)
     return len(a)

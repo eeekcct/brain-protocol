@@ -52,6 +52,14 @@ class CompactReads(unittest.TestCase):
         with self.assertRaises(ValueError):
             reader.read('missing', '0')
 
+    def test_repeated_bytes_with_different_boundaries(self):
+        bodies = [b'a', b'bc', b'ab', b'c', b'a', b'bc']
+        files = self.install([(str(i), 'Part', body) for i, body in enumerate(bodies)], 3)
+        self.assertEqual(len(files), 2)
+        self.assertEqual(validate(self.root), 3)
+        reader = ChapterReader(self.root, load(self.manifest), load(self.work))
+        self.assertEqual([reader.read('first', str(i)) for i in range(len(bodies))], bodies)
+
     def test_bulk_ingestion_preserves_all_chapter_bytes(self):
         rows = [(str(i), f'Chapter {i}', str(i).encode().ljust(4096,b' ')) for i in range(44)]
         files = self.install(rows, 128*1024)

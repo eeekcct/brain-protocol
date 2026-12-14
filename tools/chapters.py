@@ -20,7 +20,11 @@ def pack_chapters(rows, target=TARGET_BYTES, media_type='text/markdown'):
             return
         data = bytes(block)
         digest = sha256(data).hexdigest()
-        path = 'chapters/' + digest + ('.md' if media_type == 'text/markdown' else '.txt')
+        # Equal concatenated bytes can have incompatible chapter boundaries.
+        # Keep the file digest independent of the writer's layout identity.
+        lengths = b''.join(row['length'].to_bytes(4, 'big') for row in pending)
+        key = sha256(bytes.fromhex(digest) + lengths).hexdigest()
+        path = 'chapters/' + key + ('.md' if media_type == 'text/markdown' else '.txt')
         if path not in files:
             files[path] = data
             content.append(dict(role='chapter', path=path, media_type=media_type,
