@@ -147,6 +147,8 @@
                 "type": "string",
                 "minLength": 1
               },
+              "size": { "type": "integer", "minimum": 1, "maximum": 524288 },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$(?![\\s\\S])" },
               "media_type": {
                 "type": "string",
                 "pattern": "^[a-zA-Z0-9.+-]+/[a-zA-Z0-9.+-]+$"
@@ -157,6 +159,9 @@
               "path",
               "media_type"
             ],
+            "if": { "properties": { "role": { "const": "chapter" } } },
+            "then": { "required": ["size", "sha256"] },
+            "else": { "not": { "anyOf": [{ "required": ["size"] }, { "required": ["sha256"] }] } },
             "additionalProperties": false
           },
           "uniqueItems": false,
@@ -986,6 +991,8 @@
                                 "type": "string",
                                 "minLength": 1
                               },
+                              "offset": { "type": "integer", "minimum": 0, "maximum": 524287 },
+                              "length": { "type": "integer", "minimum": 1, "maximum": 524288 },
                               "path": {
                                 "type": "string",
                                 "minLength": 1
@@ -1000,8 +1007,11 @@
                               "title"
                             ],
                             "oneOf": [
-                              { "required": ["object"] },
-                              { "required": ["path"] }
+                              {
+                                "required": ["object"],
+                                "not": { "anyOf": [{ "required": ["path"] }, { "required": ["offset"] }, { "required": ["length"] }] }
+                              },
+                              { "required": ["path", "offset", "length"], "not": { "required": ["object"] } }
                             ],
                             "additionalProperties": false
                           },

@@ -31,7 +31,8 @@ def object_path(manifest, ident):
     return directory(manifest, ident) + '/object.json'
 
 
-def check_chapters(manifest, obj, resolve):
+def check_chapters(root, manifest, obj, resolve):
+    from chapters import verify_ranges
     ident = obj['id']
     local = {f['path']: f for f in obj.get('content', []) if f['role'] == 'chapter'}
     if local and obj['type'] != 'work':
@@ -41,7 +42,7 @@ def check_chapters(manifest, obj, resolve):
     editions = obj['data']['editions']
     if len({e['id'] for e in editions}) != len(editions):
         raise ValueError('duplicate edition ID')
-    used = set()
+    ranges = {}
     for edition in editions:
         if len({c['id'] for c in edition['chapters']}) != len(edition['chapters']):
             raise ValueError('duplicate chapter ID')
@@ -52,11 +53,14 @@ def check_chapters(manifest, obj, resolve):
                 path = chapter['path']
                 if path == 'object.json' or path not in local or not local[path]['media_type'].startswith('text/'):
                     raise ValueError('undeclared or non-text chapter: ' + ident)
-                used.add(path)
+                if type(chapter['offset']) is not int or type(chapter['length']) is not int:
+                    raise ValueError('expected integer chapter coordinates')
+                ranges.setdefault(path, set()).add((chapter['offset'], chapter['length']))
             else:
                 target = resolve(chapter['object'])
                 if not any(f['role'] == 'primary' and f['media_type'].startswith('text/')
                            for f in target.get('content', [])):
                     raise ValueError('chapter lacks text body: ' + ident)
-    if used != local.keys():
+    if ranges.keys() != local.keys():
         raise ValueError('unreferenced chapter file: ' + ident)
+    verify_ranges(root, manifest, obj, local, ranges)

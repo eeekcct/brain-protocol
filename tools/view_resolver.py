@@ -93,6 +93,22 @@ def metric(rows, field, operation, c):
     if result==0:result=0.0
     return {'value':result,'unit':c.get('unit'),'count':n,'rows':len(rows)}
 
+def dependency_check(raw):
+    def current(o):
+        # The validated dependency graph is acyclic. Visit each dependency once.
+        seen=set();pending=[o]
+        while pending:
+            node=pending.pop()
+            if node['id'] in seen:continue
+            seen.add(node['id'])
+            for s in node.get('derivation',{}).get('sources',[]):
+                source=raw(s['object'])
+                if source['type']=='redirect' or source['revision']!=s['revision']:
+                    return False
+                pending.append(source)
+        return True
+    return current
+
 def resolution_context(root, collection):
     # Local trusted/authorized fixture only. Production adapters own authorization.
     from validate import validate,load,within
@@ -108,19 +124,7 @@ def resolution_context(root, collection):
     def get(i):
         o=raw(i)
         return get(o['target']) if o['type']=='redirect' else o
-    def current(o):
-        # The validated dependency graph is acyclic. Visit each dependency once.
-        seen=set();pending=[o]
-        while pending:
-            node=pending.pop()
-            if node['id'] in seen:continue
-            seen.add(node['id'])
-            for s in node.get('derivation',{}).get('sources',[]):
-                source=raw(s['object'])
-                if source['type']=='redirect' or source['revision']!=s['revision']:
-                    return False
-                pending.append(source)
-        return True
+    current=dependency_check(raw)
     coll=get(collection);require(coll['type']=='collection','not a collection')
     require(current(coll),'stale derived collection')
     return root, coll, get, raw, current, ids

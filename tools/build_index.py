@@ -6,6 +6,7 @@ import os
 import tempfile
 from pathlib import Path
 from storage import check_layout, object_path
+from shelves import MAX_SHELF_BYTES, check_descriptors, render_shelves, verify_shelves
 
 FIELDS=('id','type','title','revision','status','created_at','updated_at','language',
         'summary','tags','aliases','scope','temporal','content','relations','history','lifecycle','derivation','classifications')
@@ -31,23 +32,25 @@ def metadata(o):
 def expected(root,m,o):
     from validate import within
     p=within(root,object_path(m,o['id']))
-    data=p.read_bytes()
+    return entry_for(o,p.read_bytes())
+
+def entry_for(o,data):
     return {'sha256':digest(data),'size':len(data),'metadata':metadata(o)}
 
 def _read_shards(root,m,limit=None):
-    from validate import check,load,within
+    from validate import check,decode,within
     root=Path(root).resolve();check('manifest',m)
     check_layout(m)
     members=set(m['objects'])
-    if members & set(m.get('tombstones',[])):raise ValueError('live/tombstone overlap')
+    check_descriptors(m)
     descriptors=m['index']['shards']
-    if len({d['path'] for d in descriptors})!=len(descriptors):raise ValueError('duplicate index shard')
     entries={}
     for d in descriptors[:limit]:
         p=within(root,d['path'])
         if p.stat().st_size!=d['size']:raise ValueError('index byte size mismatch')
-        if digest(p.read_bytes())!=d['sha256']:raise ValueError('index checksum mismatch')
-        shard=load(p);check('index-shard',shard)
+        data=p.read_bytes()
+        if digest(data)!=d['sha256']:raise ValueError('index checksum mismatch')
+        shard=decode(data);check('index-shard',shard)
         if len(shard['entries'])!=d['count']:raise ValueError('index count mismatch')
         keys=[e['metadata']['id'] for e in shard['entries']]
         if keys!=sorted(keys) or len(set(keys))!=len(keys) or any(k in entries for k in keys):
@@ -90,6 +93,8 @@ def verify(root,m,objects):
     for i,o in objects.items():
         if encoded(entries[i])!=encoded(expected(root,m,o)):raise ValueError('stale or inconsistent index: '+i)
 
+    verify_shelves(Path(root),m,entries)
+
 def replace_file(path,data):
     if path.is_symlink():raise ValueError('symlink output path')
     with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as f:
@@ -102,22 +107,26 @@ def replace_file(path,data):
         if os.path.exists(name):os.unlink(name)
 
 def build(root,prefix_length=0,max_shard_bytes=512*1024,*,split_inactive=False):
-    from validate import validate,load,within,check
+    from validate import validate,load,within,check,decode
     if split_inactive and prefix_length:raise ValueError('choose one partition strategy')
     if prefix_length not in (0,1,2):raise ValueError('prefix length must be 0, 1 or 2')
     if not isinstance(max_shard_bytes,int) or max_shard_bytes<1:raise ValueError('invalid shard byte limit')
     root=Path(root).resolve();validate(root,verify_index=False)
     mp=within(root,'brain.json');m=load(mp);old=m.get('index',{}).get('shards',[])
+    old_shelves=m.get('index',{}).get('shelves',[])
     directory=root/'index'
     if directory.is_symlink():raise ValueError('symlink index directory')
     groups={}
+    by_id={}
     for i in sorted(m['objects']):
-        o=load(within(root,object_path(m,i)))
+        data=within(root,object_path(m,i)).read_bytes()
+        o=decode(data)
         if split_inactive:
             key='cold' if o.get('status') in ('archived','superseded') else 'hot'
         else:
             key=digest(i.encode('ascii'))[:prefix_length]
-        groups.setdefault(key,[]).append(expected(root,m,o))
+        by_id[i]=entry_for(o,data)
+        groups.setdefault(key,[]).append(by_id[i])
     prepared={};descriptors=[]
     # Keep existing split boundaries to avoid merging and refetching unaffected
     # partitions after deletion. Only preserve recognized generator names.
@@ -157,15 +166,28 @@ def build(root,prefix_length=0,max_shard_bytes=512*1024,*,split_inactive=False):
         descriptors.append({'path':path,'sha256':digest(data),'size':len(data),'count':len(entries)})
         if len(descriptors)>4096:raise ValueError('too many index shards')
     m['index']={'version':1,'shards':descriptors}
+    # One bounded result per named bookshelf. Larger views use normal resolution.
+    for shelf in render_shelves(by_id):
+        data=encoded(shelf)
+        if len(data)>MAX_SHELF_BYTES or len(m['index'].get('shelves',[]))>=4096:
+            continue
+        check('shelf',shelf)
+        key={k:shelf[k] for k in ('collection','view')}
+        path='index/shelf-'+digest(encoded(key))[:40]+'.json'
+        if path in prepared:raise ValueError('shelf path collision')
+        prepared[path]=data
+        m['index'].setdefault('shelves',[]).append(dict(
+            key,path=path,sha256=digest(data),size=len(data),count=len(shelf['items'])))
     check('manifest',m)
     directory.mkdir(exist_ok=True)
     for path,data in prepared.items():
         dest=root/path
         if dest.is_symlink():raise ValueError('symlink index output')
         if not dest.exists() or dest.read_bytes()!=data:replace_file(dest,data)
-    replace_file(mp,encoded(m))
+    manifest_bytes=encoded(m)
+    if mp.read_bytes()!=manifest_bytes:replace_file(mp,manifest_bytes)
     # Only remove obsolete previously declared generated paths; no history erasure.
-    for d in old:
+    for d in old+old_shelves:
         if d['path'] not in prepared:
             p=root/d['path']
             if p.is_symlink():raise ValueError('symlink obsolete shard')

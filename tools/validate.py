@@ -1,5 +1,6 @@
 """Reference validation for the draft file binding; not a maintenance engine."""
 import argparse, csv, json, math, sys
+from functools import cache
 from pathlib import Path
 from storage import check_layout, check_chapters, directory, object_path
 from datetime import datetime
@@ -19,9 +20,15 @@ def parse_float(s):
     v=float(s)
     if not math.isfinite(v): fail('non-finite JSON number')
     return v
-def load(p): return json.loads(p.read_text(encoding='utf-8'),object_pairs_hook=pairs,parse_constant=finite,parse_float=parse_float)
+def decode(data): return json.loads(data.decode('utf-8'),object_pairs_hook=pairs,parse_constant=finite,parse_float=parse_float)
+def load(p): return decode(p.read_bytes())
+
+@cache
+def validator(kind):
+    return Draft202012Validator(load(SCHEMAS/f'{kind}.schema.json'),format_checker=FormatChecker())
+
 def check(kind,d):
-    Draft202012Validator(load(SCHEMAS/f'{kind}.schema.json'),format_checker=FormatChecker()).validate(d)
+    validator(kind).validate(d)
 
 def within(root, rel):
     parts=rel.split('/')
@@ -146,7 +153,7 @@ def validate(root, *, verify_index=True):
                 target=resolve(src['object'])
                 original=objects[src['object']]
                 if src.get('revision',1)>original['revision']: fail(f'future source revision: {i}')
-        check_chapters(m,o,resolve)
+        check_chapters(root,m,o,resolve)
         if o['type']=='collection':
             d=o['data'];q=taxonomy.query(d.get('query',{}))
             def scoped_matches(target,query):return matches(target,query,taxonomy)

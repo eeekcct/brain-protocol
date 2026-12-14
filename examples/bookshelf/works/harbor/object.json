@@ -16,7 +16,16 @@
           {
             "id": "one",
             "title": "始発",
-            "path": "chapters/dawn.md"
+            "path": "chapters/dawn.md",
+            "offset": 0,
+            "length": 61
+          },
+          {
+            "id": "clock",
+            "title": "時計塔",
+            "path": "chapters/dawn.md",
+            "offset": 61,
+            "length": 43
           },
           {
             "id": "two",
@@ -38,7 +47,9 @@
     {
       "role": "chapter",
       "path": "chapters/dawn.md",
-      "media_type": "text/markdown"
+      "media_type": "text/markdown",
+      "size": 104,
+      "sha256": "9fa520ae06d329a407ab6ca86fa3812686204608dfeba2f37b24e6260e1081e9"
     }
   ]
 }

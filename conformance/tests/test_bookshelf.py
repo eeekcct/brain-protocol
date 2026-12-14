@@ -1,4 +1,5 @@
 import json
+from hashlib import sha256
 from pathlib import Path
 import shutil
 import sys
@@ -96,6 +97,8 @@ class Bookshelf(unittest.TestCase):
         for change in [{'role': 'cover'}, {'media_type': 'image/png'}, {'path': 'object.json'}]:
             obj = load(ROOT / 'examples/bookshelf/works/harbor/object.json')
             obj['content'][0].update(change)
+            if 'role' in change:
+                del obj['content'][0]['size'], obj['content'][0]['sha256']
             obj['data']['editions'][0]['chapters'][0]['path'] = obj['content'][0]['path']
             write(self.work, obj)
             with self.assertRaisesRegex(ValueError, 'chapter'):
@@ -104,7 +107,7 @@ class Bookshelf(unittest.TestCase):
     def test_non_work_chapter(self):
         path = self.root / 'objects/postcard/object.json'
         obj = load(path)
-        obj['content'].append({'role':'chapter','media_type':'text/plain','path':'extra.txt'})
+        obj['content'].append({'role':'chapter','media_type':'text/plain','path':'extra.txt','size':5,'sha256':sha256(b'extra').hexdigest()})
         (path.parent / 'extra.txt').write_text('extra')
         write(path, obj)
         with self.assertRaisesRegex(ValueError, 'requires a work'):
@@ -118,7 +121,7 @@ class Bookshelf(unittest.TestCase):
         write(self.work, work)
         with self.assertRaisesRegex(ValueError, 'existing edition changed'):
             compare(ROOT / 'examples/bookshelf', self.root)
-        chapters.pop()
+        del chapters[1:]
         write(self.work, work)
         with self.assertRaisesRegex(ValueError, 'unreferenced chapter'):
             validate(self.root)
@@ -134,14 +137,17 @@ class Bookshelf(unittest.TestCase):
         old = ROOT / 'examples/bookshelf'
         work = load(self.work)
         work['revision'] += 1
-        work['content'].append({'role':'chapter','media_type':'text/plain','path':'new.txt'})
+        work['content'].append({'role':'chapter','media_type':'text/plain','path':'new.txt','size':8,'sha256':sha256(b'New text').hexdigest()})
         (self.work.parent / 'new.txt').write_text('New text')
         work['data']['editions'].append({'id':'new','title':'New edition','chapters':[
-            {'id':'three','title':'New chapter','path':'new.txt'},
-            {'id':'one','title':'Shared chapter','path':'chapters/dawn.md'}]})
+            {'id':'three','title':'New chapter','path':'new.txt','offset':0,'length':8},
+            work['data']['editions'][0]['chapters'][0]]})
         write(self.work, work)
         self.assertEqual(compare(old, self.root), 3)
-        (self.work.parent / 'chapters/dawn.md').write_text('Changed')
+        body = self.work.parent / 'chapters/dawn.md'
+        body.write_bytes(body.read_bytes().replace('灯'.encode(), '海'.encode()))
+        work['content'][0]['sha256'] = sha256(body.read_bytes()).hexdigest()
+        write(self.work, work)
         with self.assertRaisesRegex(ValueError, 'exact object'):
             compare(old, self.root)
 
