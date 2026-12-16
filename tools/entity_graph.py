@@ -4,6 +4,8 @@ from decimal import Decimal
 from hashlib import sha256
 
 FEATURE = 'brain:entity-graph-v1'
+TYPED = 'brain:relation-types-v1'
+SEMANTIC_ROLES = {'brain:' + k for k in ('based-on', 'lead', 'character-of', 'about', 'uses', 'lists')}
 EVENT = 'brain:event'
 ENTITY = 'brain:entity'
 PROPERTIES = 'brain:properties'
@@ -27,6 +29,24 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def check_role(source, role, target):
+    """Apply only after opt-in and canonical identity resolution."""
+    require(source['id'] != target['id'], 'self-directed semantic role')
+    src = profile(source, ENTITY).get('kind')
+    dst = profile(target, ENTITY).get('kind')
+    title = target['type'] == 'work' or dst in ('media-title', 'book')
+    valid = {
+        'brain:based-on': source['type'] == 'work' and title,
+        'brain:lead': source['type'] == 'work' and dst in ('character', 'person'),
+        'brain:character-of': src == 'character' and title,
+        'brain:about': source['type'] in ('work', 'concept', 'record', 'claim', 'experience', 'project'),
+        'brain:uses': source['type'] == 'project' and
+                      (dst in ('technology', 'service', 'tool') or target['type'] in ('project', 'asset')),
+        'brain:lists': (src == 'organization' or source['type'] == 'collection') and title,
+    }
+    require(valid[role], 'invalid endpoints for ' + role)
+
+
 def check_graph(obj, resolve, manifest, *, indexed=False):
     profiles = obj.get('profiles', {})
     if not enabled(manifest):
@@ -43,6 +63,8 @@ def check_graph(obj, resolve, manifest, *, indexed=False):
     edges = defaultdict(set)
     for link in obj.get('relations', []):
         target = resolve(link['target'])
+        if TYPED in manifest.get('required_features', []) and link['type'] in SEMANTIC_ROLES:
+            check_role(obj, link['type'], target)
         if link['type'] not in ROLES:
             continue
         role = link['type'][6:]

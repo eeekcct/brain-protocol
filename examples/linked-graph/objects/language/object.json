@@ -1,0 +1,26 @@
+{
+  "id": "language",
+  "type": "concept",
+  "title": "Reed",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "provenance": {
+    "assertion": "statement",
+    "review": "confirmed",
+    "sources": [
+      {
+        "locator": "example:language"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:entity": {
+      "version": 1,
+      "data": {
+        "kind": "technology"
+      }
+    }
+  }
+}
