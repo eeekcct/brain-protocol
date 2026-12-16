@@ -51,3 +51,27 @@ Brain の外部に置く再生成可能な順引き・逆引き用ディレク�
 - 派生ディレクトリ下の[ページ木](paging.md)を使う。ルートは ID を鍵にした adjacency マップ。最新の有効な ID とそこに解決する転送を各1件格納する。転送は id と target、通常は id と in、out のみ。各方向は最大16行の配列または edges 計数列の参照。各行の重みは1。経路探索と同じグループ化と順序を使い、正規の隣接 id、重複なしの昇順の roles、必要なら qualified_roles を持たせる。
 - 全件検証では全行を再計算し、欠落・重複・順序・転送も比較する。部分読み出しでは触れたページをすべて検証する。正規 ID と一方向を指定し、0 始まりの offset と 1〜100 の limit で id、direction、total、items、next_offset（末尾は null）を返す。固定ハッシュ、ID、方向が変われば位置を再利用しない。破損・範囲不一致・欠損は明示的な失敗か同じ版の検証済み経路に切り替える。
 - 生成と全件検証にはグラフ全体が必要。部分読み出しではマニフェストと記述子、該当範囲のページだけを読む。探索上限は論理的な作業量に適用し、通信やメモリ上の全件展開の費用は別途考慮する。
+
+## Brain間参照
+
+`brain:external-links-v1` と `brain:entity-graph-v1` を宣言する。実体のある任意の参照元にバージョン1のプロファイル `brain:external-links` を付与できる。`data.links` の各要素に、別のBrainのID（`brain`）、対象の正確なID（`target`）、正の `revision`、対象の object.json の生バイト列のSHA-256（小文字の `sha256`）、`type` を必須とする。固定するのはメタデータのみ。シリアライズの変更でもハッシュの更新が必要になる場合がある。(brain, target, type) の組は重複不可。異なるBrainの同名IDは別々の対象を指す。
+
+`references`、`related_to`、または参照元が宣言し型の条件を満たす上記の役割を使う。任意の `evidence` は参照元Brainの規則に従い、出典のIDもその中で解決する。ローカル検証は別のBrainにアクセスせず宣言と形式を調べる。このプロファイルをローカル索引・探索・利用集計・所属判定に含めない。共有用の投影に非公開リンクの情報を出さない。
+
+解決には、指定した変更不能な公開単位への個別の明示的なアクセス許可が必要。IDを場所として解釈したり、リポジトリを自動探索したり、リダイレクトの追跡や再帰的な解決をしたりしない。対象情報を表示する前に、接続先のmanifestのID、有効かつ最新の対象ID、版、ハッシュを検証する。役割付きなら接続先も実体グラフに対応し、両端の型が適合することを要する。リンクから本文・添付・他のオブジェクトへの権限は生じない。成功時は `resolved` とタイトル、型を返す。許可なし・検証失敗・アクセス不能の場合は対象の詳細を含めず `unavailable` とし、全体を `partial` とする。別の版やローカルの同名対象で代用しない。
+
+## 参照実装の実行例
+
+下記の解決処理は呼び出し側が全件読み取りを許可したディレクトリ全体を検証する。ネットワーク上の自動探索は行わない。一時索引の例では手元でハッシュを生成・検証する。Readerには信頼できるハッシュを別途渡す。
+
+```sh
+python tools/graph.py search examples/linked-graph studio --goal lin
+python tools/neighborhood.py examples/linked-graph editor --edge brain:uses language --at 2025-06-01T00:00:00Z
+python tools/external_links.py examples/linked-graph manual --mount linked-catalog examples/linked-catalog
+tmp=$(mktemp -d)
+cp -R examples/linked-graph "$tmp/source"
+python tools/build_index.py "$tmp/source"
+pin=$(python tools/graph.py build "$tmp/source" --index "$tmp/derived")
+python tools/graph.py verify "$tmp/source" --index "$tmp/derived" --digest "$pin"
+python tools/graph.py window "$tmp/source" tide --index "$tmp/derived" --digest "$pin"
+```

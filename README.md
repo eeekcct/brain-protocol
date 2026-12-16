@@ -26,6 +26,7 @@ An open draft specification for maintaining, distilling, and presenting personal
 - [Compatibility and unavailable data](spec/compatibility.md)
 - [Classification and taxonomy](spec/taxonomy.md)
 - [Entities, events and neighborhoods](spec/entity-graph.md)
+- [Typed relations, evidence, traversal and cross-Brain references](spec/linked-graph.md)
 
 Compaction, composite pages, profiles, lifecycle, ingestion, derivation and extended views are normative draft contracts. The reference resolver implements object projections, metrics, calendar rollups, map points and route segments; it is not a renderer. The validator is not a semantic reviewer or authorization engine.
 

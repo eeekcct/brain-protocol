@@ -11,6 +11,7 @@ Object型は情報の主な意味、Semantic Profileは追加の構造的意味�
 | entity | record, concept | kind（場所・組織など）。本人性の確認ではない |
 | event | record | [出来事](entity-graph.md)。kind と任意の on または at。出典必須 |
 | properties | record, concept | 実体・出来事が保持する型付きの値 |
+| external-links | 任意の実体 | [版とハッシュを固定したBrain間参照](linked-graph.md) |
 | mentions | 全通常オブジェクト | 自身の本文の語句と外向き関係を結ぶ |
 | annotation | record | 対象ID・revision・宣言済みテキストpath・引用、任意の前後文脈 |
 | workflow | project, record, concept | 作業状態。保存状態statusとは独立 |

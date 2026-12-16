@@ -51,3 +51,27 @@ A disposable directory outside the Brain supports reverse and forward reads. It 
 - Use the [page tree](paging.md) rules under the derived directory. Root is an `adjacency` radix map keyed by ID, one record per active current ID and each redirect resolving to one. A redirect record has only id and target. An ordinary record has only id, in and out. Each side is an array of at most 16 rows or an `edges` counted sequence reference. Each row has weight one, unique canonical neighbor id, ascending distinct roles and optional qualified_roles. Use the same grouping and ID order as traversal, without filters.
 - Full verification MUST recompute the logical map and compare all records and rows, including omissions, duplicates, ordering and redirect resolution. Point reads verify every accessed page. A window selects one canonical ID and one direction with zero-based offset and limit 1–100. Return id, direction, total, items and next_offset (null at end). Never reuse offsets across pins, IDs or directions. Corruption, scope mismatch or missing pages must fail explicitly or use a verified fallback on the same snapshot.
 - Building and full verification read the whole graph. A pinned window needs only the manifest, descriptor and intersecting map and sequence pages. Traversal budgets bound logical work, not transport or the cost of opening a complete in-memory graph.
+
+## Cross-Brain references
+
+Declare `brain:external-links-v1` with `brain:entity-graph-v1`. Any live source may carry the version 1 profile `brain:external-links`. Each entry in `data.links` MUST name a different Brain by ID (`brain`), an exact object ID (`target`), a positive `revision`, the lower-case SHA-256 of the exact target object.json bytes (`sha256`) and a `type`. The pin covers metadata only. Changes to serialization may require a new pin. Keep one entry per (brain, target, type). The same local ID in two Brains denotes two independent identities.
+
+Use `references`, `related_to`, or a typed role above with source opt-in and valid source type. Optional `evidence` follows the source Brain's rules, including local provenance references. Local validation checks declarations and shape without accessing another Brain. Keep these profiles out of local indexes, traversal, usage and membership. Do not publish private link metadata in a shared projection.
+
+Resolution requires an independent, explicit grant for the named immutable publication. Never interpret an ID as a location, discover a repository, follow redirects or recurse. Verify the mounted manifest ID, active current target ID, revision and digest before exposing target metadata. For a typed role require target entity graph support and validate both endpoints. No implicit permission for bodies, attachments or other objects follows from a link. Return `resolved` with title and target type on success. For absent grants, failed checks or inaccessible targets return `unavailable` without target details and mark overall coverage `partial`. Never substitute another version or a local object.
+
+## Reference commands
+
+The resolver below validates entire directories supplied by the caller with full read access. It performs no network discovery. The temporary index demonstrates local pin creation and verification. Distribute the pin separately to readers.
+
+```sh
+python tools/graph.py search examples/linked-graph studio --goal lin
+python tools/neighborhood.py examples/linked-graph editor --edge brain:uses language --at 2025-06-01T00:00:00Z
+python tools/external_links.py examples/linked-graph manual --mount linked-catalog examples/linked-catalog
+tmp=$(mktemp -d)
+cp -R examples/linked-graph "$tmp/source"
+python tools/build_index.py "$tmp/source"
+pin=$(python tools/graph.py build "$tmp/source" --index "$tmp/derived")
+python tools/graph.py verify "$tmp/source" --index "$tmp/derived" --digest "$pin"
+python tools/graph.py window "$tmp/source" tide --index "$tmp/derived" --digest "$pin"
+```

@@ -67,3 +67,5 @@ Reconcile input identity through [Ingestion](ingestion.md). Multiple sources for
 A reverse map is a disposable projection. Changes to sources, evidence, redirects, access scope and membership can invalidate results even if the focus revision is unchanged. Rebuild or invalidate both old and new destinations. Never rely on a stored backlink array or append usage totals to the entity as independent truth.
 
 The local [reference reader](../tools/neighborhood.py) expects a fully authorized, publisher-validated immutable bundle. The caller supplies access isolation. It builds adjacency once from the checked flat index or by reading object headers in flat or paged storage. Missing required data raises an error. Only the optional usage calculation needs canonical evidence beyond indexed metadata. It implements no automatic identity matching, authorization, ownership inference or interface. See the [synthetic example](../examples/entity-graph) and [tests](../conformance/tests/test_entity_graph.py).
+
+See [Linked graph](linked-graph.md) for additional roles, per-edge evidence and usage constraints, bounded traversal and cross-Brain references.

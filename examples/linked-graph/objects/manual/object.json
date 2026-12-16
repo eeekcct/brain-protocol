@@ -21,6 +21,20 @@
       "data": {
         "kind": "book"
       }
+    },
+    "brain:external-links": {
+      "version": 1,
+      "data": {
+        "links": [
+          {
+            "brain": "linked-catalog",
+            "target": "language",
+            "revision": 1,
+            "sha256": "00f09c5dd376ac416b12cc3cdf581991af78dc13568614701c20a8e0daebf375",
+            "type": "references"
+          }
+        ]
+      }
     }
   },
   "relations": [

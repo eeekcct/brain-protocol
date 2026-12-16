@@ -1,0 +1,12 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "linked-catalog",
+  "title": "Shared glossary",
+  "objects": [
+    "language"
+  ],
+  "required_features": [
+    "brain:entity-graph-v1"
+  ]
+}

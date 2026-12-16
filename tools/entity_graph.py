@@ -6,6 +6,8 @@ from hashlib import sha256
 from exact import when
 
 FEATURE = 'brain:entity-graph-v1'
+EXTERNAL = 'brain:external-links-v1'
+EXTERNAL_PROFILE = 'brain:external-links'
 EVIDENCE = 'brain:edge-evidence-v1'
 TYPED = 'brain:relation-types-v1'
 SEMANTIC_ROLES = {'brain:' + k for k in ('based-on', 'lead', 'character-of', 'about', 'uses', 'lists')}
@@ -32,22 +34,61 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def check_role(source, role, target):
-    """Apply only after opt-in and canonical identity resolution."""
-    require(source['id'] != target['id'], 'self-directed semantic role')
+def check_role_source(source, role):
     src = profile(source, ENTITY).get('kind')
+    valid = {
+        'brain:based-on': source['type'] == 'work',
+        'brain:lead': source['type'] == 'work',
+        'brain:character-of': src == 'character',
+        'brain:about': source['type'] in ('work', 'concept', 'record', 'claim', 'experience', 'project'),
+        'brain:uses': source['type'] == 'project',
+        'brain:lists': src == 'organization' or source['type'] == 'collection',
+    }
+    require(valid[role], 'invalid source for ' + role)
+
+
+def check_role(source, role, target, *, external=False):
+    """Apply only after opt-in and canonical identity resolution."""
+    check_role_source(source, role)
+    require(external or source['id'] != target['id'], 'self-directed semantic role')
     dst = profile(target, ENTITY).get('kind')
     title = target['type'] == 'work' or dst in ('media-title', 'book')
     valid = {
-        'brain:based-on': source['type'] == 'work' and title,
-        'brain:lead': source['type'] == 'work' and dst in ('character', 'person'),
-        'brain:character-of': src == 'character' and title,
-        'brain:about': source['type'] in ('work', 'concept', 'record', 'claim', 'experience', 'project'),
-        'brain:uses': source['type'] == 'project' and
-                      (dst in ('technology', 'service', 'tool') or target['type'] in ('project', 'asset')),
-        'brain:lists': (src == 'organization' or source['type'] == 'collection') and title,
+        'brain:based-on': title,
+        'brain:lead': dst in ('character', 'person'),
+        'brain:character-of': title,
+        'brain:about': True,
+        'brain:uses': dst in ('technology', 'service', 'tool') or target['type'] in ('project', 'asset'),
+        'brain:lists': title,
     }
-    require(valid[role], 'invalid endpoints for ' + role)
+    require(valid[role], 'invalid target for ' + role)
+
+
+def check_interval(evidence):
+    if 'valid_from' in evidence and 'valid_until' in evidence:
+        require(when(evidence['valid_from']) < when(evidence['valid_until']),
+                'empty or reversed relation interval')
+
+
+def external_links(obj):
+    return profile(obj, EXTERNAL_PROFILE).get('links', [])
+
+
+def check_external(obj, manifest):
+    features = manifest.get('required_features', [])
+    seen = set()
+    for edge in external_links(obj):
+        require(EXTERNAL in features, 'undeclared external links')
+        require(edge['brain'] != manifest['id'], 'use a local relation')
+        key = edge['brain'], edge['target'], edge['type']
+        require(key not in seen, 'duplicate external role')
+        seen.add(key)
+        if edge['type'] in SEMANTIC_ROLES:
+            require(TYPED in features, 'undeclared external relation type')
+            check_role_source(obj, edge['type'])
+        if 'evidence' in edge:
+            require(EVIDENCE in features, 'undeclared external evidence')
+            check_interval(edge['evidence'])
 
 
 def check_evidence(obj, resolve, manifest, indexed):
@@ -63,10 +104,7 @@ def check_evidence(obj, resolve, manifest, indexed):
         require(key not in pairs or not (qualified or pairs[key]), 'ambiguous qualified relation')
         pairs[key] = qualified
         if qualified and not indexed:
-            evidence = edge['evidence']
-            if 'valid_from' in evidence and 'valid_until' in evidence:
-                require(when(evidence['valid_from']) < when(evidence['valid_until']),
-                        'empty or reversed relation interval')
+            check_interval(edge['evidence'])
 
 
 def applies(evidence, instant):
@@ -90,6 +128,7 @@ def confirmed_use(edge, at):
 
 
 def check_graph(obj, resolve, manifest, *, indexed=False):
+    check_external(obj, manifest)
     check_evidence(obj, resolve, manifest, indexed)
     profiles = obj.get('profiles', {})
     if not enabled(manifest):

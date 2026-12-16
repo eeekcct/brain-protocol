@@ -33,7 +33,7 @@ MUST は必須、SHOULD は理由のある例外を許す推奨、MAY は任意�
 ## 4. 本文と関係
 content は role（primary / attachment / cover / [chapter](presentation.md)（要機能宣言））、相対 path、media_type の配列。通常の知識はMarkdownを推奨。テキスト・CSV・画像・PDF等も宣言できる。バイナリは本文から独立したファイル。リモート取得、HTML/スクリプト実行、パス逸脱、シンボリックリンク追跡を規格は要求しない。Readerは信頼できない入力として処理し、未対応形式にはメタデータと理由を表示する。Markdown内リンクは通常の相対リンクも許すが、オブジェクト間の論理リンクは `relations` を正本とする。
 
-関係は方向を持つ `type,target`（同一BrainのID）。related_to, part_of, derived_from, depends_on, supports, contradicts, supersedes, implements, references を標準語彙とする。逆向き表示はReaderが導出し、逆リンクの重複保存は不要。未知関係は意味を推測せず保存・表示する。`part_of` の循環は禁止。redirect は直接active/archived/supersededな実体に解決し、連鎖・循環を許さない。外部Brainへの参照はv0.2以降。revision付き根拠の現在revisionが異なる場合は、過去版を取得できなければその旨を明示する。現在の本文で過去版を代用しない。
+関係は方向を持つ `type,target`（同一BrainのID）。related_to, part_of, derived_from, depends_on, supports, contradicts, supersedes, implements, references を標準語彙とする。逆向き表示はReaderが導出し、逆リンクの重複保存は不要。未知関係は意味を推測せず保存・表示する。`part_of` の循環は禁止。redirect は直接active/archived/supersededな実体に解決し、連鎖・循環を許さない。[グラフ拡張](linked-graph.md)で関係ごとの根拠を追加できる。Brain間参照には専用のプロファイルを使う。revision付き根拠の現在revisionが異なる場合は、過去版を取得できなければその旨を明示する。現在の本文で過去版を代用しない。
 
 ## 5. 根拠・確度
 provenance は `assertion`（observation / statement / inference / hypothesis / opinion / mixed）、`review`（unreviewed / confirmed / disputed）、sources（object IDまたは外部 locator、任意の revision/selector）、任意の agent。locator は参照文字列であり取得を指示しない。記録できない原本を捏造しない。個別の根拠が混在する場合は本文にも節単位で区別し、重要な独立主張にはclaimを用いてよい。derived knowledgeにはprovenanceを必須とする（concept, claim, experience, decision, preference, project）。外部資料・本人発言・AI推論を混同しない。review=confirmedは誰が何を確認したかを根拠とともに扱うべきで、真理を保証しない。原本を無条件に全保存する必要はなく、記録範囲・秘密・同意・著作権を優先する。

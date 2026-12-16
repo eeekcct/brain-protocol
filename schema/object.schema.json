@@ -424,6 +424,37 @@
             "additionalProperties": false
           },
           "properties": {
+            "brain:external-links": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["version", "data"],
+              "properties": {
+                "version": { "const": 1 },
+                "data": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["links"],
+                  "properties": {
+                    "links": {
+                      "type": "array", "minItems": 1, "maxItems": 256, "uniqueItems": true,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["brain", "target", "type", "revision", "sha256"],
+                        "properties": {
+                          "brain": { "$ref": "#/oneOf/0/properties/id" },
+                          "target": { "$ref": "#/oneOf/0/properties/id" },
+                          "type": { "enum": ["references", "related_to", "brain:based-on", "brain:lead", "brain:character-of", "brain:about", "brain:uses", "brain:lists"] },
+                          "revision": { "type": "integer", "minimum": 1 },
+                          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$(?![\\s\\S])" },
+                          "evidence": { "$ref": "#/oneOf/0/properties/relations/items/properties/evidence" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
             "brain:question": {
               "type": "object",
               "properties": {

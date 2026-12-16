@@ -54,6 +54,15 @@ class LinkedGraph(unittest.TestCase):
         with self.assertRaises((ValidationError, ValueError)):
             validate(self.root)
 
+    def test_opaque_edge_preserves_its_evidence(self):
+        self.edit(None, lambda m: m['required_features'].remove(TYPED))
+        old = self.base / 'old'
+        shutil.copytree(self.root, old)
+        self.edit('editor', lambda o: o['relations'][0].pop('evidence'))
+        self.edit('editor', lambda o: o.update(revision=2))
+        with self.assertRaisesRegex(ValueError, 'opaque relation'):
+            compare(old, self.root)
+
     def test_qualified_lookups_and_redaction(self):
         from paged import convert
         packed = self.base / 'paged'
