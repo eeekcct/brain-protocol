@@ -125,6 +125,32 @@ class EntityGraphTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'mismatch'):
             indexed.usage('watch-1')
 
+    def test_caller_edits_do_not_rewrite_the_snapshot(self):
+        packed = self.base / 'packed'
+        convert(self.root, packed)
+        flat = self.base / 'unindexed'
+        shutil.copytree(self.root, flat)
+        build(self.root)
+        for root in (flat, packed, self.root):
+            with self.subTest(root=root.name):
+                graph = Neighborhood(root)
+                page = graph.query('watch-1', event_kinds=['run'], limit=1)
+                page['target']['entity']['kind'] = 'display label'
+                page['items'][0]['event']['kind'] = 'display label'
+                again = graph.query('watch-1', event_kinds=['run'], limit=1)
+                self.assertEqual(again['target']['entity']['kind'], 'item')
+                self.assertEqual(again['items'][0]['id'], 'run-2')
+                self.assertEqual(again['next_cursor'], page['next_cursor'])
+                self.assertEqual(graph.usage('watch-1')['meters'], '10000')
+
+    def test_usage_rejects_invalid_quantities_even_without_publication_check(self):
+        for change in [dict(unit='km'), dict(number='-1')]:
+            with self.subTest(change=change):
+                self.change('run-1', lambda o: o['profiles'][PROPERTIES]['data']['values'].update(
+                    {'brain:distance': {'unit': 'm', 'number': '6', **change}}))
+                with self.assertRaisesRegex(ValueError, 'invalid run distance'):
+                    Neighborhood(self.root).usage('watch-1')
+
     def test_group_before_page_and_filter(self):
         graph = Neighborhood(self.root)
         parties = graph.query('buy-1', roles=['brain:to'])

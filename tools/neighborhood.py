@@ -1,12 +1,13 @@
 """One-hop reads on a pinned, fully authorized, publisher-validated local bundle."""
 import argparse
 from collections import defaultdict
+from copy import deepcopy
 from datetime import date, timezone
 from decimal import Decimal, localcontext
 from pathlib import Path
 
 from build_index import digest, encoded, metadata, read_index
-from entity_graph import ENTITY, EVENT, PROPERTIES, enabled, profile, require
+from entity_graph import ENTITY, EVENT, PROPERTIES, check_graph, enabled, profile, require
 from exact import dumps, when
 from page_tree import verified
 from storage import check_layout, object_path
@@ -34,7 +35,8 @@ class Neighborhood:
         m = self.manifest = load(within(self.root, 'brain.json'))
         check('manifest', m)
         require(enabled(m), 'entity graph feature not enabled')
-        if 'pages' in m:
+        self.paged = 'pages' in m
+        if self.paged:
             from paged import Snapshot
             snapshot = Snapshot(self.root, m)
             self.manifest, self.entries = snapshot.directory()
@@ -127,7 +129,9 @@ class Neighborhood:
             start = int(raw)
             require(0 < start < len(rows) and token(start) == cursor, 'invalid cursor')
         end = start + limit
-        return dict(target=focus, items=rows[start:end], coverage='complete',
+        # Detach the nested profiles only on the requested page. Formatting the
+        # result must never mutate a later query, cursor or usage calculation.
+        return dict(target=deepcopy(focus), items=deepcopy(rows[start:end]), coverage='complete',
                     next_cursor=token(end) if end < len(rows) else None)
 
     def usage(self, ident):
@@ -138,6 +142,11 @@ class Neighborhood:
         distances = []
         for _, _, obj in self.neighbors(target['id'], 'in', {'brain:instrument'}, {'use', 'run'}):
             record = self.canonical(obj['id'])
+            # Flat and indexed records already passed the object schema above.
+            # Paged headers have only been checked against their file digests.
+            if self.paged:
+                check('object', record)
+            check_graph(record, self.resolve, self.manifest)
             evidence = record.get('provenance', {})
             if (evidence.get('review') != 'confirmed'
                     or evidence.get('assertion') not in ('statement', 'observation')):
