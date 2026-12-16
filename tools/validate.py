@@ -163,7 +163,11 @@ def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
         for link in o.get('relations',[]):
             target=resolve(link['target'])
             if link['type']=='part_of': graph[i].append(target['id'])
-        for src in o.get('provenance',{}).get('sources',[]):
+        sources = list(o.get('provenance', {}).get('sources', []))
+        for edge in o.get('relations', []):
+            if 'evidence' in edge:
+                sources.extend(edge['evidence']['provenance']['sources'])
+        for src in sources:
             if 'object' in src:
                 target=resolve(src['object'])
                 original=objects[src['object']]
@@ -278,6 +282,8 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
     am,a,after_snapshot=logical(after)
     if bm['id']!=am['id']:fail('different brains')
     removed = set(bm.get('required_features', [])) - set(am.get('required_features', []))
+    if graph_rules.EVIDENCE in removed:
+        fail('removing edge evidence requires reviewed migration')
     if graph_rules.TYPED in removed:
         fail('removing typed relations requires reviewed migration')
     if graph_rules.enabled(bm) and not graph_rules.enabled(am):

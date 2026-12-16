@@ -18,7 +18,23 @@
   "relations": [
     {
       "type": "brain:uses",
-      "target": "language"
+      "target": "language",
+      "evidence": {
+        "provenance": {
+          "assertion": "observation",
+          "review": "confirmed",
+          "sources": [
+            {
+              "locator": "example:editor/build",
+              "selector": "compiler"
+            }
+          ]
+        },
+        "confidence": "high",
+        "valid_from": "2025-01-01T00:00:00Z",
+        "valid_until": "2026-01-01T00:00:00Z",
+        "condition": "Desktop builds only"
+      }
     }
   ]
 }

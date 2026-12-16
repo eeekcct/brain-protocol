@@ -53,3 +53,59 @@ class LinkedGraph(unittest.TestCase):
         self.edit(None, lambda m: m['required_features'].remove('brain:entity-graph-v1'))
         with self.assertRaises((ValidationError, ValueError)):
             validate(self.root)
+
+    def test_qualified_lookups_and_redaction(self):
+        from paged import convert
+        packed = self.base / 'paged'
+        convert(self.root, packed)
+        flat = Neighborhood(self.root)
+        build(self.root)
+        indexed = Neighborhood(self.root)
+        self.assertEqual(indexed.objects['editor']['relations'][0], {
+            'type': 'brain:uses', 'target': 'language', 'qualified': True})
+        for graph in (flat, indexed, Neighborhood(packed)):
+            row = graph.query('language', roles=['brain:uses'])['items'][0]
+            self.assertEqual(row['qualified_roles'], ['brain:uses'])
+            self.assertNotIn('compiler', str(row))
+            fetch = lambda at: graph.edge('editor', 'brain:uses', 'language', at=at)
+            self.assertTrue(fetch('2025-01-01T09:00:00+09:00')['in_interval'])
+            self.assertFalse(fetch('2026-01-01T00:00:00Z')['in_interval'])
+            self.assertEqual(fetch('2025-01-01T00:00:00Z')['evidence']['confidence'], 'high')
+            with self.assertRaises(ValueError):
+                graph.edge('language', 'brain:uses', 'editor')
+
+    def test_invalid_evidence(self):
+        p = self.root / 'objects/editor/object.json'
+        data = p.read_bytes()
+        for change in (
+            lambda e: e.update(valid_from=e['valid_until']),
+            lambda e: e.update(confidence=2),
+            lambda e: e.update(condition=' '),
+            lambda e: e['provenance'].update(sources=[]),
+            lambda e: e['provenance'].update(sources=[dict(object='lin', revision=99)]),
+            lambda e: e['provenance'].update(sources=[dict(object='absent')]),
+        ):
+            self.edit('editor', lambda o: change(o['relations'][0]['evidence']))
+            with self.assertRaises((ValueError, ValidationError)):
+                validate(self.root)
+            p.write_bytes(data)
+        self.edit('editor', lambda o: o['relations'].append(dict(type='brain:uses', target='language')))
+        with self.assertRaisesRegex(ValueError, 'ambiguous'):
+            validate(self.root)
+        p.write_bytes(data)
+        self.edit(None, lambda m: m['required_features'].remove('brain:edge-evidence-v1'))
+        with self.assertRaisesRegex(ValueError, 'undeclared'):
+            validate(self.root)
+
+    def test_disputed_instrument_cannot_inherit_confirmation(self):
+        self.root = self.base / 'equipment'
+        shutil.copytree(ROOT / 'examples/entity-graph', self.root)
+        self.edit(None, lambda m: m['required_features'].append('brain:edge-evidence-v1'))
+        def dispute(o):
+            edge = next(r for r in o['relations'] if r['type'] == 'brain:instrument')
+            edge['evidence'] = dict(provenance=dict(o['provenance'], review='disputed'))
+        self.edit('run-1', dispute)
+        build(self.root)
+        totals = Neighborhood(self.root).usage('watch-1')
+        self.assertEqual(totals['unconfirmed'], 1)
+        self.assertEqual(totals['meters'], '4000')  # The second run remains confirmed.

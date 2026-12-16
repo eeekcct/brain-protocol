@@ -3,7 +3,10 @@ from collections import defaultdict
 from decimal import Decimal
 from hashlib import sha256
 
+from exact import when
+
 FEATURE = 'brain:entity-graph-v1'
+EVIDENCE = 'brain:edge-evidence-v1'
 TYPED = 'brain:relation-types-v1'
 SEMANTIC_ROLES = {'brain:' + k for k in ('based-on', 'lead', 'character-of', 'about', 'uses', 'lists')}
 EVENT = 'brain:event'
@@ -47,7 +50,47 @@ def check_role(source, role, target):
     require(valid[role], 'invalid endpoints for ' + role)
 
 
+def check_evidence(obj, resolve, manifest, indexed):
+    marker = 'qualified' if indexed else 'evidence'
+    edges = obj.get('relations', [])
+    if not any(marker in r for r in edges):
+        return
+    require(EVIDENCE in manifest.get('required_features', []), 'undeclared edge evidence')
+    pairs = {}
+    for edge in edges:
+        key = edge['type'], resolve(edge['target'])['id']
+        qualified = marker in edge
+        require(key not in pairs or not (qualified or pairs[key]), 'ambiguous qualified relation')
+        pairs[key] = qualified
+        if qualified and not indexed:
+            evidence = edge['evidence']
+            if 'valid_from' in evidence and 'valid_until' in evidence:
+                require(when(evidence['valid_from']) < when(evidence['valid_until']),
+                        'empty or reversed relation interval')
+
+
+def applies(evidence, instant):
+    """A positive result covers time only. Free text conditions require review."""
+    point = when(instant)
+    return (('valid_from' not in evidence or when(evidence['valid_from']) <= point)
+            and ('valid_until' not in evidence or point < when(evidence['valid_until'])))
+
+
+def confirmed_use(edge, at):
+    evidence = edge.get('evidence')
+    if evidence is None:
+        return True
+    proof = evidence['provenance']
+    if ('condition' in evidence or proof['review'] != 'confirmed'
+            or proof['assertion'] not in ('statement', 'observation')):
+        return False
+    if 'valid_from' in evidence or 'valid_until' in evidence:
+        return bool(at and applies(evidence, at))
+    return True
+
+
 def check_graph(obj, resolve, manifest, *, indexed=False):
+    check_evidence(obj, resolve, manifest, indexed)
     profiles = obj.get('profiles', {})
     if not enabled(manifest):
         require(not NEW_PROFILES.intersection(profiles) and not (indexed and ENTITY in profiles),

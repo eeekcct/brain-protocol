@@ -15,6 +15,7 @@
   ],
   "required_features": [
     "brain:entity-graph-v1",
-    "brain:relation-types-v1"
+    "brain:relation-types-v1",
+    "brain:edge-evidence-v1"
   ]
 }

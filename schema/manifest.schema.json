@@ -40,7 +40,7 @@
     },
     "required_features": {
       "type": "array",
-      "if": { "contains": { "enum": ["brain:relation-types-v1"] } },
+      "if": { "contains": { "enum": ["brain:relation-types-v1", "brain:edge-evidence-v1"] } },
       "then": { "contains": { "const": "brain:entity-graph-v1" } },
       "items": {
         "type": "string",
