@@ -27,7 +27,10 @@ def dumps(value):
 
 def when(value):
     # datetime handles offsets. Keep the fractional second out of its microsecond field.
-    match = re.fullmatch(r'(.{19})(?:\.([0-9]+))?([Zz]|[+-][0-9]{2}:[0-9]{2})', value)
+    # fromisoformat accepts arbitrary separators and normalizes invalid offset minutes.
+    match = re.fullmatch(
+        r'(\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2})(?:\.(\d+))?'
+        r'([Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)', value, flags=re.ASCII)
     if not match:
         raise ValueError('invalid timestamp')
     base, digits, zone = match.groups()

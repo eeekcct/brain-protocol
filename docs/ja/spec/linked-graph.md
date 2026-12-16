@@ -29,7 +29,7 @@
 
 構造の探索では全関係を保持し、該当行に整列した `qualified_roles` を付ける（空なら省略）。方向に従って発信元の正本を検証し、詳細を取得する。索引では根拠全体を `"qualified":true` に置換し、正本ではこの印を禁止する。経路や根拠欄の欠如から事実を推定しない。循環禁止など構造上の制約は維持する。使用集計では根拠付きの機器の役割も確認済みの観察または申告で、条件がなく、期間指定時には出来事の正確な時刻が期間内であることを要求する。満たさないものは未確認として数える。
 
-`python tools/neighborhood.py examples/linked-graph editor --edge brain:uses language --at 2025-06-01T00:00:00Z` は根拠と期間内かどうかを返す。判定対象は時点だけである。
+`python tools/neighborhood.py examples/linked-graph editor --edge brain:uses language --at 2025-06-01T00:00:00Z` は根拠と期間内かどうかを返す。判定対象は時点だけである。`--at` がRFC 3339の時点として不正な場合はエラーとする。
 
 ## 経路探索
 

@@ -65,9 +65,10 @@ def check_role(source, role, target, *, external=False):
 
 
 def check_interval(evidence):
-    if 'valid_from' in evidence and 'valid_until' in evidence:
-        require(when(evidence['valid_from']) < when(evidence['valid_until']),
-                'empty or reversed relation interval')
+    start = when(evidence['valid_from']) if 'valid_from' in evidence else None
+    end = when(evidence['valid_until']) if 'valid_until' in evidence else None
+    if start is not None and end is not None:
+        require(start < end, 'empty or reversed relation interval')
 
 
 def external_links(obj):
@@ -107,9 +108,8 @@ def check_evidence(obj, resolve, manifest, indexed):
             check_interval(edge['evidence'])
 
 
-def applies(evidence, instant):
-    """A positive result covers time only. Free text conditions require review."""
-    point = when(instant)
+def applies(evidence, point):
+    """Test an exact timestamp from when(). Free text conditions require review."""
     return (('valid_from' not in evidence or when(evidence['valid_from']) <= point)
             and ('valid_until' not in evidence or point < when(evidence['valid_until'])))
 
@@ -123,7 +123,7 @@ def confirmed_use(edge, at):
             or proof['assertion'] not in ('statement', 'observation')):
         return False
     if 'valid_from' in evidence or 'valid_until' in evidence:
-        return bool(at and applies(evidence, at))
+        return bool(at and applies(evidence, when(at)))
     return True
 
 

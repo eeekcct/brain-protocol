@@ -83,11 +83,25 @@ class LinkedGraph(unittest.TestCase):
             with self.assertRaises(ValueError):
                 graph.edge('language', 'brain:uses', 'editor')
 
+    def test_interval_requires_an_exact_rfc3339_instant(self):
+        graph = Neighborhood(self.root)
+        for invalid in ('2025-06-01?00:00:00Z', '2025-06-01T00:00:00+00:99',
+                        '2025-06-01T00:00:00', '2025-02-29T12:00:00Z'):
+            with self.subTest(at=invalid), self.assertRaises(ValueError):
+                graph.edge('editor', 'brain:uses', 'language', at=invalid)
+        for instant, expected in [('2025-01-01t00:00:00z', True),
+                                  ('2025-01-01T00:00:00.999999999+00:01', False),
+                                  ('2025-12-31T23:59:59.999999999Z', True)]:
+            row = graph.edge('editor', 'brain:uses', 'language', at=instant)
+            self.assertEqual(row['in_interval'], expected)
+
     def test_invalid_evidence(self):
         p = self.root / 'objects/editor/object.json'
         data = p.read_bytes()
         for change in (
             lambda e: e.update(valid_from=e['valid_until']),
+            lambda e: (e.pop('valid_until'), e.update(valid_from='2025-06-01T00:00:00+00:99')),
+            lambda e: (e.pop('valid_from'), e.update(valid_until='2025-06-01?00:00:00Z')),
             lambda e: e.update(confidence=2),
             lambda e: e.update(condition=' '),
             lambda e: e['provenance'].update(sources=[]),

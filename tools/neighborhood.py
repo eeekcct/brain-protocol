@@ -94,6 +94,7 @@ class Neighborhood:
 
     def edge(self, source, role, target, *, at=None):
         """Look up a directed assertion in its canonical owner, never in a backlink."""
+        point = when(at) if at is not None else None
         src, dst = self.resolve(source), self.resolve(target)
         require(all(o['status'] == 'active' and self.current(o) for o in (src, dst)),
                 'unavailable endpoint')
@@ -103,8 +104,8 @@ class Neighborhood:
             if link['type'] == role and self.resolve(link['target'])['id'] == dst['id']:
                 if 'evidence' in link:
                     result['evidence'] = deepcopy(link['evidence'])
-                    if at is not None:
-                        result['in_interval'] = applies(link['evidence'], at)
+                    if point is not None:
+                        result['in_interval'] = applies(link['evidence'], point)
                 return result
         raise ValueError('inconsistent edge')
 

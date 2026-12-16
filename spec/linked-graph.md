@@ -29,7 +29,7 @@ If one edge carries evidence, the pair (role, resolved target) MUST be unique wi
 
 Structural reads retain all edges and mark each affected row with sorted `qualified_roles` (omit when empty). To inspect one, follow the direction to its canonical **source** and verify the object there. The index replaces the entire evidence field with `"qualified":true`. Canonical objects never contain that marker. Do not promote structural paths to facts or derive truth from absent qualifications. Structural constraints (including acyclicity) still apply. A usage metric also requires any instrument qualification to be a confirmed observation/statement without conditions. If bounded, require an exact event instant in range. Otherwise count as unconfirmed.
 
-`python tools/neighborhood.py examples/linked-graph editor --edge brain:uses language --at 2025-06-01T00:00:00Z` returns the recorded evidence and an interval test. The test evaluates only time.
+`python tools/neighborhood.py examples/linked-graph editor --edge brain:uses language --at 2025-06-01T00:00:00Z` returns the recorded evidence and an interval test. The test evaluates only time. Reject an invalid RFC 3339 instant supplied to `--at`.
 
 ## Traversal
 
