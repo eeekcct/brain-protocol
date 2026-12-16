@@ -8,11 +8,11 @@ from validate import check, decode, within
 
 MAX_BYTES = 512 * 1024
 TARGET = 32 * 1024
-MAPS = {'members', 'catalogs', 'retry', 'settled'}
+MAPS = {'adjacency', 'members', 'catalogs', 'retry', 'settled'}
 
 
 def key(kind, item):
-    if kind == 'members':
+    if kind in ('members', 'adjacency'):
         return item['id']
     if kind == 'catalogs':
         return item['collection'] + '/' + item['projection']
@@ -153,7 +153,8 @@ class Store:
                 batch, size = [], 0
             batch.append(item)
             size += length
-            anchor = item['path'] if kind == 'parts' else item['row']['id']
+            anchor = (item['id'] if kind == 'edges' else
+                      item['path'] if kind == 'parts' else item['row']['id'])
             if len(batch) >= 16 and int(route(anchor)[:2], 16) < 4:
                 flush()
                 batch, size = [], 0
