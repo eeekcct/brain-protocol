@@ -1,5 +1,6 @@
 """Reference validation for the draft file binding; not a maintenance engine."""
 import argparse, json, sys
+import entity_graph as graph_rules
 from dataset_rows import dataset_rows, content_digest
 from change_plan import check_plan, check_outcome
 from functools import cache
@@ -151,6 +152,8 @@ def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
         if 'verified_at' in lifecycle and when(lifecycle['verified_at'])>when(o['updated_at']):fail('verification after update')
         if 'verified_at' in lifecycle and 'review_due' in lifecycle and when(lifecycle['review_due'])<when(lifecycle['verified_at']):fail('review before verification')
         check_profiles(o,cols,resolve,objects)
+        graph_rules.check_graph(o, resolve, m)
+        graph_rules.check_mentions(o, lambda path: within(root, directory(m, i)+'/'+path).read_bytes(), resolve)
         if 'derivation' in o:
             sources=o['derivation']['sources'];unique([s['object'] for s in sources],'derivation source')
             for s in sources:
@@ -219,8 +222,9 @@ def preserve_opaque(old,new,label):
 def opaque_profiles(o):
     return {k:v for k,v in o.get('profiles',{}).items() if not k.startswith('brain:')}
 
-def opaque_relations(o):
-    return {(r['type'],r['target']) for r in o.get('relations',[]) if r['type'] not in STANDARD_RELATIONS}
+def opaque_relations(o, manifest):
+    known = STANDARD_RELATIONS | graph_rules.ROLES if graph_rules.enabled(manifest) else STANDARD_RELATIONS
+    return {(r['type'],r['target']) for r in o.get('relations',[]) if r['type'] not in known}
 
 def receipt_ids(root, manifest, *, outstanding=False, snapshot=None):
     if 'ingestion' not in manifest:
@@ -271,6 +275,17 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
     bm,b,bs=logical(before)
     am,a,after_snapshot=logical(after)
     if bm['id']!=am['id']:fail('different brains')
+    if graph_rules.enabled(bm) and not graph_rules.enabled(am):
+        fail('removing entity graph semantics requires reviewed migration')
+    if graph_rules.enabled(bm):
+        def identity(objects, obj):
+            if obj and obj['type'] == 'redirect':
+                obj = objects[obj['target']]
+            return graph_rules.profile(obj or {}, graph_rules.ENTITY).get('kind')
+        for key, prior in b.items():
+            kind = identity(b, prior)
+            if kind and identity(a, a.get(key)) != kind:
+                fail('entity kind changed or lost')
     retries = receipt_ids(before, bm, outstanding=True, snapshot=bs)
     if retries and not retries <= receipt_ids(after, am, snapshot=after_snapshot):
         fail('outstanding ingestion receipt removed without reconciliation')
@@ -301,7 +316,7 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
         # Third-party semantics are opaque to this reference comparator.
         preserve_opaque(o.get('extensions',{}),(n or {}).get('extensions',{}),'object extension')
         preserve_opaque(opaque_profiles(o),opaque_profiles(n or {}),'profile')
-        if not opaque_relations(o)<=opaque_relations(n or {}):fail('opaque relation changed')
+        if not opaque_relations(o,bm)<=opaque_relations(n or {},am):fail('opaque relation changed')
         # A category alias remains a category identity after a merge, including
         # in subsequent comparisons when no current object references the alias.
         was_category_alias=o['type']=='redirect' and is_category(b.get(o['target'],{}))

@@ -833,6 +833,219 @@
                 "data"
               ],
               "additionalProperties": false
+            },
+            "brain:event": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "const": 1
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "purchase",
+                            "sale",
+                            "transfer",
+                            "failure",
+                            "use",
+                            "run"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9.-]*:[a-z][a-z0-9.-]*$(?![\\s\\S])"
+                        }
+                      ]
+                    },
+                    "on": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "additionalProperties": false,
+                  "not": {
+                    "required": [
+                      "on",
+                      "at"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "version",
+                "data"
+              ],
+              "additionalProperties": false
+            },
+            "brain:properties": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "const": 1
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "values": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9.-]*:[a-z][a-z0-9.-]*$(?![\\s\\S])"
+                      },
+                      "minProperties": 1,
+                      "maxProperties": 64,
+                      "additionalProperties": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "text"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "boolean": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "boolean"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "number": {
+                                "type": "string",
+                                "pattern": "^-?(0|[1-9][0-9]*)([.][0-9]+)?$(?![\\s\\S])"
+                              },
+                              "unit": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "unit"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^-?(0|[1-9][0-9]*)([.][0-9]+)?$(?![\\s\\S])"
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$(?![\\s\\S])"
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "currency"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "values"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "version",
+                "data"
+              ],
+              "additionalProperties": false
+            },
+            "brain:mentions": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "const": 1
+                },
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "anchors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+                          },
+                          "quote": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "target": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"
+                          },
+                          "prefix": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "suffix": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "sha256",
+                          "quote",
+                          "target"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 1,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "anchors"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "version",
+                "data"
+              ],
+              "additionalProperties": false
             }
           }
         },

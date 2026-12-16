@@ -1,0 +1,151 @@
+"""Semantic checks shared by publication, index verification and graph reads."""
+from collections import defaultdict
+from decimal import Decimal
+from hashlib import sha256
+
+FEATURE = 'brain:entity-graph-v1'
+EVENT = 'brain:event'
+ENTITY = 'brain:entity'
+PROPERTIES = 'brain:properties'
+MENTIONS = 'brain:mentions'
+NEW_PROFILES = {EVENT, PROPERTIES, MENTIONS}
+EVENT_ROLES = {'actor', 'item', 'instrument', 'place', 'from', 'to'}
+ROLES = {'brain:' + r for r in EVENT_ROLES | {'instance-of', 'manufacturer', 'candidate'}}
+TRANSFERS = {'purchase', 'sale', 'transfer'}
+
+
+def enabled(manifest):
+    return FEATURE in manifest.get('required_features', [])
+
+
+def profile(obj, key):
+    return obj.get('profiles', {}).get(key, {}).get('data', {})
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def check_graph(obj, resolve, manifest, *, indexed=False):
+    profiles = obj.get('profiles', {})
+    if not enabled(manifest):
+        require(not NEW_PROFILES.intersection(profiles) and not (indexed and ENTITY in profiles),
+                'entity graph requires ' + FEATURE)
+        return  # Existing third-party relation spellings remain opaque.
+    event = profile(obj, EVENT).get('kind')
+    entity = profile(obj, ENTITY).get('kind')
+    if entity:
+        require(obj['type'] in ('concept', 'record'), 'invalid entity type')
+    if event:
+        require(obj['type'] == 'record' and (indexed or 'provenance' in obj),
+                'event requires a record with provenance')
+    edges = defaultdict(set)
+    for link in obj.get('relations', []):
+        target = resolve(link['target'])
+        if link['type'] not in ROLES:
+            continue
+        role = link['type'][6:]
+        require(target['id'] != obj['id'], 'self-directed graph role')
+        kind = profile(target, ENTITY).get('kind')
+        edges[role].add(target['id'])
+        if role in EVENT_ROLES:
+            require(event, 'role requires an event')
+        if role in ('actor', 'from', 'to'):
+            require(kind in ('person', 'organization'), 'invalid party')
+        elif role == 'place':
+            require(kind == 'place', 'invalid place')
+        elif role in ('item', 'instrument'):
+            require(kind or target['type'] in ('concept', 'project', 'work', 'asset'),
+                    'invalid item or instrument')
+        elif role == 'instance-of':
+            require(entity == 'item' and kind == 'product-model', 'invalid instance-of')
+        elif role == 'manufacturer':
+            require(entity == 'product-model' and kind == 'organization', 'invalid manufacturer')
+        elif role == 'candidate':
+            require(obj['type'] in ('decision', 'concept', 'record'), 'invalid candidate source')
+
+    require(len(edges['instance-of']) <= 1, 'multiple product models')
+    if event in TRANSFERS or event == 'failure':
+        require(edges['item'], 'event requires an item')
+    if event == 'use':
+        require(edges['instrument'], 'use requires an instrument')
+    if edges['from'] or edges['to']:
+        require(event in TRANSFERS and len(edges['item']) == 1 and
+                profile(resolve(next(iter(edges['item']))), ENTITY).get('kind') == 'item',
+                'transfer requires one individual item')
+        require(len(edges['from']) <= 1 and len(edges['to']) <= 1 and
+                not edges['from'].intersection(edges['to']), 'invalid transfer parties')
+
+    if PROPERTIES in profiles:
+        require(entity or event, 'properties require an entity or event')
+        values = profile(obj, PROPERTIES)['values']
+        if 'brain:price' in values:
+            price = values['brain:price']
+            require(event in ('purchase', 'sale') and 'amount' in price and
+                    Decimal(price['amount']) >= 0, 'invalid transaction price')
+        if 'brain:distance' in values:
+            distance = values['brain:distance']
+            require(event == 'run' and distance.get('unit') == 'm' and
+                    Decimal(distance['number']) >= 0, 'invalid run distance')
+
+
+def locate(text, anchor):
+    """Return a unique code-point interval, including overlapping search hits."""
+    quote = anchor['quote']
+    start = 0
+    found = None
+    while (pos := text.find(quote, start)) >= 0:
+        end = pos + len(quote)
+        if (text.endswith(anchor.get('prefix', ''), 0, pos)
+                and text.startswith(anchor.get('suffix', ''), end)):
+            if found is not None:
+                return None
+            found = (pos, end)
+        start = pos + 1
+    return found
+
+
+def resolve_mentions(obj, read_bytes, resolve):
+    """Return only verified anchors. Renderer must also verify visible text mapping."""
+    paths = {f['path'] for f in obj.get('content', []) if f['role'] == 'primary'
+             and f['media_type'] in ('text/plain', 'text/markdown')}
+    def resolved(key):
+        try:
+            return resolve(key)['id']
+        except (KeyError, ValueError, PermissionError):
+            return None
+
+    targets = {resolved(r['target']) for r in obj.get('relations', [])} - {None}
+    groups = defaultdict(list)
+    for anchor in profile(obj, MENTIONS).get('anchors', []):
+        path = anchor['path']
+        target = resolved(anchor['target'])
+        if path in paths and target in targets:
+            groups[path].append((anchor, target))
+    result = []
+    for path, anchors in groups.items():
+        try:
+            data = read_bytes(path)
+            text = data.decode('utf-8')
+        except (OSError, ValueError):
+            continue
+        digest = sha256(data).hexdigest()
+        matches = []
+        for anchor, target in anchors:
+            if digest == anchor['sha256'] and (span := locate(text, anchor)):
+                matches.append((*span, target))
+        matches.sort()
+        furthest = 0
+        for i, (start, end, target) in enumerate(matches):
+            if start >= furthest and (i + 1 == len(matches) or matches[i + 1][0] >= end):
+                result.append(dict(path=path, start=start, end=end, target=target))
+            furthest = max(furthest, end)
+    return result
+
+
+def check_mentions(obj, read_bytes, resolve):
+    anchors = profile(obj, MENTIONS).get('anchors', [])
+    if anchors:
+        require(len(resolve_mentions(obj, read_bytes, resolve)) == len(anchors),
+                'unresolved, stale or overlapping mention')

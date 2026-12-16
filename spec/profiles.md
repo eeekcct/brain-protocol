@@ -9,6 +9,9 @@ An optional object `profiles` maps namespaced IDs to {version, data}. IDs use th
 | question | record, concept | state open/investigating/resolved; resolved requires resolution object; asking does not prove understanding |
 | procedure | concept, work | ordered steps with unique stable IDs, titles and instructions; optional requirements |
 | entity | record, concept | kind (e.g. place or organization), not a claim of verified identity |
+| event | record | [Occurrence](entity-graph.md) with kind, optional on or at, and required object provenance |
+| properties | record, concept | typed values belonging to an entity or event |
+| mentions | any live type | anchor outgoing relations in the object's own primary text |
 | annotation | record | target object, exact revision, declared text path, nonempty exact quote, optional prefix/suffix |
 | workflow | project, record, concept | state label; separate from archival status |
 | time-series | dataset | time_field must be a datetime column |

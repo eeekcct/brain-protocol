@@ -358,12 +358,90 @@
                           "data"
                         ],
                         "additionalProperties": false
+                      },
+                      "brain:entity": {
+                        "type": "object",
+                        "properties": {
+                          "version": {
+                            "const": 1
+                          },
+                          "data": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "version",
+                          "data"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "brain:event": {
+                        "type": "object",
+                        "properties": {
+                          "version": {
+                            "const": 1
+                          },
+                          "data": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "purchase",
+                                      "sale",
+                                      "transfer",
+                                      "failure",
+                                      "use",
+                                      "run"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z0-9.-]*:[a-z][a-z0-9.-]*$(?![\\s\\S])"
+                                  }
+                                ]
+                              },
+                              "on": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false,
+                            "not": {
+                              "required": [
+                                "on",
+                                "at"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "version",
+                          "data"
+                        ],
+                        "additionalProperties": false
                       }
                     },
-                    "required": [
-                      "brain:taxonomy"
-                    ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "minProperties": 1
                   }
                 },
                 "required": [

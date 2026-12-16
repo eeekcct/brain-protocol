@@ -1,5 +1,6 @@
 """Resolve a snapshot's declared layout without discovering files by traversal."""
 from taxonomy import FEATURE as TAXONOMY
+from entity_graph import FEATURE as ENTITY_GRAPH
 
 ROOTS = 'brain:object-roots-v1'
 CHAPTERS = 'brain:local-chapters-v1'
@@ -8,7 +9,7 @@ PARTS = 'brain:dataset-parts-v1'
 
 def check_layout(manifest):
     features = set(manifest.get('required_features', []))
-    if features - {TAXONOMY, ROOTS, CHAPTERS, PARTS}:
+    if features - {TAXONOMY, ENTITY_GRAPH, ROOTS, CHAPTERS, PARTS}:
         raise ValueError('unsupported required_features')
     roots = manifest.get('object_roots', {})
     if 'object_roots' in manifest and ROOTS not in features:

@@ -22,6 +22,7 @@
 - [Index and synchronization](spec/index.md)
 - [Compatibility and unavailable data](spec/compatibility.md)
 - [Classification and taxonomy](spec/taxonomy.md)
+- [実体・出来事・直接のつながり](spec/entity-graph.md)
 
 圧縮、複合ページ、Profile、ライフサイクル、取込、派生・追加ビューは正式ドラフト契約。参照ResolverはObject射影・metric・指定地域での暦集計・地図の点・経路区間を計算し、描画実装ではない。検証器は意味レビューや認可を保証しない。
 
@@ -32,6 +33,8 @@ Python 3.10+ とrequirements.txtの依存ライブラリが必要。相互運用
 ```sh
 python -m pip install -r requirements.txt
 python tools/validate.py examples/demo --changeset examples/changeset.json
+python tools/validate.py examples/entity-graph
+python tools/neighborhood.py examples/entity-graph watch-1 --usage
 python -m unittest discover -s conformance/tests -v
 python tools/view_resolver.py examples/demo activity monthly
 python tools/view_resolver.py examples/measurements activity table --offset 1 --limit 1

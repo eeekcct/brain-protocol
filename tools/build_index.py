@@ -1,6 +1,7 @@
 """Build and verify portable metadata shards in a staged local bundle."""
 import argparse
 import hashlib
+import entity_graph
 import json
 import os
 import tempfile
@@ -18,11 +19,15 @@ def encoded(value):
     from exact import dumps
     return (dumps(value)+'\n').encode('utf-8')
 
-def metadata(o):
+def metadata(o, manifest=None):
     if o['type']=='redirect':return dict(o)
     result={k:o[k] for k in FIELDS if k in o}
     from taxonomy import is_category
     if is_category(o):result['profiles']={'brain:taxonomy':o['profiles']['brain:taxonomy']}
+    if entity_graph.enabled(manifest or {}):
+        for name in (entity_graph.ENTITY, entity_graph.EVENT):
+            if name in o.get('profiles', {}):
+                result.setdefault('profiles', {})[name] = o['profiles'][name]
     if o['type'] in ('collection','page','dataset'):result['data']=o['data']
     elif o['type']=='work':
         result['data']={k:o['data'][k] for k in ('shelf',) if k in o['data']}
@@ -33,10 +38,10 @@ def metadata(o):
 def expected(root,m,o):
     from validate import within
     p=within(root,object_path(m,o['id']))
-    return entry_for(o,p.read_bytes())
+    return entry_for(o,p.read_bytes(),m)
 
-def entry_for(o,data):
-    return {'sha256':digest(data),'size':len(data),'metadata':metadata(o)}
+def entry_for(o,data,manifest=None):
+    return {'sha256':digest(data),'size':len(data),'metadata':metadata(o,manifest)}
 
 def _read_shards(root,m,limit=None):
     from validate import check,decode,within
@@ -82,13 +87,14 @@ def read_index(root,m):
     objects={i:e['metadata'] for i,e in entries.items()}
     check_feature(m,objects)
     def resolve(i):
-        if i not in objects:raise ValueError('unresolved indexed classification reference')
+        if i not in objects:raise ValueError('unresolved indexed reference')
         o=objects[i];return objects[o['target']] if o['type']=='redirect' else o
     from validate import acyclic, check, unique
     dependencies = {}
     taxonomy=Taxonomy(objects,resolve)
     for o in objects.values():
         ident = o['id']
+        entity_graph.check_graph(o, resolve, m, indexed=True)
         sources = o.get('derivation', {}).get('sources', [])
         unique([source['object'] for source in sources], 'derivation source')
         dependencies[ident] = []
@@ -148,7 +154,7 @@ def build(root,prefix_length=0,max_shard_bytes=512*1024,*,split_inactive=False,i
             key='cold' if o.get('status') in ('archived','superseded') else 'hot'
         else:
             key=digest(i.encode('ascii'))[:prefix_length]
-        by_id[i]=entry_for(o,data)
+        by_id[i]=entry_for(o,data,m)
         groups.setdefault(key,[]).append(by_id[i])
     prepared={};descriptors=[]
     # Keep existing split boundaries to avoid merging and refetching unaffected

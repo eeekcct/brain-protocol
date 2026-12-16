@@ -1,0 +1,26 @@
+{
+  "id": "me",
+  "type": "concept",
+  "title": "本人",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T21:00:00+09:00",
+  "updated_at": "2026-01-01T21:00:00+09:00",
+  "provenance": {
+    "assertion": "statement",
+    "review": "confirmed",
+    "sources": [
+      {
+        "locator": "example:me"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:entity": {
+      "version": 1,
+      "data": {
+        "kind": "person"
+      }
+    }
+  }
+}
