@@ -7,7 +7,7 @@ from decimal import Decimal, localcontext
 from pathlib import Path
 
 from build_index import digest, encoded, metadata, read_index
-from entity_graph import ENTITY, EVENT, PROPERTIES, check_graph, enabled, profile, require
+from entity_graph import ENTITY, EVENT, PROPERTIES, check_graph, confirmed_use, applies, enabled, profile, require
 from exact import dumps, when
 from page_tree import verified
 from storage import check_layout, object_path
@@ -58,6 +58,7 @@ class Neighborhood:
         hashes = self.entries if 'index' not in m and 'pages' not in m else None
         self.binding = digest(encoded([str(self.root), scope, snapshot_id, m, hashes]))
         self.current = dependency_check(self.objects.__getitem__)
+        self.qualified = set()
         self.links = defaultdict(lambda: defaultdict(set))
         for ident, obj in self.objects.items():
             if obj['type'] == 'redirect':
@@ -65,6 +66,8 @@ class Neighborhood:
                 continue
             for edge in obj.get('relations', []):
                 other = self.resolve(edge['target'])['id']
+                if 'evidence' in edge or edge.get('qualified'):
+                    self.qualified.add((ident, edge['type'], other))
                 self.links[ident]['out', other].add(edge['type'])
                 self.links[other]['in', ident].add(edge['type'])
 
@@ -84,6 +87,27 @@ class Neighborhood:
         require(obj['id'] == ident, 'object ID mismatch')
         require(entry['metadata'] == metadata(obj, self.manifest), 'inconsistent object metadata')
         return obj
+
+    def qualified_roles(self, ident, side, other, labels):
+        source, target = (ident, other) if side == 'out' else (other, ident)
+        return sorted(r for r in labels if (source, r, target) in self.qualified)
+
+    def edge(self, source, role, target, *, at=None):
+        """Look up a directed assertion in its canonical owner, never in a backlink."""
+        point = when(at) if at is not None else None
+        src, dst = self.resolve(source), self.resolve(target)
+        require(all(o['status'] == 'active' and self.current(o) for o in (src, dst)),
+                'unavailable endpoint')
+        require(role in self.links.get(src['id'], {}).get(('out', dst['id']), ()), 'unknown edge')
+        result = dict(source=src['id'], type=role, target=dst['id'])
+        for link in self.canonical(src['id']).get('relations', []):
+            if link['type'] == role and self.resolve(link['target'])['id'] == dst['id']:
+                if 'evidence' in link:
+                    result['evidence'] = deepcopy(link['evidence'])
+                    if point is not None:
+                        result['in_interval'] = applies(link['evidence'], point)
+                return result
+        raise ValueError('inconsistent edge')
 
     def neighbors(self, ident, direction, roles, kinds):
         for (side, other), labels in self.links.get(ident, {}).items():
@@ -114,6 +138,9 @@ class Neighborhood:
                        roles=sorted(labels), status=obj['status'])
             if profile(obj, EVENT):
                 row['event'] = profile(obj, EVENT)
+            qualified = self.qualified_roles(key, side, obj['id'], labels)
+            if qualified:
+                row['qualified_roles'] = qualified
             rows.append(row)
         rows.sort(key=lambda row: (event_order(row, tz), row['id'], row['direction']))
         request = [self.binding, ident, direction, roles, kinds, zone]
@@ -148,7 +175,10 @@ class Neighborhood:
                 check('object', record)
             check_graph(record, self.resolve, self.manifest)
             evidence = record.get('provenance', {})
-            if (evidence.get('review') != 'confirmed'
+            instrument = next(r for r in record['relations'] if r['type'] == 'brain:instrument'
+                              and self.resolve(r['target'])['id'] == target['id'])
+            if (not confirmed_use(instrument, profile(record, EVENT).get('at'))
+                    or evidence.get('review') != 'confirmed'
                     or evidence.get('assertion') not in ('statement', 'observation')):
                 unconfirmed += 1
                 continue
@@ -177,9 +207,16 @@ def main():
     parser.add_argument('--limit', type=int, default=20)
     parser.add_argument('--cursor')
     parser.add_argument('--zone', default='UTC')
+    parser.add_argument('--edge', nargs=2, metavar=('ROLE', 'TARGET'))
+    parser.add_argument('--at', help='instant for --edge interval check')
     parser.add_argument('--usage', action='store_true', help='compute full usage independently of filters')
     args = parser.parse_args()
     graph = Neighborhood(args.root)
+    if args.edge:
+        print(dumps(graph.edge(args.id, *args.edge, at=args.at)))
+        return
+    if args.at:
+        parser.error('--at requires --edge')
     result = graph.query(args.id, direction=args.direction, roles=args.role, event_kinds=args.event_kind,
                          limit=args.limit, cursor=args.cursor, zone=args.zone)
     if args.usage:

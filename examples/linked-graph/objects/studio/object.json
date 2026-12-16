@@ -1,0 +1,32 @@
+{
+  "id": "studio",
+  "type": "concept",
+  "title": "Harbor Studio",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "provenance": {
+    "assertion": "statement",
+    "review": "confirmed",
+    "sources": [
+      {
+        "locator": "example:studio"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:entity": {
+      "version": 1,
+      "data": {
+        "kind": "organization"
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "brain:lists",
+      "target": "tide"
+    }
+  ]
+}

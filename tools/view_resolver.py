@@ -54,8 +54,8 @@ def check_profiles(o, cols, resolve, objects):
         if not name.startswith('brain:'):
             continue
         kind=name.split(':',1)[1]
-        if kind == 'mentions':
-            continue  # Any live object can own primary text.
+        if kind in ('mentions', 'external-links'):
+            continue  # These profiles are checked by entity_graph on any live object.
         require(kind in ALLOWED and o['type'] in ALLOWED[kind], 'invalid core profile/type')
         d=p['data']; cs=cols.get(o['id'],{})
         if kind=='question':

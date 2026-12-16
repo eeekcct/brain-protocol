@@ -23,6 +23,7 @@
 - [Compatibility and unavailable data](spec/compatibility.md)
 - [Classification and taxonomy](spec/taxonomy.md)
 - [実体・出来事・直接のつながり](spec/entity-graph.md)
+- [関係の意味・根拠・探索・Brain間参照](spec/linked-graph.md)
 
 圧縮、複合ページ、Profile、ライフサイクル、取込、派生・追加ビューは正式ドラフト契約。参照ResolverはObject射影・metric・指定地域での暦集計・地図の点・経路区間を計算し、描画実装ではない。検証器は意味レビューや認可を保証しない。
 

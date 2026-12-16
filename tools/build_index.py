@@ -22,6 +22,10 @@ def encoded(value):
 def metadata(o, manifest=None):
     if o['type']=='redirect':return dict(o)
     result={k:o[k] for k in FIELDS if k in o}
+    if 'relations' in o:
+        result['relations'] = [
+            dict(type=r['type'], target=r['target'], qualified=True) if 'evidence' in r else r
+            for r in o['relations']]
     from taxonomy import is_category
     if is_category(o):result['profiles']={'brain:taxonomy':o['profiles']['brain:taxonomy']}
     if entity_graph.enabled(manifest or {}):
@@ -105,7 +109,11 @@ def read_index(root,m):
                 raise ValueError('future derivation revision')
             dependencies[ident].append(target['id'])
         if o['type'] in ('collection', 'dataset'):
-            check('object',o)
+            # Only the index may carry a redacted qualification marker.
+            projected = dict(o)
+            if 'relations' in o:
+                projected['relations'] = [dict(type=r['type'], target=r['target']) for r in o['relations']]
+            check('object', projected)
         if o['type']=='dataset':
             from dataset_rows import check_dataset
             check_dataset(m,o)

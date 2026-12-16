@@ -1,0 +1,44 @@
+{
+  "id": "story",
+  "type": "work",
+  "title": "Low Tide",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "provenance": {
+    "assertion": "statement",
+    "review": "confirmed",
+    "sources": [
+      {
+        "locator": "example:story"
+      }
+    ]
+  },
+  "relations": [
+    {
+      "type": "brain:lead",
+      "target": "lin"
+    },
+    {
+      "type": "brain:based-on",
+      "target": "tide"
+    }
+  ],
+  "data": {
+    "shelf": "fiction",
+    "editions": [
+      {
+        "id": "first",
+        "title": "First",
+        "chapters": [
+          {
+            "id": "end",
+            "title": "End",
+            "object": "ending"
+          }
+        ]
+      }
+    ]
+  }
+}

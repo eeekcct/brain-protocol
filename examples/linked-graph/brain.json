@@ -1,0 +1,22 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "linked-graph",
+  "title": "Synthetic graph",
+  "objects": [
+    "editor",
+    "ending",
+    "language",
+    "lin",
+    "manual",
+    "story",
+    "studio",
+    "tide"
+  ],
+  "required_features": [
+    "brain:entity-graph-v1",
+    "brain:relation-types-v1",
+    "brain:edge-evidence-v1",
+    "brain:external-links-v1"
+  ]
+}

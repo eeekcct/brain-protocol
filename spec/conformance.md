@@ -35,3 +35,5 @@ Declare the operations implemented under each role. The following dependencies a
 The Python tests generate synthetic multi-level trees. An independent Node.js probe reads a mapped ID by hash and seeks an ordered catalog row by count, checking byte identities. This exercises two cross-language reads. It does not certify a complete Reader or Writer. The optional scale experiment measures distinct local file sizes and new directory pages. It does not measure network latency, device performance or total repository growth.
 
 For `brain:entity-graph-v1` declare support for validation, [one-hop reads](entity-graph.md), mention resolution and optional metrics separately. Exercise [the fixture](../examples/entity-graph) across flat, indexed and paged storage.
+
+Report [linked graph](linked-graph.md) support separately for roles, evidence, traversal, window reads, external link validation and external resolution. Exercise the synthetic linked-graph and linked-catalog examples. The optional `python conformance/graph_index_scale.py` probes synthetic indexes on local storage. It measures neither network nor device performance.

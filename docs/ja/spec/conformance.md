@@ -35,3 +35,5 @@ graph/timeline/bookshelf/table/chart/map/gallery/pageは任意能力。対応を
 Pythonの試験で合成データから複数階層の木を生成する。独立したNode.jsの試験ではハッシュで所属IDを検索し、件数でカタログの指定行を取得してバイトの一致を確認する。言語をまたぐこの2操作が検証範囲であり、ReaderやWriter全体の適合を認証するものではない。任意の規模試験ではローカルの異なるファイルの合計サイズと所属管理で新規作成したページを計測する。通信遅延、端末性能、リポジトリ全体の増加量は対象外。
 
 `brain:entity-graph-v1` は検証、[直接のつながりの取得](entity-graph.md)、言及の解決、任意の集計の対応を個別に明示する。[架空例](../../../examples/entity-graph)を flat・索引付き・paged で試験する。
+
+[グラフ拡張](linked-graph.md)は役割・根拠・探索・部分読み込み・Brain間参照の検証と解決の対応を個別に示す。架空例 linked-graph と linked-catalog で試験する。任意の `python conformance/graph_index_scale.py` は合成した索引のローカル試験で、実機やネットワーク上の性能は測定しない。

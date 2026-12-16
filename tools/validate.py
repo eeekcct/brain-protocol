@@ -163,7 +163,11 @@ def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
         for link in o.get('relations',[]):
             target=resolve(link['target'])
             if link['type']=='part_of': graph[i].append(target['id'])
-        for src in o.get('provenance',{}).get('sources',[]):
+        sources = list(o.get('provenance', {}).get('sources', []))
+        for edge in o.get('relations', []) + graph_rules.external_links(o):
+            if 'evidence' in edge:
+                sources.extend(edge['evidence']['provenance']['sources'])
+        for src in sources:
             if 'object' in src:
                 target=resolve(src['object'])
                 original=objects[src['object']]
@@ -224,7 +228,9 @@ def opaque_profiles(o):
 
 def opaque_relations(o, manifest):
     known = STANDARD_RELATIONS | graph_rules.ROLES if graph_rules.enabled(manifest) else STANDARD_RELATIONS
-    return {(r['type'],r['target']) for r in o.get('relations',[]) if r['type'] not in known}
+    if graph_rules.TYPED in manifest.get('required_features', []):
+        known = known | graph_rules.SEMANTIC_ROLES
+    return {dumps(r) for r in o.get('relations',[]) if r['type'] not in known}
 
 def receipt_ids(root, manifest, *, outstanding=False, snapshot=None):
     if 'ingestion' not in manifest:
@@ -275,6 +281,13 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
     bm,b,bs=logical(before)
     am,a,after_snapshot=logical(after)
     if bm['id']!=am['id']:fail('different brains')
+    removed = set(bm.get('required_features', [])) - set(am.get('required_features', []))
+    if graph_rules.EXTERNAL in removed:
+        fail('removing external links requires reviewed migration')
+    if graph_rules.EVIDENCE in removed:
+        fail('removing edge evidence requires reviewed migration')
+    if graph_rules.TYPED in removed:
+        fail('removing typed relations requires reviewed migration')
     if graph_rules.enabled(bm) and not graph_rules.enabled(am):
         fail('removing entity graph semantics requires reviewed migration')
     if graph_rules.enabled(bm):

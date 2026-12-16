@@ -1,0 +1,46 @@
+{
+  "id": "manual",
+  "type": "concept",
+  "title": "Reed Handbook",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "provenance": {
+    "assertion": "statement",
+    "review": "confirmed",
+    "sources": [
+      {
+        "locator": "example:manual"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:entity": {
+      "version": 1,
+      "data": {
+        "kind": "book"
+      }
+    },
+    "brain:external-links": {
+      "version": 1,
+      "data": {
+        "links": [
+          {
+            "brain": "linked-catalog",
+            "target": "language",
+            "revision": 1,
+            "sha256": "00f09c5dd376ac416b12cc3cdf581991af78dc13568614701c20a8e0daebf375",
+            "type": "references"
+          }
+        ]
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "brain:about",
+      "target": "language"
+    }
+  ]
+}
