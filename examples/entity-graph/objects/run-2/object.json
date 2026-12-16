@@ -1,0 +1,48 @@
+{
+  "id": "run-2",
+  "type": "record",
+  "title": "公園を走った",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-05T21:00:00+09:00",
+  "updated_at": "2026-01-05T21:00:00+09:00",
+  "provenance": {
+    "assertion": "statement",
+    "review": "confirmed",
+    "sources": [
+      {
+        "locator": "example:run-2"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:event": {
+      "version": 1,
+      "data": {
+        "kind": "run",
+        "on": "2026-01-05"
+      }
+    },
+    "brain:properties": {
+      "version": 1,
+      "data": {
+        "values": {
+          "brain:distance": {
+            "number": "4000",
+            "unit": "m"
+          }
+        }
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "brain:actor",
+      "target": "me"
+    },
+    {
+      "type": "brain:instrument",
+      "target": "watch-1"
+    }
+  ]
+}

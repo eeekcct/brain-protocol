@@ -1,0 +1,21 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "example-entity-events",
+  "title": "時計の買い直し（架空）",
+  "objects": [
+    "buy-1",
+    "buy-2",
+    "maker",
+    "me",
+    "model-a",
+    "run-1",
+    "run-2",
+    "sell-1",
+    "watch-1",
+    "watch-2"
+  ],
+  "required_features": [
+    "brain:entity-graph-v1"
+  ]
+}

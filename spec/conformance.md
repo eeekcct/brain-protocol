@@ -33,3 +33,5 @@ Declare the operations implemented under each role. The following dependencies a
 | Maintain or migrate | Writer plus applicable maintenance, ingestion, compaction and migration rules | Preserve retries, protected units and identity, record decisions requiring separate review |
 
 The Python tests generate synthetic multi-level trees. An independent Node.js probe reads a mapped ID by hash and seeks an ordered catalog row by count, checking byte identities. This exercises two cross-language reads. It does not certify a complete Reader or Writer. The optional scale experiment measures distinct local file sizes and new directory pages. It does not measure network latency, device performance or total repository growth.
+
+For `brain:entity-graph-v1` declare support for validation, [one-hop reads](entity-graph.md), mention resolution and optional metrics separately. Exercise [the fixture](../examples/entity-graph) across flat, indexed and paged storage.

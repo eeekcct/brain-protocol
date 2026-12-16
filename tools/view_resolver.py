@@ -15,6 +15,7 @@ ALLOWED = {
     'measurement': {'dataset'}, 'geo-spatial': {'dataset'}, 'activity': {'record'},
     'architecture': {'concept','project'}, 'book': {'work'}, 'model-3d': {'asset'},
     'comparison': {'dataset'}, 'learning-path': {'collection'},
+    'event': {'record'}, 'properties': {'record','concept'},
     'taxonomy': {'concept','collection'},
 }
 NUM = {'number','integer'}
@@ -53,6 +54,8 @@ def check_profiles(o, cols, resolve, objects):
         if not name.startswith('brain:'):
             continue
         kind=name.split(':',1)[1]
+        if kind == 'mentions':
+            continue  # Any live object can own primary text.
         require(kind in ALLOWED and o['type'] in ALLOWED[kind], 'invalid core profile/type')
         d=p['data']; cs=cols.get(o['id'],{})
         if kind=='question':
@@ -212,7 +215,7 @@ def resolution_context(root, collection, manifest=None):
             blob = object_file.read_bytes()
             canonical = decode(blob)
             check('object', canonical)
-            require(encoded(entry_for(canonical, blob)) == encoded(entries[ident]),
+            require(encoded(entry_for(canonical, blob, manifest)) == encoded(entries[ident]),
                     'dataset metadata does not match index')
         if window is not None:
             return read_window(root, manifest, target, *window)

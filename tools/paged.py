@@ -152,7 +152,7 @@ class Snapshot:
         return None
 
     def verify_catalogs(self, objects, members):
-        entries = {i: dict(metadata=metadata(o), size=members[i]['size'], sha256=members[i]['sha256'])
+        entries = {i: dict(metadata=metadata(o, self.base), size=members[i]['size'], sha256=members[i]['sha256'])
                    for i, o in objects.items()}
         actual = {(c['collection'], c['projection']): c
                   for c in self.store.all('catalogs', self.pages['catalogs'])}
@@ -273,7 +273,7 @@ def _pack(root, m):
         if ident in m.get('object_roots', {}):
             item['root'] = m['object_roots'][ident]
         members.append(item)
-        entries[ident] = dict(size=len(blob), sha256=item['sha256'], metadata=metadata(obj))
+        entries[ident] = dict(size=len(blob), sha256=item['sha256'], metadata=metadata(obj, m))
     members.extend(dict(id=i, retired=True) for i in m.pop('tombstones', []))
     del m['objects']
     m.pop('object_roots', None)

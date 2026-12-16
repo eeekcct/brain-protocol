@@ -1,0 +1,72 @@
+{
+  "id": "buy-1",
+  "type": "record",
+  "title": "黒い時計を買った",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T21:00:00+09:00",
+  "updated_at": "2026-01-01T21:00:00+09:00",
+  "provenance": {
+    "assertion": "statement",
+    "review": "confirmed",
+    "sources": [
+      {
+        "locator": "example:buy-1"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:event": {
+      "version": 1,
+      "data": {
+        "kind": "purchase",
+        "on": "2026-01-01"
+      }
+    },
+    "brain:properties": {
+      "version": 1,
+      "data": {
+        "values": {
+          "brain:price": {
+            "amount": "32000",
+            "currency": "JPY"
+          }
+        }
+      }
+    },
+    "brain:mentions": {
+      "version": 1,
+      "data": {
+        "anchors": [
+          {
+            "path": "body.md",
+            "sha256": "838cbf6d409d57b1a5be349710c9a64ac189f79b0587e3df7c607c7dc2c44fa4",
+            "quote": "黒い時計",
+            "target": "watch-1"
+          }
+        ]
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "brain:actor",
+      "target": "me"
+    },
+    {
+      "type": "brain:item",
+      "target": "watch-1"
+    },
+    {
+      "type": "brain:to",
+      "target": "me"
+    }
+  ],
+  "content": [
+    {
+      "role": "primary",
+      "path": "body.md",
+      "media_type": "text/markdown"
+    }
+  ]
+}

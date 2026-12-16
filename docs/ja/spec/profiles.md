@@ -9,6 +9,9 @@ Object型は情報の主な意味、Semantic Profileは追加の構造的意味�
 | question | record, concept | open/investigating/resolved。解決時はresolution参照。質問は理解の証明でない |
 | procedure | concept, work | 一意の安定ID・題・説明を持つ順序付き工程、任意の前提条件 |
 | entity | record, concept | kind（場所・組織など）。本人性の確認ではない |
+| event | record | [出来事](entity-graph.md)。kind と任意の on または at。出典必須 |
+| properties | record, concept | 実体・出来事が保持する型付きの値 |
+| mentions | 全通常オブジェクト | 自身の本文の語句と外向き関係を結ぶ |
 | annotation | record | 対象ID・revision・宣言済みテキストpath・引用、任意の前後文脈 |
 | workflow | project, record, concept | 作業状態。保存状態statusとは独立 |
 | time-series | dataset | datetime列 |

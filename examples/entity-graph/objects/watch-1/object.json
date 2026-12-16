@@ -1,0 +1,42 @@
+{
+  "id": "watch-1",
+  "type": "concept",
+  "title": "黒い時計（1本目）",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T21:00:00+09:00",
+  "updated_at": "2026-01-01T21:00:00+09:00",
+  "provenance": {
+    "assertion": "statement",
+    "review": "confirmed",
+    "sources": [
+      {
+        "locator": "example:watch-1"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:entity": {
+      "version": 1,
+      "data": {
+        "kind": "item"
+      }
+    },
+    "brain:properties": {
+      "version": 1,
+      "data": {
+        "values": {
+          "example:color": {
+            "text": "黒"
+          }
+        }
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "brain:instance-of",
+      "target": "model-a"
+    }
+  ]
+}

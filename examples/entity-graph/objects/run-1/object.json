@@ -1,0 +1,48 @@
+{
+  "id": "run-1",
+  "type": "record",
+  "title": "川沿いを走った",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-03T21:00:00+09:00",
+  "updated_at": "2026-01-03T21:00:00+09:00",
+  "provenance": {
+    "assertion": "statement",
+    "review": "confirmed",
+    "sources": [
+      {
+        "locator": "example:run-1"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:event": {
+      "version": 1,
+      "data": {
+        "kind": "run",
+        "on": "2026-01-03"
+      }
+    },
+    "brain:properties": {
+      "version": 1,
+      "data": {
+        "values": {
+          "brain:distance": {
+            "number": "6000",
+            "unit": "m"
+          }
+        }
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "brain:actor",
+      "target": "me"
+    },
+    {
+      "type": "brain:instrument",
+      "target": "watch-1"
+    }
+  ]
+}
