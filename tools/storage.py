@@ -1,11 +1,11 @@
 """Resolve a snapshot's declared layout without discovering files by traversal."""
 from taxonomy import FEATURE as TAXONOMY
-from entity_graph import FEATURE as ENTITY_GRAPH, TYPED, EVIDENCE, EXTERNAL, WEB_LINKS, PROPERTY_EVIDENCE
+from entity_graph import FEATURE as ENTITY_GRAPH, TYPED, EVIDENCE, EXTERNAL, WEB_LINKS, PROPERTY_EVIDENCE, CONTEXT
 
 ROOTS = 'brain:object-roots-v1'
 CHAPTERS = 'brain:local-chapters-v1'
 PARTS = 'brain:dataset-parts-v1'
-GRAPH_FEATURES = {TYPED, EVIDENCE, EXTERNAL, PROPERTY_EVIDENCE}
+GRAPH_FEATURES = {TYPED, EVIDENCE, EXTERNAL, PROPERTY_EVIDENCE, CONTEXT}
 
 
 def check_layout(manifest):

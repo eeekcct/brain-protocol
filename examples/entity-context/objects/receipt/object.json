@@ -1,0 +1,63 @@
+{
+  "id": "receipt",
+  "type": "record",
+  "title": "Market purchase",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-03-04T00:00:00Z",
+  "updated_at": "2026-03-04T00:00:00Z",
+  "provenance": {
+    "assertion": "observation",
+    "review": "confirmed",
+    "agent": "Fixture editor",
+    "sources": [
+      {
+        "locator": "example:receipt"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:event": {
+      "version": 1,
+      "data": {
+        "kind": "purchase",
+        "on": "2026-03-01"
+      }
+    },
+    "brain:properties": {
+      "version": 1,
+      "data": {
+        "values": {
+          "brain:price": {
+            "amount": "100",
+            "currency": "EUR"
+          }
+        }
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "brain:actor",
+      "target": "jo"
+    },
+    {
+      "type": "brain:seller",
+      "target": "studio"
+    },
+    {
+      "type": "brain:place",
+      "target": "market"
+    },
+    {
+      "type": "brain:item",
+      "target": "board",
+      "quantity": 2
+    },
+    {
+      "type": "brain:item",
+      "target": "sensor",
+      "quantity": 4
+    }
+  ]
+}

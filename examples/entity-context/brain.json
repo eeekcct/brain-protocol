@@ -1,0 +1,35 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "entity-context",
+  "title": "Synthetic weather station",
+  "objects": [
+    "jo",
+    "pat",
+    "port",
+    "market",
+    "studio",
+    "board",
+    "sensor",
+    "station",
+    "setup",
+    "receipt",
+    "another",
+    "language",
+    "tool",
+    "service",
+    "project",
+    "upload",
+    "tide",
+    "guide",
+    "choice"
+  ],
+  "required_features": [
+    "brain:entity-graph-v1",
+    "brain:entity-context-v1",
+    "brain:relation-types-v1",
+    "brain:edge-evidence-v1",
+    "brain:property-evidence-v1",
+    "brain:web-links-v1"
+  ]
+}

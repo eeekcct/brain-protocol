@@ -7,6 +7,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from dataset_rows import dataset_rows, read_window
+from entity_graph import SUBJECT_TYPES
 
 ALLOWED = {
     'question': {'record','concept'}, 'procedure': {'concept','work'},
@@ -15,8 +16,8 @@ ALLOWED = {
     'measurement': {'dataset'}, 'geo-spatial': {'dataset'}, 'activity': {'record'},
     'architecture': {'concept','project'}, 'book': {'work'}, 'model-3d': {'asset'},
     'comparison': {'dataset'}, 'learning-path': {'collection'},
-    'property-evidence': {'record','concept'},
-    'event': {'record'}, 'properties': {'record','concept'},
+    'property-evidence': {'record','concept'} | SUBJECT_TYPES,
+    'event': {'record'}, 'properties': {'record','concept'} | SUBJECT_TYPES,
     'taxonomy': {'concept','collection'},
 }
 NUM = {'number','integer'}

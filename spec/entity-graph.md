@@ -18,7 +18,7 @@ Use an existing project, concept, asset or work directly where it already identi
 | `use` | one or more `brain:instrument` |
 | `run` | none. Do not infer the device |
 
-`brain:properties` version 1 requires an entity or event. Its `data.values` maps 1–64 namespaced keys to exactly one of these shapes:
+`brain:properties` version 1 requires an entity or event. With [entity context](entity-context.md), existing projects, works and assets also qualify directly. Its `data.values` maps 1–64 namespaced keys to exactly one of these shapes:
 
 - `{"text":"black"}` or `{"boolean":true}`
 - `{"number":"6000","unit":"m"}` (use `1` for dimensionless quantities)

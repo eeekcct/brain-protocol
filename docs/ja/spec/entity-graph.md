@@ -18,7 +18,7 @@
 | `use` | `brain:instrument` が1件以上 |
 | `run` | なし。機器を推測しない |
 
-`brain:properties` v1 は実体か出来事に付ける。`data.values` は名前空間付きキー1〜64個と、次のいずれかの値を対応付ける。
+`brain:properties` v1 は実体か出来事に付ける。[対象と構成の機能](entity-context.md)を有効にすると、既存のプロジェクト・作品・素材にも直接付けられる。`data.values` は名前空間付きキー1〜64個と、次のいずれかの値を対応付ける。
 
 - `{"text":"黒"}` または `{"boolean":true}`
 - `{"number":"6000","unit":"m"}`（無次元量は `1`）

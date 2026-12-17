@@ -39,3 +39,5 @@ For `brain:entity-graph-v1` declare support for validation, [one-hop reads](enti
 Report [linked graph](linked-graph.md) support separately for roles, evidence, traversal, window reads, external link validation and external resolution. Exercise the synthetic linked-graph and linked-catalog examples. The optional `python conformance/graph_index_scale.py` probes synthetic indexes on local storage. It measures neither network nor device performance.
 
 Report support for [web links and property evidence](reference-details.md) separately. Exercise the reference-details fixture across flat, indexed and paged reads. Reject undeclared use, orphan evidence, invalid source references and invalid verification times.
+
+Report [entity context](entity-context.md) validation and support for section and actor filters separately. Exercise the [synthetic example](../examples/entity-context) across flat, indexed and paged storage. Check independent purchase and configuration counts, preservation of unknown quantities, exclusion of other buyers and rejection of duplicates after redirect resolution.

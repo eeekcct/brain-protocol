@@ -1,0 +1,45 @@
+{
+  "id": "service",
+  "type": "concept",
+  "title": "Gale Sync",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-03-04T00:00:00Z",
+  "updated_at": "2026-03-04T00:00:00Z",
+  "provenance": {
+    "assertion": "observation",
+    "review": "confirmed",
+    "agent": "Fixture editor",
+    "sources": [
+      {
+        "locator": "example:service"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:entity": {
+      "version": 1,
+      "data": {
+        "kind": "service"
+      }
+    },
+    "brain:web-links": {
+      "version": 1,
+      "data": {
+        "links": [
+          {
+            "rel": "homepage",
+            "url": "https://example.org/gale"
+          }
+        ]
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "brain:provider",
+      "target": "studio"
+    }
+  ],
+  "summary": "A hosted service for synchronizing observations between weather stations."
+}

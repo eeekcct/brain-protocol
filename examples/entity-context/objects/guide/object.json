@@ -1,0 +1,29 @@
+{
+  "id": "guide",
+  "type": "record",
+  "title": "Field notes",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-03-04T00:00:00Z",
+  "updated_at": "2026-03-04T00:00:00Z",
+  "provenance": {
+    "assertion": "observation",
+    "review": "confirmed",
+    "agent": "Fixture editor",
+    "sources": [
+      {
+        "locator": "example:guide"
+      }
+    ]
+  },
+  "relations": [
+    {
+      "type": "brain:about",
+      "target": "tide"
+    },
+    {
+      "type": "brain:about",
+      "target": "port"
+    }
+  ]
+}

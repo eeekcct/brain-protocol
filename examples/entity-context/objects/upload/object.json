@@ -1,0 +1,46 @@
+{
+  "id": "upload",
+  "type": "record",
+  "title": "Upload observations",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-03-04T00:00:00Z",
+  "updated_at": "2026-03-04T00:00:00Z",
+  "provenance": {
+    "assertion": "observation",
+    "review": "confirmed",
+    "agent": "Fixture editor",
+    "sources": [
+      {
+        "locator": "example:upload"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:event": {
+      "version": 1,
+      "data": {
+        "kind": "use",
+        "on": "2026-03-03"
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "brain:actor",
+      "target": "jo"
+    },
+    {
+      "type": "brain:instrument",
+      "target": "tool"
+    },
+    {
+      "type": "brain:instrument",
+      "target": "service"
+    },
+    {
+      "type": "brain:place",
+      "target": "port"
+    }
+  ]
+}
