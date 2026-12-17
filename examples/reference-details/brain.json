@@ -1,0 +1,12 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "reference-details",
+  "title": "Illustrative reference data",
+  "objects": ["clock", "handbook"],
+  "required_features": [
+    "brain:entity-graph-v1",
+    "brain:web-links-v1",
+    "brain:property-evidence-v1"
+  ]
+}

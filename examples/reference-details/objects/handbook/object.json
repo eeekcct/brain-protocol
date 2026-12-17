@@ -1,0 +1,15 @@
+{
+  "id": "handbook",
+  "type": "record",
+  "title": "Lark One handbook excerpt",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "content": [{"role": "primary", "media_type": "text/markdown", "path": "body.md"}],
+  "provenance": {
+    "assertion": "statement",
+    "review": "unreviewed",
+    "sources": [{"locator": "https://example.org/lark/manual.pdf"}]
+  }
+}

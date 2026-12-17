@@ -37,3 +37,5 @@ Pythonの試験で合成データから複数階層の木を生成する。独�
 `brain:entity-graph-v1` は検証、[直接のつながりの取得](entity-graph.md)、言及の解決、任意の集計の対応を個別に明示する。[架空例](../../../examples/entity-graph)を flat・索引付き・paged で試験する。
 
 [グラフ拡張](linked-graph.md)は役割・根拠・探索・部分読み込み・Brain間参照の検証と解決の対応を個別に示す。架空例 linked-graph と linked-catalog で試験する。任意の `python conformance/graph_index_scale.py` は合成した索引のローカル試験で、実機やネットワーク上の性能は測定しない。
+
+[対象の詳細](reference-details.md)ではWebリンクと属性の根拠への対応を個別に示す。架空例 reference-details で通常形式・索引付き・ページ分割の読み出し結果を照合し、未宣言の使用、対応する値のない根拠、不正な出典や確認日時を拒否する。

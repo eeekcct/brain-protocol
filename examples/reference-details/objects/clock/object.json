@@ -1,0 +1,66 @@
+{
+  "id": "clock",
+  "type": "concept",
+  "title": "Lark One",
+  "summary": "A fictional running watch with interchangeable bands.",
+  "language": "en",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-03-02T00:00:00Z",
+  "provenance": {
+    "assertion": "statement",
+    "review": "unreviewed",
+    "sources": [{"locator": "https://example.org/lark"}]
+  },
+  "content": [{"role": "primary", "media_type": "text/markdown", "path": "body.md"}],
+  "profiles": {
+    "brain:entity": {"version": 1, "data": {"kind": "product-model"}},
+    "brain:web-links": {
+      "version": 1,
+      "data": {
+        "links": [
+          {"rel": "homepage", "url": "https://example.org/lark"},
+          {"rel": "specifications", "url": "https://example.org/lark/specs", "label": "Technical data", "verified_at": "2026-03-01T12:00:00Z"},
+          {"rel": "manual", "url": "https://example.org/lark/manual.pdf"}
+        ]
+      }
+    },
+    "brain:properties": {
+      "version": 1,
+      "data": {
+        "values": {
+          "demo:mass-nylon": {"number": "35.0", "unit": "g"},
+          "demo:display": {"text": "LCD"},
+          "demo:touch": {"boolean": false}
+        }
+      }
+    },
+    "brain:property-evidence": {
+      "version": 1,
+      "data": {
+        "by_key": {
+          "demo:mass-nylon": {
+            "label": "Mass",
+            "condition": "With the standard nylon band",
+            "verified_at": "2026-02-25T09:00:00Z",
+            "provenance": {
+              "assertion": "statement",
+              "review": "confirmed",
+              "agent": "Example editor",
+              "sources": [{"locator": "https://example.org/lark/specs", "selector": "Weight table, nylon"}]
+            }
+          },
+          "demo:display": {
+            "provenance": {
+              "assertion": "statement",
+              "review": "unreviewed",
+              "sources": [{"object": "handbook", "revision": 1, "selector": "Display"}]
+            }
+          }
+        }
+      }
+    }
+  },
+  "relations": [{"type": "references", "target": "handbook"}]
+}

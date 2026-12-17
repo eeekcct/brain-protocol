@@ -15,6 +15,7 @@ ALLOWED = {
     'measurement': {'dataset'}, 'geo-spatial': {'dataset'}, 'activity': {'record'},
     'architecture': {'concept','project'}, 'book': {'work'}, 'model-3d': {'asset'},
     'comparison': {'dataset'}, 'learning-path': {'collection'},
+    'property-evidence': {'record','concept'},
     'event': {'record'}, 'properties': {'record','concept'},
     'taxonomy': {'concept','collection'},
 }
@@ -54,7 +55,7 @@ def check_profiles(o, cols, resolve, objects):
         if not name.startswith('brain:'):
             continue
         kind=name.split(':',1)[1]
-        if kind in ('mentions', 'external-links'):
+        if kind in ('mentions', 'external-links', 'web-links'):
             continue  # These profiles are checked by entity_graph on any live object.
         require(kind in ALLOWED and o['type'] in ALLOWED[kind], 'invalid core profile/type')
         d=p['data']; cs=cols.get(o['id'],{})

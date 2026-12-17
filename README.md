@@ -26,6 +26,7 @@ An open draft specification for maintaining, distilling, and presenting personal
 - [Compatibility and unavailable data](spec/compatibility.md)
 - [Classification and taxonomy](spec/taxonomy.md)
 - [Entities, events and neighborhoods](spec/entity-graph.md)
+- [Subject descriptions, web links and property evidence](spec/reference-details.md)
 - [Typed relations, evidence, traversal and cross-Brain references](spec/linked-graph.md)
 
 Compaction, composite pages, profiles, lifecycle, ingestion, derivation and extended views are normative draft contracts. The reference resolver implements object projections, metrics, calendar rollups, map points and route segments; it is not a renderer. The validator is not a semantic reviewer or authorization engine.
@@ -41,6 +42,8 @@ python -m pip install -r requirements.txt
 python tools/validate.py examples/demo --changeset examples/changeset.json
 python tools/validate.py examples/entity-graph
 python tools/neighborhood.py examples/entity-graph watch-1 --usage
+python tools/validate.py examples/reference-details
+python tools/neighborhood.py examples/reference-details clock --details
 python -m unittest discover -s conformance/tests -v
 python tools/view_resolver.py examples/demo activity monthly
 python tools/view_resolver.py examples/measurements activity table --offset 1 --limit 1
