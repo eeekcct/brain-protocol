@@ -1,0 +1,55 @@
+{
+  "id": "setup",
+  "type": "record",
+  "title": "Station inventory",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-03-04T00:00:00Z",
+  "updated_at": "2026-03-04T00:00:00Z",
+  "provenance": {
+    "assertion": "observation",
+    "review": "confirmed",
+    "agent": "Fixture editor",
+    "sources": [
+      {
+        "locator": "example:setup"
+      }
+    ]
+  },
+  "relations": [
+    {
+      "type": "brain:configuration-of",
+      "target": "station"
+    },
+    {
+      "type": "brain:component",
+      "target": "board",
+      "quantity": 3,
+      "evidence": {
+        "provenance": {
+          "assertion": "observation",
+          "review": "confirmed",
+          "agent": "Fixture editor",
+          "sources": [
+            {
+              "locator": "example:inventory"
+            }
+          ]
+        },
+        "confidence": "high"
+      }
+    },
+    {
+      "type": "brain:component",
+      "target": "sensor",
+      "quantity": 6
+    },
+    {
+      "type": "brain:component",
+      "target": "tool"
+    }
+  ],
+  "temporal": {
+    "observed_at": "2026-03-03T12:00:00Z"
+  }
+}

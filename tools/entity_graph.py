@@ -24,6 +24,11 @@ NEW_PROFILES = {EVENT, PROPERTIES, MENTIONS}
 EVENT_ROLES = {'actor', 'item', 'instrument', 'place', 'from', 'to'}
 ROLES = {'brain:' + r for r in EVENT_ROLES | {'instance-of', 'manufacturer', 'candidate'}}
 TRANSFERS = {'purchase', 'sale', 'transfer'}
+CONTEXT = 'brain:entity-context-v1'
+CONTEXT_ROLES = {'brain:configuration-of', 'brain:component', 'brain:seller',
+                 'brain:provider', 'brain:located-in', 'brain:implemented-in'}
+SECTIONS = ('subject', 'individual', 'configuration', 'event', 'other')
+SUBJECT_TYPES = {'project', 'work', 'asset'}
 
 
 def enabled(manifest):
@@ -181,10 +186,72 @@ def confirmed_evidence(evidence, at=None):
     return True
 
 
+def section(obj):
+    """Classify only within an opted-in snapshot. Plain notes stay separate."""
+    if profile(obj, EVENT):
+        return 'event'
+    kind = profile(obj, ENTITY).get('kind')
+    if kind == 'item':
+        return 'individual'
+    if kind or obj['type'] in SUBJECT_TYPES:
+        return 'subject'
+    if any(e['type'] == 'brain:configuration-of' for e in obj.get('relations', [])):
+        return 'configuration'
+    return 'other'
+
+
+def check_context(obj, resolve, indexed):
+    event = profile(obj, EVENT).get('kind')
+    kind = profile(obj, ENTITY).get('kind')
+    require(not (event and kind), 'separate subject and occurrence')
+    seen = set()
+    components, hosts, sellers = set(), set(), set()
+    for edge in obj.get('relations', []):
+        role = edge['type']
+        if role not in CONTEXT_ROLES and role != 'brain:item':
+            require('quantity' not in edge, 'unexpected quantity')
+            continue
+        target = resolve(edge['target'])
+        ident = target['id']
+        dst = profile(target, ENTITY).get('kind')
+        require(obj['id'] != ident, 'self-directed context role')
+        pair = role, ident
+        require(pair not in seen, 'duplicate context role after resolution')
+        seen.add(pair)
+        if 'quantity' in edge:
+            require(role == 'brain:component' or (role == 'brain:item' and event in TRANSFERS),
+                    'quantity requires a component or transaction item')
+            require(dst != 'item' or edge['quantity'] == 1, 'multiple copies of one individual')
+        if role in ('brain:component', 'brain:configuration-of'):
+            require(obj['type'] == 'record' and not (kind or event) and (indexed or 'provenance' in obj),
+                    'configuration requires an independent record with provenance')
+            require(section(target) in ('subject', 'individual'), 'invalid configuration target')
+            (components if role == 'brain:component' else hosts).add(ident)
+        elif role == 'brain:seller':
+            require(event in ('purchase', 'sale') and dst in ('person', 'organization'), 'invalid seller')
+            sellers.add(ident)
+        elif role == 'brain:located-in':
+            require(kind in ('organization', 'place') and dst == 'place', 'invalid location')
+        elif role in ('brain:provider', 'brain:implemented-in'):
+            require(kind in ('service', 'tool', 'software') or obj['type'] == 'project',
+                    'invalid source for ' + role)
+            allowed = ('person', 'organization') if role == 'brain:provider' else ('language', 'technology')
+            require(dst in allowed, 'invalid target for ' + role)
+    if hosts or components:
+        require(len(hosts) == 1 and components and hosts.isdisjoint(components),
+                'configuration requires one host and distinct components')
+    require(len(sellers) <= 1, 'ambiguous transaction seller')
+
+
 def check_graph(obj, resolve, manifest, *, indexed=False):
     check_details(obj, manifest)
     check_external(obj, manifest)
     check_evidence(obj, resolve, manifest, indexed)
+    context = CONTEXT in manifest.get('required_features', [])
+    if context:
+        check_context(obj, resolve, indexed)
+    else:
+        require(all('quantity' not in e for e in obj.get('relations', [])), 'undeclared entity context')
     profiles = obj.get('profiles', {})
     if not enabled(manifest):
         require(not NEW_PROFILES.intersection(profiles) and not (indexed and ENTITY in profiles),
@@ -237,7 +304,8 @@ def check_graph(obj, resolve, manifest, *, indexed=False):
                 not edges['from'].intersection(edges['to']), 'invalid transfer parties')
 
     if PROPERTIES in profiles:
-        require(entity or event, 'properties require an entity or event')
+        require(entity or event or (context and obj['type'] in SUBJECT_TYPES),
+                'properties require an entity, event or opted-in subject')
         values = profile(obj, PROPERTIES)['values']
         if 'brain:price' in values:
             price = values['brain:price']

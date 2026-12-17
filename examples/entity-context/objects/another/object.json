@@ -1,0 +1,37 @@
+{
+  "id": "another",
+  "type": "record",
+  "title": "Separate purchase with unknown count",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-03-04T00:00:00Z",
+  "updated_at": "2026-03-04T00:00:00Z",
+  "provenance": {
+    "assertion": "observation",
+    "review": "confirmed",
+    "agent": "Fixture editor",
+    "sources": [
+      {
+        "locator": "example:another"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:event": {
+      "version": 1,
+      "data": {
+        "kind": "purchase"
+      }
+    }
+  },
+  "relations": [
+    {
+      "type": "brain:actor",
+      "target": "pat"
+    },
+    {
+      "type": "brain:item",
+      "target": "board"
+    }
+  ]
+}

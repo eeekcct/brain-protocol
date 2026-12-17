@@ -176,6 +176,7 @@
                 "type": "string",
                 "minLength": 1
               },
+              "quantity": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
               "evidence": {
                 "type": "object",
                 "additionalProperties": false,

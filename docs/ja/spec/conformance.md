@@ -39,3 +39,5 @@ Pythonの試験で合成データから複数階層の木を生成する。独�
 [グラフ拡張](linked-graph.md)は役割・根拠・探索・部分読み込み・Brain間参照の検証と解決の対応を個別に示す。架空例 linked-graph と linked-catalog で試験する。任意の `python conformance/graph_index_scale.py` は合成した索引のローカル試験で、実機やネットワーク上の性能は測定しない。
 
 [対象の詳細](reference-details.md)ではWebリンクと属性の根拠への対応を個別に示す。架空例 reference-details で通常形式・索引付き・ページ分割の読み出し結果を照合し、未宣言の使用、対応する値のない根拠、不正な出典や確認日時を拒否する。
+
+[対象・構成・本人の履歴](entity-context.md)の検証と、区分・行為者による絞り込みへの対応を別々に報告する。[架空の例](../../../examples/entity-context)を flat・索引付き・paged で検査し、購入数と構成数の独立性、数量不明の保持、他人の購入の除外、リダイレクト解決後の重複拒否を確認する。

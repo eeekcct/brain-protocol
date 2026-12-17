@@ -1,0 +1,28 @@
+{
+  "id": "port",
+  "type": "concept",
+  "title": "Seaglass Port",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-03-04T00:00:00Z",
+  "updated_at": "2026-03-04T00:00:00Z",
+  "provenance": {
+    "assertion": "observation",
+    "review": "confirmed",
+    "agent": "Fixture editor",
+    "sources": [
+      {
+        "locator": "example:port"
+      }
+    ]
+  },
+  "profiles": {
+    "brain:entity": {
+      "version": 1,
+      "data": {
+        "kind": "place"
+      }
+    }
+  },
+  "summary": "A coastal port with a public quay and a covered market."
+}

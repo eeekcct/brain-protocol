@@ -24,7 +24,7 @@ def metadata(o, manifest=None):
     result={k:o[k] for k in FIELDS if k in o}
     if 'relations' in o:
         result['relations'] = [
-            dict(type=r['type'], target=r['target'], qualified=True) if 'evidence' in r else r
+            {**{k: v for k, v in r.items() if k != 'evidence'}, 'qualified': True} if 'evidence' in r else r
             for r in o['relations']]
     from taxonomy import is_category
     if is_category(o):result['profiles']={'brain:taxonomy':o['profiles']['brain:taxonomy']}

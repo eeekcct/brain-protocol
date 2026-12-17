@@ -7,7 +7,8 @@ from decimal import Decimal, localcontext
 from pathlib import Path
 
 from build_index import digest, encoded, metadata, read_index
-from entity_graph import (ENTITY, EVENT, PROPERTIES, check_graph, confirmed_use, confirmed_evidence,
+from entity_graph import (CONTEXT, ENTITY, EVENT, PROPERTIES, SECTIONS, section as context_section,
+                          check_graph, confirmed_use, confirmed_evidence,
                           applies, enabled, profile, property_evidence, require, web_links)
 from exact import dumps, when
 from page_tree import verified
@@ -59,14 +60,20 @@ class Neighborhood:
         hashes = self.entries if 'index' not in m and 'pages' not in m else None
         self.binding = digest(encoded([str(self.root), scope, snapshot_id, m, hashes]))
         self.current = dependency_check(self.objects.__getitem__)
+        self.context = CONTEXT in m.get('required_features', [])
+        self.quantities = {}
         self.qualified = set()
         self.links = defaultdict(lambda: defaultdict(set))
         for ident, obj in self.objects.items():
             if obj['type'] == 'redirect':
                 self.resolve(ident)
                 continue
+            if self.context and 'index' not in self.manifest:
+                check_graph(obj, self.resolve, self.manifest)
             for edge in obj.get('relations', []):
                 other = self.resolve(edge['target'])['id']
+                if self.context and 'quantity' in edge:
+                    self.quantities[ident, edge['type'], other] = edge['quantity']
                 if 'evidence' in edge or edge.get('qualified'):
                     self.qualified.add((ident, edge['type'], other))
                 self.links[ident]['out', other].add(edge['type'])
@@ -103,6 +110,8 @@ class Neighborhood:
         result = dict(source=src['id'], type=role, target=dst['id'])
         for link in self.canonical(src['id']).get('relations', []):
             if link['type'] == role and self.resolve(link['target'])['id'] == dst['id']:
+                if self.context and 'quantity' in link:
+                    result['quantity'] = link['quantity']
                 if 'evidence' in link:
                     result['evidence'] = deepcopy(link['evidence'])
                     if point is not None:
@@ -122,7 +131,7 @@ class Neighborhood:
                 yield side, labels, obj
 
     def query(self, ident, *, direction='both', roles=(), event_kinds=(), limit=20,
-              cursor=None, zone='UTC'):
+              cursor=None, zone='UTC', section=None, actor=None):
         require(direction in ('in', 'out', 'both'), 'invalid direction')
         require(type(limit) is int and 1 <= limit <= 100, 'invalid limit')
         tz = calendar_zone(zone)
@@ -132,11 +141,37 @@ class Neighborhood:
         focus = {k: target[k] for k in ('id', 'title', 'type', 'status', 'summary') if k in target}
         if profile(target, ENTITY):
             focus['entity'] = profile(target, ENTITY)
+        if self.context:
+            focus['section'] = context_section(target)
+        require(self.context or (section is None and actor is None), 'entity context not enabled')
+        require(section is None or section in SECTIONS, 'unknown section')
+        if actor is not None:
+            party = self.resolve(actor)
+            require(party['status'] == 'active' and self.current(party) and
+                    profile(party, ENTITY).get('kind') in ('person', 'organization'), 'invalid actor filter')
+            actor = party['id']
         roles, kinds = sorted(set(roles)), sorted(set(event_kinds))
         rows = []
         for side, labels, obj in self.neighbors(key, direction, roles, kinds):
             row = dict(id=obj['id'], title=obj['title'], direction=side,
                        roles=sorted(labels), status=obj['status'])
+            if self.context:
+                other = obj['id']
+                row['section'] = context_section(obj)
+                if section is not None and row['section'] != section:
+                    continue
+                if actor is not None:
+                    if 'brain:actor' not in self.links.get(other, {}).get(('out', actor), ()):
+                        continue
+                    if (other, 'brain:actor', actor) in self.qualified:
+                        row['actor_qualified'] = True
+                if profile(obj, ENTITY):
+                    row['entity'] = profile(obj, ENTITY)
+                src, dst = (key, other) if side == 'out' else (other, key)
+                amounts = {r: self.quantities[src, r, dst] for r in labels
+                           if (src, r, dst) in self.quantities}
+                if amounts:
+                    row['quantities'] = amounts
             if profile(obj, EVENT):
                 row['event'] = profile(obj, EVENT)
             qualified = self.qualified_roles(key, side, obj['id'], labels)
@@ -145,6 +180,8 @@ class Neighborhood:
             rows.append(row)
         rows.sort(key=lambda row: (event_order(row, tz), row['id'], row['direction']))
         request = [self.binding, ident, direction, roles, kinds, zone]
+        if self.context:
+            request.extend([section, actor])
 
         def token(offset):
             last = rows[offset - 1]
@@ -229,6 +266,8 @@ def main():
     parser.add_argument('--direction', choices=['in', 'out', 'both'], default='both')
     parser.add_argument('--role', action='append', default=[])
     parser.add_argument('--event-kind', action='append', default=[])
+    parser.add_argument('--section', choices=SECTIONS, help='restrict neighbors by context')
+    parser.add_argument('--actor', help='require a direct actor role on the neighboring event')
     parser.add_argument('--limit', type=int, default=20)
     parser.add_argument('--cursor')
     parser.add_argument('--zone', default='UTC')
@@ -244,7 +283,8 @@ def main():
     if args.at:
         parser.error('--at requires --edge')
     result = graph.query(args.id, direction=args.direction, roles=args.role, event_kinds=args.event_kind,
-                         limit=args.limit, cursor=args.cursor, zone=args.zone)
+                         limit=args.limit, cursor=args.cursor, zone=args.zone,
+                         section=args.section, actor=args.actor)
     if args.usage:
         result['usage'] = graph.usage(args.id)
     if args.details:

@@ -10,9 +10,9 @@ An optional object `profiles` maps namespaced IDs to {version, data}. IDs use th
 | procedure | concept, work | ordered steps with unique stable IDs, titles and instructions; optional requirements |
 | entity | record, concept | kind (e.g. place or organization), not a claim of verified identity |
 | event | record | [Occurrence](entity-graph.md) with kind, optional on or at, and required object provenance |
-| properties | record, concept | typed values belonging to an entity or event |
+| properties | record, concept, plus project, work, asset with [entity context](entity-context.md) | typed values belonging to an entity, event or eligible Core subject |
 | web-links | any live type | [Web destinations by purpose and optional check times](reference-details.md) |
-| property-evidence | record, concept | [Sources, conditions and verification by property key](reference-details.md) |
+| property-evidence | record, concept, plus project, work, asset with [entity context](entity-context.md) | [Sources, conditions and verification by property key](reference-details.md) |
 | external-links | any live type | [Pinned cross-Brain references](linked-graph.md) |
 | mentions | any live type | anchor outgoing relations in the object's own primary text |
 | annotation | record | target object, exact revision, declared text path, nonempty exact quote, optional prefix/suffix |

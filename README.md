@@ -26,6 +26,7 @@ An open draft specification for maintaining, distilling, and presenting personal
 - [Compatibility and unavailable data](spec/compatibility.md)
 - [Classification and taxonomy](spec/taxonomy.md)
 - [Entities, events and neighborhoods](spec/entity-graph.md)
+- [Subjects, configurations and personal history](spec/entity-context.md)
 - [Subject descriptions, web links and property evidence](spec/reference-details.md)
 - [Typed relations, evidence, traversal and cross-Brain references](spec/linked-graph.md)
 
@@ -42,6 +43,9 @@ python -m pip install -r requirements.txt
 python tools/validate.py examples/demo --changeset examples/changeset.json
 python tools/validate.py examples/entity-graph
 python tools/neighborhood.py examples/entity-graph watch-1 --usage
+python tools/validate.py examples/entity-context
+python tools/neighborhood.py examples/entity-context board --direction in --role brain:item --event-kind purchase --actor jo
+python tools/neighborhood.py examples/entity-context setup --role brain:component
 python tools/validate.py examples/reference-details
 python tools/neighborhood.py examples/reference-details clock --details
 python -m unittest discover -s conformance/tests -v

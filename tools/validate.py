@@ -232,6 +232,8 @@ def opaque_relations(o, manifest):
     known = STANDARD_RELATIONS | graph_rules.ROLES if graph_rules.enabled(manifest) else STANDARD_RELATIONS
     if graph_rules.TYPED in manifest.get('required_features', []):
         known = known | graph_rules.SEMANTIC_ROLES
+    if graph_rules.CONTEXT in manifest.get('required_features', []):
+        known = known | graph_rules.CONTEXT_ROLES
     return {dumps(r) for r in o.get('relations',[]) if r['type'] not in known}
 
 def receipt_ids(root, manifest, *, outstanding=False, snapshot=None):
@@ -284,6 +286,8 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
     am,a,after_snapshot=logical(after)
     if bm['id']!=am['id']:fail('different brains')
     removed = set(bm.get('required_features', [])) - set(am.get('required_features', []))
+    if graph_rules.CONTEXT in removed:
+        fail('removing entity context requires reviewed migration')
     if removed & {graph_rules.WEB_LINKS, graph_rules.PROPERTY_EVIDENCE}:
         fail('removing reference details requires reviewed migration')
     if graph_rules.EXTERNAL in removed:

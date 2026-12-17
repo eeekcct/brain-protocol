@@ -58,3 +58,5 @@ A merged identity retained as a redirect MUST NOT be reassigned to a new live ob
 In ordinary maintenance preserve the creation instant and never move the update instant backwards. These constraints apply to continuing non-redirect objects. Resolve timestamps as instants, allowing equivalent offsets. Retarget a redirect only when its previous destination also redirects to the new canonical object in the staged snapshot.
 
 [Entity graph](entity-graph.md) adds optional directed roles using the same pair representation. Store an occurrence on its source and derive incoming links by canonical ID.
+
+[Entity context](entity-context.md) defines provider, implementation, location, seller and configuration roles and an optional `quantity` on transaction items and components.
