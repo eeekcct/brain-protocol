@@ -1,17 +1,18 @@
 """Resolve a snapshot's declared layout without discovering files by traversal."""
 from taxonomy import FEATURE as TAXONOMY
-from entity_graph import FEATURE as ENTITY_GRAPH, TYPED, EVIDENCE, EXTERNAL
+from entity_graph import FEATURE as ENTITY_GRAPH, TYPED, EVIDENCE, EXTERNAL, WEB_LINKS, PROPERTY_EVIDENCE
 
 ROOTS = 'brain:object-roots-v1'
 CHAPTERS = 'brain:local-chapters-v1'
 PARTS = 'brain:dataset-parts-v1'
+GRAPH_FEATURES = {TYPED, EVIDENCE, EXTERNAL, PROPERTY_EVIDENCE}
 
 
 def check_layout(manifest):
     features = set(manifest.get('required_features', []))
-    if features & {TYPED, EVIDENCE, EXTERNAL} and ENTITY_GRAPH not in features:
-        raise ValueError('relation types require the entity graph')
-    if features - {TYPED, EVIDENCE, EXTERNAL, TAXONOMY, ENTITY_GRAPH, ROOTS, CHAPTERS, PARTS}:
+    if features & GRAPH_FEATURES and ENTITY_GRAPH not in features:
+        raise ValueError('graph features require the entity graph')
+    if features - GRAPH_FEATURES - {WEB_LINKS, TAXONOMY, ENTITY_GRAPH, ROOTS, CHAPTERS, PARTS}:
         raise ValueError('unsupported required_features')
     roots = manifest.get('object_roots', {})
     if 'object_roots' in manifest and ROOTS not in features:

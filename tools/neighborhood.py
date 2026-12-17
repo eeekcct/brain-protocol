@@ -7,7 +7,8 @@ from decimal import Decimal, localcontext
 from pathlib import Path
 
 from build_index import digest, encoded, metadata, read_index
-from entity_graph import ENTITY, EVENT, PROPERTIES, check_graph, confirmed_use, applies, enabled, profile, require
+from entity_graph import (ENTITY, EVENT, PROPERTIES, check_graph, confirmed_use, confirmed_evidence,
+                          applies, enabled, profile, property_evidence, require, web_links)
 from exact import dumps, when
 from page_tree import verified
 from storage import check_layout, object_path
@@ -38,9 +39,9 @@ class Neighborhood:
         self.paged = 'pages' in m
         if self.paged:
             from paged import Snapshot
-            snapshot = Snapshot(self.root, m)
-            self.manifest, self.entries = snapshot.directory()
-            self.objects = {i: snapshot.header(i, item)[0] for i, item in self.entries.items()}
+            self.snapshot = Snapshot(self.root, m)
+            self.manifest, self.entries = self.snapshot.directory()
+            self.objects = {i: self.snapshot.header(i, item)[0] for i, item in self.entries.items()}
         elif 'index' in m:
             self.entries = read_index(self.root, m)
             self.objects = {i: e['metadata'] for i, e in self.entries.items()}
@@ -161,6 +162,29 @@ class Neighborhood:
         return dict(target=deepcopy(focus), items=deepcopy(rows[start:end]), coverage='complete',
                     next_cursor=token(end) if end < len(rows) else None)
 
+    def details(self, ident):
+        """Read the subject's own canonical values without inheriting related data."""
+        target = self.resolve(ident)
+        require(self.current(target), 'stale derived target')
+        obj = self.canonical(target['id'])
+        if self.paged:
+            # Restore CSV declarations from the part tree only for the requested dataset.
+            if obj['type'] == 'dataset' and 'part_tree' in obj['data']:
+                obj = self.snapshot.object(target['id'], self.entries[target['id']])
+            check('object', obj)
+        check_graph(obj, self.resolve, self.manifest)
+        result = {k: obj[k] for k in ('id', 'revision', 'title', 'status', 'summary', 'provenance')
+                  if k in obj}
+        result['primary'] = [f for f in obj.get('content', []) if f['role'] == 'primary']
+        result['web_links'] = web_links(obj)
+        evidence = property_evidence(obj)
+        result['properties'] = {}
+        for key, value in profile(obj, PROPERTIES).get('values', {}).items():
+            row = result['properties'][key] = dict(value=value)
+            if key in evidence:
+                row['evidence'] = evidence[key]
+        return deepcopy(result)
+
     def usage(self, ident):
         """Optional metric over the entire active neighborhood, never a single page."""
         target = self.resolve(ident)
@@ -186,7 +210,8 @@ class Neighborhood:
             if profile(record, EVENT)['kind'] == 'run':
                 runs += 1
                 distance = profile(record, PROPERTIES).get('values', {}).get('brain:distance')
-                if distance is not None:
+                proof = property_evidence(record).get('brain:distance')
+                if distance is not None and confirmed_evidence(proof):
                     distances.append(distance['number'])
         total = None
         if distances:
@@ -210,6 +235,7 @@ def main():
     parser.add_argument('--edge', nargs=2, metavar=('ROLE', 'TARGET'))
     parser.add_argument('--at', help='instant for --edge interval check')
     parser.add_argument('--usage', action='store_true', help='compute full usage independently of filters')
+    parser.add_argument('--details', action='store_true', help='include canonical subject details')
     args = parser.parse_args()
     graph = Neighborhood(args.root)
     if args.edge:
@@ -221,6 +247,8 @@ def main():
                          limit=args.limit, cursor=args.cursor, zone=args.zone)
     if args.usage:
         result['usage'] = graph.usage(args.id)
+    if args.details:
+        result['details'] = graph.details(args.id)
     print(dumps(result))
 
 

@@ -37,3 +37,5 @@ The Python tests generate synthetic multi-level trees. An independent Node.js pr
 For `brain:entity-graph-v1` declare support for validation, [one-hop reads](entity-graph.md), mention resolution and optional metrics separately. Exercise [the fixture](../examples/entity-graph) across flat, indexed and paged storage.
 
 Report [linked graph](linked-graph.md) support separately for roles, evidence, traversal, window reads, external link validation and external resolution. Exercise the synthetic linked-graph and linked-catalog examples. The optional `python conformance/graph_index_scale.py` probes synthetic indexes on local storage. It measures neither network nor device performance.
+
+Report support for [web links and property evidence](reference-details.md) separately. Exercise the reference-details fixture across flat, indexed and paged reads. Reject undeclared use, orphan evidence, invalid source references and invalid verification times.

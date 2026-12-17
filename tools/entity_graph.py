@@ -2,6 +2,7 @@
 from collections import defaultdict
 from decimal import Decimal
 from hashlib import sha256
+from urllib.parse import urlsplit
 
 from exact import when
 
@@ -14,6 +15,10 @@ SEMANTIC_ROLES = {'brain:' + k for k in ('based-on', 'lead', 'character-of', 'ab
 EVENT = 'brain:event'
 ENTITY = 'brain:entity'
 PROPERTIES = 'brain:properties'
+PROPERTY_PROFILE = 'brain:property-evidence'
+PROPERTY_EVIDENCE = PROPERTY_PROFILE + '-v1'
+WEB_PROFILE = 'brain:web-links'
+WEB_LINKS = WEB_PROFILE + '-v1'
 MENTIONS = 'brain:mentions'
 NEW_PROFILES = {EVENT, PROPERTIES, MENTIONS}
 EVENT_ROLES = {'actor', 'item', 'instrument', 'place', 'from', 'to'}
@@ -75,6 +80,52 @@ def external_links(obj):
     return profile(obj, EXTERNAL_PROFILE).get('links', [])
 
 
+def web_links(obj):
+    return profile(obj, WEB_PROFILE).get('links', [])
+
+
+def property_evidence(obj):
+    return profile(obj, PROPERTY_PROFILE).get('by_key', {})
+
+
+def check_details(obj, manifest):
+    features = manifest.get('required_features', [])
+    links, evidence = web_links(obj), property_evidence(obj)
+    if not links and not evidence:
+        return
+    updated = when(obj['updated_at'])
+    for entry in [*links, *evidence.values()]:
+        if 'verified_at' in entry:
+            require(when(entry['verified_at']) <= updated, 'detail verification after update')
+    if evidence:
+        require(PROPERTY_EVIDENCE in features, 'undeclared property evidence')
+        values = profile(obj, PROPERTIES).get('values', {})
+        require(evidence.keys() <= values.keys(), 'evidence without a property')
+    seen = set()
+    for link in links:
+        require(WEB_LINKS in features, 'undeclared web links')
+        url = link['url']
+        parsed = urlsplit(url)
+        require(parsed.hostname and '@' not in parsed.netloc and '%' not in parsed.netloc
+                and not parsed.netloc.endswith(':') and parsed.port != 0, 'invalid web authority')
+        key = link['rel'], url
+        require(key not in seen, 'duplicate web link')
+        seen.add(key)
+
+
+def check_reverification(old, new):
+    """A changed value or condition cannot inherit the previous check time."""
+    before, after = property_evidence(old), property_evidence(new)
+    for key in before.keys() & after.keys():
+        previous, current = before[key], after[key]
+        if 'verified_at' not in previous or 'verified_at' not in current:
+            continue
+        if (profile(old, PROPERTIES)['values'][key] != profile(new, PROPERTIES)['values'][key]
+                or previous.get('condition') != current.get('condition')):
+            require(when(current['verified_at']) > when(previous['verified_at']),
+                    'changed property retained stale verification')
+
+
 def check_external(obj, manifest):
     features = manifest.get('required_features', [])
     seen = set()
@@ -115,7 +166,10 @@ def applies(evidence, point):
 
 
 def confirmed_use(edge, at):
-    evidence = edge.get('evidence')
+    return confirmed_evidence(edge.get('evidence'), at)
+
+
+def confirmed_evidence(evidence, at=None):
     if evidence is None:
         return True
     proof = evidence['provenance']
@@ -128,6 +182,7 @@ def confirmed_use(edge, at):
 
 
 def check_graph(obj, resolve, manifest, *, indexed=False):
+    check_details(obj, manifest)
     check_external(obj, manifest)
     check_evidence(obj, resolve, manifest, indexed)
     profiles = obj.get('profiles', {})

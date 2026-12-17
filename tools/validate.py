@@ -164,6 +164,8 @@ def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
             target=resolve(link['target'])
             if link['type']=='part_of': graph[i].append(target['id'])
         sources = list(o.get('provenance', {}).get('sources', []))
+        for detail in graph_rules.property_evidence(o).values():
+            sources.extend(detail['provenance']['sources'])
         for edge in o.get('relations', []) + graph_rules.external_links(o):
             if 'evidence' in edge:
                 sources.extend(edge['evidence']['provenance']['sources'])
@@ -282,6 +284,8 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
     am,a,after_snapshot=logical(after)
     if bm['id']!=am['id']:fail('different brains')
     removed = set(bm.get('required_features', [])) - set(am.get('required_features', []))
+    if removed & {graph_rules.WEB_LINKS, graph_rules.PROPERTY_EVIDENCE}:
+        fail('removing reference details requires reviewed migration')
     if graph_rules.EXTERNAL in removed:
         fail('removing external links requires reviewed migration')
     if graph_rules.EVIDENCE in removed:
@@ -347,6 +351,7 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
             if a.get(o['target'],{}).get('target')!=n['target']:
                 fail('redirect retargeted without a corresponding merge')
         if o['type']!='redirect' and n['type']!='redirect':
+            graph_rules.check_reverification(o, n)
             if when(n['created_at'])!=when(o['created_at']):fail('creation instant changed')
             if when(n['updated_at'])<when(o['updated_at']):fail('update instant decreased')
         if n['revision']<o['revision']:fail('revision decreased')

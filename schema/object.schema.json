@@ -424,6 +424,73 @@
             "additionalProperties": false
           },
           "properties": {
+            "brain:web-links": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["version", "data"],
+              "properties": {
+                "version": { "const": 1 },
+                "data": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["links"],
+                  "properties": {
+                    "links": {
+                      "type": "array", "minItems": 1, "maxItems": 64,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["rel", "url"],
+                        "properties": {
+                          "rel": {
+                            "oneOf": [
+                              { "enum": ["homepage", "specifications", "manual", "documentation", "repository", "support", "reference"] },
+                              { "$ref": "#/oneOf/0/properties/profiles/propertyNames" }
+                            ]
+                          },
+                          "url": {
+                            "type": "string", "format": "uri", "maxLength": 4096,
+                            "pattern": "^https?://[!-~]+$(?![\\s\\S])"
+                          },
+                          "label": { "type": "string", "pattern": "\\S" },
+                          "verified_at": { "type": "string", "format": "date-time" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "brain:property-evidence": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["version", "data"],
+              "properties": {
+                "version": { "const": 1 },
+                "data": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["by_key"],
+                  "properties": {
+                    "by_key": {
+                      "type": "object", "minProperties": 1, "maxProperties": 64,
+                      "propertyNames": { "$ref": "#/oneOf/0/properties/profiles/propertyNames" },
+                      "additionalProperties": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["provenance"],
+                        "properties": {
+                          "provenance": { "$ref": "#/oneOf/0/properties/provenance" },
+                          "label": { "type": "string", "pattern": "\\S" },
+                          "condition": { "type": "string", "pattern": "\\S" },
+                          "verified_at": { "type": "string", "format": "date-time" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
             "brain:external-links": {
               "type": "object",
               "additionalProperties": false,

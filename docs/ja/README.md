@@ -23,6 +23,7 @@
 - [Compatibility and unavailable data](spec/compatibility.md)
 - [Classification and taxonomy](spec/taxonomy.md)
 - [実体・出来事・直接のつながり](spec/entity-graph.md)
+- [対象の説明・Webリンク・属性の根拠](spec/reference-details.md)
 - [関係の意味・根拠・探索・Brain間参照](spec/linked-graph.md)
 
 圧縮、複合ページ、Profile、ライフサイクル、取込、派生・追加ビューは正式ドラフト契約。参照ResolverはObject射影・metric・指定地域での暦集計・地図の点・経路区間を計算し、描画実装ではない。検証器は意味レビューや認可を保証しない。
@@ -36,6 +37,8 @@ python -m pip install -r requirements.txt
 python tools/validate.py examples/demo --changeset examples/changeset.json
 python tools/validate.py examples/entity-graph
 python tools/neighborhood.py examples/entity-graph watch-1 --usage
+python tools/validate.py examples/reference-details
+python tools/neighborhood.py examples/reference-details clock --details
 python -m unittest discover -s conformance/tests -v
 python tools/view_resolver.py examples/demo activity monthly
 python tools/view_resolver.py examples/measurements activity table --offset 1 --limit 1
