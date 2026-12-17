@@ -39,9 +39,9 @@ class Neighborhood:
         self.paged = 'pages' in m
         if self.paged:
             from paged import Snapshot
-            snapshot = Snapshot(self.root, m)
-            self.manifest, self.entries = snapshot.directory()
-            self.objects = {i: snapshot.header(i, item)[0] for i, item in self.entries.items()}
+            self.snapshot = Snapshot(self.root, m)
+            self.manifest, self.entries = self.snapshot.directory()
+            self.objects = {i: self.snapshot.header(i, item)[0] for i, item in self.entries.items()}
         elif 'index' in m:
             self.entries = read_index(self.root, m)
             self.objects = {i: e['metadata'] for i, e in self.entries.items()}
@@ -168,6 +168,9 @@ class Neighborhood:
         require(self.current(target), 'stale derived target')
         obj = self.canonical(target['id'])
         if self.paged:
+            # Restore CSV declarations from the part tree only for the requested dataset.
+            if obj['type'] == 'dataset' and 'part_tree' in obj['data']:
+                obj = self.snapshot.object(target['id'], self.entries[target['id']])
             check('object', obj)
         check_graph(obj, self.resolve, self.manifest)
         result = {k: obj[k] for k in ('id', 'revision', 'title', 'status', 'summary', 'provenance')

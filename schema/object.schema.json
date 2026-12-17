@@ -448,7 +448,10 @@
                               { "$ref": "#/oneOf/0/properties/profiles/propertyNames" }
                             ]
                           },
-                          "url": { "type": "string", "format": "uri", "pattern": "^https?://", "maxLength": 4096 },
+                          "url": {
+                            "type": "string", "format": "uri", "maxLength": 4096,
+                            "pattern": "^https?://[!-~]+$(?![\\s\\S])"
+                          },
                           "label": { "type": "string", "pattern": "\\S" },
                           "verified_at": { "type": "string", "format": "date-time" }
                         }

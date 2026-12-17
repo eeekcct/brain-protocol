@@ -59,7 +59,8 @@ class ReferenceDetails(unittest.TestCase):
         for url in ('file:///a', 'javascript:void(0)', '//example.org', 'https:///a',
                     'https://u:p@example.org', 'https://@example.org', 'https://example.org:0',
                     'https://example.org:65536', 'https://exa%40mple.org', 'https://example.org:',
-                    'https://example.org/%xx', 'https://example.org/a b', 'https://a\\b', 'https://a\nb'):
+                    'https://example.org/%xx', 'https://example.org/a b', 'https://a\\b', 'https://a\nb',
+                    'https://example.org/specs\n'):
             with self.subTest(url=url):
                 self.reject(lambda o: web_links(o)[0].update(url=url))
         self.reject(lambda o: web_links(o).append(dict(web_links(o)[0], label='Duplicate')))
@@ -131,6 +132,23 @@ class ReferenceDetails(unittest.TestCase):
             self.source.write_bytes(b'{}')
             with self.assertRaisesRegex(ValueError, 'mismatch'):
                 indexed.details('clock')
+
+    def test_paged_dataset_details_restore_primary_declarations(self):
+        root = self.base / 'measurements'
+        shutil.copytree(ROOT / 'examples/measurements', root)
+        manifest = load(root / 'brain.json')
+        manifest['required_features'].extend([FEATURE, WEB_LINKS])
+        (root / 'brain.json').write_bytes(encoded(manifest))
+        path = root / 'objects/measurements/object.json'
+        obj = load(path)
+        link = dict(rel='documentation', url='https://example.org/measurements')
+        obj['profiles'][WEB_PROFILE] = dict(version=1, data=dict(links=[link]))
+        path.write_bytes(encoded(obj))
+        expected = Neighborhood(root).details('measurements')
+        self.assertEqual([f['path'] for f in expected['primary']], ['part-1.csv', 'part-2.csv'])
+        packed = self.base / 'packed'
+        convert(root, packed)
+        self.assertEqual(Neighborhood(packed).details('measurements'), expected)
 
     def test_disputed_distance_does_not_invalidate_the_run(self):
         root = self.base / 'events'
