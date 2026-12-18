@@ -6,7 +6,7 @@
 
 Readerは同時に一つの不変かつ認可済みsnapshotを利用する。adapterがsnapshot識別子と安定したrepository識別子を与え、表現は保存基盤に依存する。manifest・索引・Objectメタデータ・本文・添付を同じsnapshotで解決する。pathや論理revisionの一致だけで異なるsnapshotを混ぜない。Git commitは実装例。
 
-更新確認は起動・明示refresh・制限付き周期などReaderの責務。タブ切替やローカル検索で毎回通信する必要はない。並行要求を集約し、再試行・並列度を制限してrate limitを尊重し、古い/不完全な結果を明示する。認可はキャッシュ再利用に優先し、hash一致はアクセス許可でない。
+古い結果や不完全な結果を明示する。キャッシュ再利用より認可を優先する。更新時期と通信方式は各実装が決める。
 
 ## 共通メタデータ索引
 
@@ -16,7 +16,7 @@ shard内はObject ID昇順、分割方法・shardの順序はWriterが決める�
 
 生存Objectのmetadataは正本の存在するid,type,title,revision,status,created_at,updated_at,language,summary,tags,aliases,scope,temporal,content,relations,history,lifecycle,derivation,classificationsを厳密に転記。作品内の章がある場合、索引のcontent配列からrole `chapter` の項目だけを除き、順序を保ち、空になっても配列を残す。ハッシュは正本object.json全体が対象。作品のタグ・表紙・その他の宣言は索引に残す。正本は同じmanifestの[保存先指定](storage.md)に従って解決する。collection/page/datasetはdata全体、workはdata.shelfだけ（なければ空data）。その他の型のdata、provenance、retention、extensionsと次の例外を除くprofilesは省略。明示category marker（brain:taxonomyのdata.kind=category）を厳密転記。[実体グラフ](entity-graph.md)有効時のみ、存在する brain:entity と brain:event も正確に転記。空のprofilesは省略。redirectは全体を転記。content宣言はバイトを含まない。版・章、他のProfile、根拠は必要時取得。索引を独立の書込正本にしない。 [根拠付き関係](linked-graph.md)の索引では各関係の evidence 全体を `"qualified":true` に置き換える。根拠がなければ印を付けない。[数量](entity-context.md)の指定がある場合は、根拠の有無にかかわらず関係の `quantity` をそのまま保持する。
 
-参照生成器はASCII IDのSHA-256を使い、既定は初期単一shard、任意で1/2桁の16進prefix。上限超過時は次のhash桁で再帰分割し、過去の生成分割境界を維持して通常削除で無関係なshardを結合しない。既定512KiB、単一entryが超過したら打切りせず拒否。分割アルゴリズム自体は規定しない。Writerがサイズ・件数を選べる。Readerは資源上限を明示し、黙って打ち切らず分割または索引省略を選ぶ。スキーマ上限は4096 shard、各10万entry。実装は小さい上限を明示できる。
+スキーマ上限は4096 shard、各10万entry。Readerはこれより小さい資源上限を明示する。黙って打ち切らない。
 
 ## 任意の射影カタログ
 
@@ -36,40 +36,24 @@ shard内はObject ID昇順、分割方法・shardの順序はWriterが決める�
 
 閲覧側は固定したmanifestと対象ファイルだけでカタログを使える。記述子の一意性・容量上限・サイズ・ハッシュ・スキーマ・ID・件数・manifestへの所属・グループと古い派生情報の参照・収録範囲を検査する。個別に開くときは正本のバイト列とメタデータを照合する。不一致は拒否する。この検証の範囲は該当の射影だけに限る。
 
-参照実装は既定で対象となる全ての名前付きオブジェクト射影を処理する。`--no-catalogs` で全体索引だけを生成できる。`resolve_projection` はあればカタログを直接利用する。`read_catalog` は追加のメタデータも返し、`read_object` は現行の項目を取得する。`filter_catalog` はローカル検索と型による絞り込みの例。分かち書き・正規化・順位付け・ページ分割・描画は実装側で決める。クエリで指定した完全一致の意味は維持する。
+ローカル検索でクエリ条件の意味や網羅性は変わらない。
 
 ## 全件検証前の任意のプレビュー
 
 よく表示する情報を先頭のshardに置いてよい。閲覧側は同じスナップショットの先頭から一部を読み、認可済みのactiveなタイトルやタグを暫定一覧として明示できる。機能対応、descriptorの一意性、各取得済みshardのサイズ・ハッシュ・スキーマ・件数・順序・IDの重複とmanifestへの所属を先に確認する。パスや順序から網羅性を推測しない。検証済み索引から切り離し、検索の完了・コレクションの所属・リンク解決・該当なしの判断に使わない。検証失敗、スナップショットの変更、認可の失効時は破棄する。全件検証の要件は維持する。
-
-参照生成器の `--split-inactive` はactiveとredirectを先に、archivedとsupersededを後に置く。上限超過時はSHA-256のビット単位で分け、同じ方式の既存境界を残す。prefix長は0とする。方式変更時は再分割される場合がある。通常のv1 descriptorを使う。参照実装の `read_preview` は全件が偶然含まれていても部分結果を返す。通信の時間測定や画面の描画は含まない。
 
 ## 更新手順
 
 1. 認可済みsnapshotを解決しmanifest取得。同一snapshotかつ認可継続なら検証済みデータを再利用。
 2. 新descriptorとサイズ/hashが一致しrepository/Brain/認可範囲で許容される厳密なキャッシュバイトのみ再利用。その他は新snapshotから取得。Git差分・ETag・blob ID等は最適化に使えるが、欠損・打切り・非祖先・利用不能のdiff時はmanifest/descriptor照合に戻る。diffは完全性の証明でない。
 3. サイズ・hash・件数・順序・所属・redirectを検証し、manifestと索引を一緒に切替。不完全な索引を完全な検索結果としない。正本object.json取得時はentry size/hashとmetadata転記を照合。不一致なら索引無効。
-4. 正本メタデータ・本文・添付は必要時取得。snapshotをまたぐバイト再利用は信頼できるadapterのblob IDなどで同一バイトと検証でき、かつ認可範囲内の場合のみ。論理revisionだけでは不足。
+4. snapshotをまたぐバイト再利用は信頼できるadapterのblob IDなどで同一バイトと検証でき、かつ認可範囲内の場合のみ。論理revisionだけでは不足。
 5. 削除・変更項目を現行索引から外す。キャッシュ・派生索引・入口にも認可/消去方針を適用。許容される旧snapshotは別に明示し、古い索引で削除済み/権限外の知識を最新表示しない。
 
-索引なし・未対応・不正時は正本を明示上限内で解決するか利用不能/部分状態を報告。新旧shardを無断混合しない。正常な索引の再検証だけのために全正本を先読みしない。Writerが完全な正本比較を行い、Readerは取得した正本を都度検証する。hash検査は意味的正しさの証明でない。
+索引なし・未対応・不正時は正本を明示上限内で解決するか利用不能/部分状態を報告。新旧shardを無断混合しない。Writerが完全な正本比較を行い、Readerは取得した正本を都度検証する。hash検査は意味的正しさの証明でない。
 
-## 公開と参照ツール
+## 公開
 
 Writerはステージングsnapshotで索引を生成・照合し、metadataとhashを検証して知識変更・manifest・shardを原子的に公開する。閲覧中のlive bundleを直接更新しない。不要になった生成shardを公開対象から除く。履歴・キャッシュ消去は別。要約・pathを含む複製にも正本と同じ認可・保持方針を適用。全entryにアクセスできないReaderへ全体shardを公開しない。認可済みsnapshotまたは索引なしを使用する。hashはプライバシー保護でない。
-
-`tools/build_index.py ROOT [--prefix-length 0|1|2] [--max-shard-bytes N]` はローカルのステージング領域用。検証器は正本と照合し、shard plannerは同一repositoryの明示確認とBrain ID/version一致を条件に再利用/取得候補を計算する。呼出側が認可・キャッシュバイトを検査し、ネットワーク同期は実装しない。通信、API制限、条件付き要求、batch、archive取得、Git差分APIはadapterの選択。
-
-## Adapter設計の参考（非規範）
-
-- [OCI content descriptors](https://github.com/opencontainers/image-spec/blob/main/descriptor.md)のサイズ・digest原則を採用するがOCI包装形式は採用しない。
-- [HTTP caching (RFC 9111)](https://www.rfc-editor.org/rfc/rfc9111.html)の検証と鮮度の分離を参考にする。条件付き要求は認可範囲を超えた再利用許可ではない。
-- [GitHub API best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api)を参考に、要求数・条件付き検証・rate limitを管理。manifestと既知index path取得の前に全tree列挙は不要だが固定snapshot内の通常ファイル/path安全性は検証する。通常ファイル探索のtree列挙は遅延可能。Git commit IDはsnapshot固定用で宣言hashの代用でない。検証前にBOM除去、改行正規化、JSON再直列化をしない。
-
-取得、ローカルキャッシュ、解析、view解決を分離。索引で基本検索・入口・collection所属・Object射影を解決し、全版/省略項目は正本を遅延取得する。要求を集約し、選択済み射影が必要とするまでdatasetを取得しない。任意先読みをナビゲーション必須にしない。
-
-索引から所属と分類markerを取得し、認可済みmetadataで階層とquery所属をローカル解決する。分類別ファイルや本文の追加取得を要求しない。
-
-公開時の検証を終えた認可済みの固定スナップショットでは、参照Resolverはオブジェクト射影に全体索引を検証して使い、派生依存の循環や古さをメタデータで確認する。データセット表示ではさらに所属条件と列を検査し、選択した正本と索引の一致を確かめ、宣言されたCSVを公開側と同じ規則で読む。ハッシュの対象はobject.jsonだけなので、CSVも必ず同じスナップショットから取得する。索引が壊れていればエラーとする。索引がない場合と公開時は全件検証を行う。
 
 追記形式のデータセットでは全ファイルの記述子をメタデータに含める。再利用時は認可範囲とサイズ・ハッシュの一致を確認する。宣言された行数に基づく範囲取得は、同じ検証済みスナップショットに限る。一部を取得しても未取得ファイルや全体集計は検証できない。

@@ -30,6 +30,8 @@
     "brain:relation-types-v1",
     "brain:edge-evidence-v1",
     "brain:property-evidence-v1",
-    "brain:web-links-v1"
+    "brain:web-links-v1",
+    "brain:products-v1",
+    "brain:transactions-v1"
   ]
 }

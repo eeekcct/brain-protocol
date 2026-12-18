@@ -6,11 +6,11 @@ Declare exact spec revision, profiles, supported features/media/views and eviden
 |---|---|
 | Reader | Version, stable ID resolution, active listing, basic search, visibility boundary, text or safe metadata fallback, report unsupported/partial/reduced coverage |
 | Writer | Preserve IDs, revisions, unknown optional extensions and canonical content; validate paths/references; reject unknown required features; atomic publication |
-| Maintainer | Writer plus policy, reconciliation, rotating review, staged changes, expected revision/protection checks, defer unknown loss, actual outcome evidence |
+| Maintainer | Writer plus policy, reconciliation, impact review, staged changes, expected revision/protection checks, defer unknown loss, actual outcome evidence |
 
 Graph, timeline, bookshelf, table, chart, map, gallery and page rendering are optional capabilities; list them and implement fallback when unsupported. A page can fall back to an ordered list of section links. No AI algorithm or UI layout is prescribed. Shared cases in conformance/cases.json describe language-neutral mutations of the synthetic fixture and expected validation outcomes. Python is a limited reference runner, not a profile certificate. Authorization, semantic preservation, factual correctness and actual atomicity need separate evidence.
 
-[Extended views](views.md) and semantic profiles are optional reader capabilities; declare supported names and versions. Writers preserve unknown third-party profiles. Maintainers using ingestion state apply its atomic cursor and retry contract. conformance/view-cases.json provides expected metric and UTC rollup results; passing these cases does not certify rendering or source authorization.
+[Extended views](extensions/views.md) and semantic profiles are optional reader capabilities; declare supported names and versions. Writers preserve unknown third-party profiles. Maintainers using ingestion state apply its atomic cursor and retry contract. conformance/view-cases.json provides expected metric and UTC rollup results; passing these cases does not certify rendering or source authorization.
 
 Named projections and portable indexes are optional capabilities. A writer publishing an index must verify its complete exact projection of canonical objects. A reader using an index verifies hashes and coverage and reports fallback/partial results; network reuse and authorization need separate evidence. Reference tests cover shard generation, stale entries, corruption, incremental reuse candidates, named projections and entry references, not actual network request counts.
 
@@ -34,7 +34,7 @@ Declare the operations implemented under each role. The following dependencies a
 
 The Python tests generate synthetic multi-level trees. An independent Node.js probe reads a mapped ID by hash and seeks an ordered catalog row by count, checking byte identities. This exercises two cross-language reads. It does not certify a complete Reader or Writer. The optional scale experiment measures distinct local file sizes and new directory pages. It does not measure network latency, device performance or total repository growth.
 
-For `brain:entity-graph-v1` declare support for validation, [one-hop reads](entity-graph.md), mention resolution and optional metrics separately. Exercise [the fixture](../examples/entity-graph) across flat, indexed and paged storage.
+Declare [domain extensions](extensions/README.md), [graph queries](query/graph.md), mention resolution and running metrics separately. Validate feature dependencies, reject undeclared use, and compare results across flat, indexed and paged storage.
 
 Report [linked graph](linked-graph.md) support separately for roles, evidence, traversal, window reads, external link validation and external resolution. Exercise the synthetic linked-graph and linked-catalog examples. The optional `python conformance/graph_index_scale.py` probes synthetic indexes on local storage. It measures neither network nor device performance.
 

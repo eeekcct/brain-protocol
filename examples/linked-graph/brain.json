@@ -17,6 +17,8 @@
     "brain:entity-graph-v1",
     "brain:relation-types-v1",
     "brain:edge-evidence-v1",
-    "brain:external-links-v1"
+    "brain:external-links-v1",
+    "brain:creative-works-v1",
+    "brain:publishing-v1"
   ]
 }

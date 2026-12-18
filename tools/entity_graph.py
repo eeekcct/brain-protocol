@@ -4,6 +4,7 @@ from decimal import Decimal
 from hashlib import sha256
 from urllib.parse import urlsplit
 
+from domains import CREATIVE_ROLES, TRANSFERS, check_domains
 from exact import when
 
 FEATURE = 'brain:entity-graph-v1'
@@ -11,7 +12,7 @@ EXTERNAL = 'brain:external-links-v1'
 EXTERNAL_PROFILE = 'brain:external-links'
 EVIDENCE = 'brain:edge-evidence-v1'
 TYPED = 'brain:relation-types-v1'
-SEMANTIC_ROLES = {'brain:' + k for k in ('based-on', 'lead', 'character-of', 'about', 'uses', 'lists')}
+SEMANTIC_ROLES = CREATIVE_ROLES | {'brain:about', 'brain:uses'}
 EVENT = 'brain:event'
 ENTITY = 'brain:entity'
 PROPERTIES = 'brain:properties'
@@ -23,7 +24,6 @@ MENTIONS = 'brain:mentions'
 NEW_PROFILES = {EVENT, PROPERTIES, MENTIONS}
 EVENT_ROLES = {'actor', 'item', 'instrument', 'place', 'from', 'to'}
 ROLES = {'brain:' + r for r in EVENT_ROLES | {'instance-of', 'manufacturer', 'candidate'}}
-TRANSFERS = {'purchase', 'sale', 'transfer'}
 CONTEXT = 'brain:entity-context-v1'
 CONTEXT_ROLES = {'brain:configuration-of', 'brain:component', 'brain:seller',
                  'brain:provider', 'brain:located-in', 'brain:implemented-in'}
@@ -170,22 +170,6 @@ def applies(evidence, point):
             and ('valid_until' not in evidence or point < when(evidence['valid_until'])))
 
 
-def confirmed_use(edge, at):
-    return confirmed_evidence(edge.get('evidence'), at)
-
-
-def confirmed_evidence(evidence, at=None):
-    if evidence is None:
-        return True
-    proof = evidence['provenance']
-    if ('condition' in evidence or proof['review'] != 'confirmed'
-            or proof['assertion'] not in ('statement', 'observation')):
-        return False
-    if 'valid_from' in evidence or 'valid_until' in evidence:
-        return bool(at and applies(evidence, when(at)))
-    return True
-
-
 def section(obj):
     """Classify only within an opted-in snapshot. Plain notes stay separate."""
     if profile(obj, EVENT):
@@ -244,6 +228,7 @@ def check_context(obj, resolve, indexed):
 
 
 def check_graph(obj, resolve, manifest, *, indexed=False):
+    check_domains(obj, manifest)
     check_details(obj, manifest)
     check_external(obj, manifest)
     check_evidence(obj, resolve, manifest, indexed)
@@ -313,8 +298,8 @@ def check_graph(obj, resolve, manifest, *, indexed=False):
                     Decimal(price['amount']) >= 0, 'invalid transaction price')
         if 'brain:distance' in values:
             distance = values['brain:distance']
-            require(event == 'run' and distance.get('unit') == 'm' and
-                    Decimal(distance['number']) >= 0, 'invalid run distance')
+            require(event and distance.get('unit') == 'm' and
+                    Decimal(distance['number']) >= 0, 'invalid event distance')
 
 
 def locate(text, anchor):

@@ -21,11 +21,6 @@ An optional object `profiles` maps namespaced IDs to {version, data}. IDs use th
 | measurement | dataset | value_field must be numeric and have a unit |
 | geo-spatial | dataset | numeric latitude and longitude columns in degree, WGS84 |
 | activity | record | kind label, not domain-specific storage |
-| architecture | concept, project | relations and content supply the structure |
-| book | work | ordered editions and chapters |
-| model-3d | asset | declared media supplies model bytes |
-| comparison | dataset | typed rows and comparable units |
-| learning-path | collection | depends_on relations express prerequisites, not proof of mastery |
 | taxonomy | concept, collection | tags, aliases and part_of relations; do not merge ambiguous terms |
 
 Annotation selectors are anchored to the declared revision and path. Match exact quote and any supplied context without silently selecting one of multiple matches. An absent historical revision, changed text, ambiguous anchor or unavailable authorized body produces an unresolved annotation, not a guessed highlight. Do not send quote or content to external services implicitly. This is a small text-quote subset inspired by Web Annotation; other selector kinds are future work.

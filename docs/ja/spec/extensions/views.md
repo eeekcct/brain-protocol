@@ -1,6 +1,19 @@
-# Extended views — 0.1.0-draft
+# 任意のビューの意味
 
 既存Collection/Pageを使う任意Reader能力。入力の意味を規定し、レイアウト・スクリプト・外部取得は規定しない。未対応は理由付き一覧・メタデータ・安全なリンクへ。認可、ライフサイクル、縮約状態を適用。不明・部分・空・古いを区別。イベント日時欠損を保存更新日で代用しない。
+
+| View kind | 意味と対象 |
+|---|---|
+| list | 汎用一覧。常にフォールバック可能 |
+| graph | 対象と参照関係。許可済みノードのみ |
+| timeline | 指定の日時fieldがあるObjectを並べる |
+| bookshelf | workだけを棚へ表示。作品・版・章の順序を維持 |
+| table | datasetの型付き列と行を表示 |
+| chart | datasetの x/y列を用いて可視化。数値単位を保持 |
+| map | datasetの緯度・経度列で点を表示（WGS84度）。経路はrouteを使用 |
+| gallery | assetとcover/attachmentの対応画像を表示 |
+
+viewsは順序付きの `{kind,label,...}`。任意の安定idは同一collection内で一意。table/chart/mapにはdataset ID、chartにはx/y、mapにはlatitude/longitudeを指定する。指定datasetはquery結果に含まれる必要がある。timelineには date_field と任意の history_of（対象ID）。[Compaction](../compaction.md)の保持範囲に従う。対応していないviewは一覧に戻り、理由を表示する。表示ヒントにレイアウト、UI色、画面遷移、特定アプリの識別子は含めない。
 
 | kind | 入力契約 |
 |---|---|
@@ -20,16 +33,10 @@
 | diff | 選択内のleft/right ID・revision。利用可能な許可済みprimaryを比較。現行版で代用しない |
 | rollup-chart | datasetのaggregate指定による暦バケット集計（count以外は数値列） |
 
-## 決定的な集計
-
-metricのcountは非null数、他は数値列のsum/min/max/mean。非nullなしはcount=0、他null。countの単位1、他は列単位を継承。平均の平均や異なる単位の混合をしない。meanはsum/count。結果はcountとrows（全入力行）を含む。演算はCSV順の有限binary64、非有限中間/結果を拒否、負のゼロを正規化。絶対値9007199254740991超の整数は数値集計未対応、原本保持。参照Resolverは10万行超を明示拒否し、他Readerは上限を明示できる。
-
-rollup-chart.aggregateはdatetime列time_field、interval(day/month/year)、timezone、field、operation。timezoneは `UTC` または `Asia/Tokyo` のような対応済みの地域形式のIANA識別子とする。公開時に識別子を検証する。タイムゾーン規則の対応は集計ごとに判断し、未対応の集計は実行せず、独立した結果を引き続き利用できる。各時刻を指定地域の現地時刻に変換してから暦で区切り、結果に地域名を含める。未対応の地域はエラーとし、端末の時刻やUTCで代用しない。タイムゾーンデータの規則が結果に影響する場合はその版もキャッシュの識別に含める。YYYY-MM-DD、YYYY-MM、YYYYの昇順、日時欠損は除外数を記録。空期間を作らず日付から完全性を推定しない。各区間はmetric規則。明示的に派生データとして保存しない限り一時結果。参照Resolverはデータを計算する。描画は対象外。GeoJSON、UCUM、glTF、Web Annotation、Vega-Liteの完全互換性は未規定。
+指標と暦集計には[集計クエリ](../query/aggregates.md)を適用する。
 
 ## 地図と経路の区切り
 
 map・route・brain:geo-spatialの緯度と経度は、単位degreeの異なる数値列を指定する。0は有効。WGS84で緯度は−90〜90、経度は−180〜180の両端を含む。欠損または範囲外なら点を除外し、経路を切る。CSVの型違反は検証エラーとする。
 
 routeは文字列型の列を `segment_by` に指定できる。未対応の閲覧側はその経路を線で結んではならない。理由を示して個々の点を表示してよい。時刻欠損行を除き、時刻順（同時刻はCSV順）に並べてから、隣接する有効な点の区間名が同じで空でない場合だけつなぐ。区間名が欠けた点は単独で表示する。途中で切れた区間は同名でも再接続しない。連続した1回の記録では指定を省略できる。
-
-参照Resolverは `rows`、`missing_time`、時刻による除外後の `missing_coordinates`、`segments` を返す。点はCSVデータ行の0始まりの番号 `row`、`lat`、`lon` を持つ。地図は時刻で絞らずCSV順で各点を単独の区間にする。参照実装の行数上限も適用する。

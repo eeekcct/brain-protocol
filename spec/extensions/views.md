@@ -1,6 +1,19 @@
-# Extended views — 0.1.0-draft
+# Optional view semantics
 
 These are optional reader capabilities using the existing collection/page model. They specify input meaning, not layout, scripts or external fetches. Unsupported view or media falls back to list, metadata or safe links with a reason. Apply authorization, lifecycle and reduced history before resolution. Unknown, partial, empty and stale differ. Readers MUST NOT substitute storage modification times for missing event dates.
+
+| View kind | Meaning |
+|---|---|
+| list | Generic list; mandatory fallback |
+| graph | Selected objects and authorized relations |
+| timeline | Objects with the specified time field |
+| bookshelf | Works only; preserve edition and chapter order |
+| table | Typed dataset rows and columns |
+| chart | Dataset x/y columns with units |
+| map | WGS84 latitude/longitude point coordinates; use route for paths |
+| gallery | Image assets and image covers or attachments |
+
+Views are ordered `{kind,label,...}` entries with optional stable `id`, unique within the collection. Table/chart/map specify a dataset ID; chart specifies x/y; map specifies latitude/longitude; the dataset must be included by the collection query. Timeline specifies date_field and optional history_of (subject ID); follow [Compaction](../compaction.md) coverage rules. Unsupported views fall back to a list with a reason. Presentation hints do not prescribe layouts, colors, navigation or particular application identifiers.
 
 | kind | Source and contract |
 |---|---|
@@ -20,16 +33,10 @@ These are optional reader capabilities using the existing collection/page model.
 | diff | left/right object and revision references in selected set; compare available authorized primary content, otherwise explicit unavailable; never substitute current revision |
 | rollup-chart | Dataset with aggregate declaration, calendar bucket and aggregation field (numeric except count) |
 
-## Deterministic metrics and rollups
-
-metric uses count (non-null values), sum, min, max or mean. Except count, field MUST be numeric; sum/min/max/mean over no non-null values yield null. Count yields 0 and unit 1, other results inherit field unit. Do not average averages or combine different units. Mean is sum divided by count, not an independently weighted mean. Output includes count (non-null) and rows (all input rows). Arithmetic uses finite binary64 in CSV order; reject non-finite intermediate or final values, normalize negative zero. Integers outside the safe binary64 integer range (absolute value > 9007199254740991) are unsupported for numeric aggregation; preserve raw data. The reference resolver imposes a 100,000 row limit and fails explicitly beyond it; readers may use different disclosed limits.
-
-rollup-chart.aggregate has time_field (datetime column), interval (day/month/year), timezone, field, operation. The timezone MUST be `UTC` or a supported region-style IANA identifier such as `Asia/Tokyo`. Timezone rules are a capability of the specific rollup. Publication validates identifiers. A reader without the relevant rules MUST decline that computation and can still resolve independent results. Convert each instant to that zone before computing the calendar key. Report the zone. Reject unavailable zones without substituting device time or UTC. Include the timezone database version in cache identity when its rules affect results. Output bucket keys YYYY-MM-DD, YYYY-MM or YYYY, sorted ascending; missing timestamps excluded and counted separately. Do not invent empty buckets or infer completeness from dates. Each bucket uses the metric rules. The output is ephemeral unless explicitly stored as derived data with source revision and recipe. The reference resolver computes data results. Rendering is outside its scope. GeoJSON, UCUM, glTF, Web Annotation and Vega-Lite are useful future format integrations; this draft does not claim full compatibility.
+Metrics and rollups follow [aggregate queries](../query/aggregates.md).
 
 ## Maps and route boundaries
 
 Map, route and brain:geo-spatial latitude and longitude MUST reference distinct numeric degree columns. Keep zero. Valid WGS84 ranges are −90 to 90 and −180 to 180 inclusive. A missing or out-of-range coordinate omits the point and breaks a route. Malformed typed CSV fails validation.
 
 A route MAY specify a string column in `segment_by`. Readers unable to honor this field MUST decline connected paths for this view. They may offer separate points with a reason. After excluding rows without an order timestamp and sorting by instant with CSV order for ties, connect adjacent valid rows only if their segment values are equal and nonempty. A missing label isolates that point. Never reconnect a previous segment across a break. Omit the field for a single continuous recording.
-
-The reference resolver returns `rows`, `missing_time`, `missing_coordinates` (among time-eligible rows) and `segments`. Points contain zero-based CSV data row number `row`, `lat` and `lon`. Maps use singleton segments in CSV order without a time filter. The reference row limit also applies here.

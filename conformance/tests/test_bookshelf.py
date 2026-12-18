@@ -11,7 +11,8 @@ from jsonschema.exceptions import ValidationError
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
 from build_index import build, read_index, read_preview
-from projections import resolve_projection, work_labels
+from projections import resolve_projection
+from recipes.local_search import work_labels
 from validate import validate, compare, load, check_plan
 from view_resolver import resolve_view
 
@@ -156,7 +157,7 @@ class Bookshelf(unittest.TestCase):
         new = self.root.parent / 'relocated'
         shutil.copytree(old, new)
         manifest = load(new / 'brain.json')
-        manifest.update(required_features=['brain:object-roots-v1'],
+        manifest.update(required_features=manifest['required_features'] + ['brain:object-roots-v1'],
                         object_roots={'measurements':'tables', 'storage':'notes'})
         for ident, folder in manifest['object_roots'].items():
             (new / folder).mkdir()

@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from build_index import build, digest, metadata, read_index
 from entity_graph import ENTITY, EVENT, FEATURE, MENTIONS, PROPERTIES, locate, resolve_mentions
 from neighborhood import Neighborhood
+from running import running_usage
 from paged import convert
 from validate import compare, load, validate
 
@@ -103,8 +104,8 @@ class EntityGraphTests(unittest.TestCase):
         self.assertEqual([r['id'] for r in expected['items']],
                          ['sell-1', 'run-2', 'run-1', 'buy-1', 'model-a'])
         usage = dict(uses=2, runs=2, measured_runs=2, meters='10000', unconfirmed=0)
-        self.assertEqual(graph.usage('watch-1'), usage)
-        self.assertIsNone(graph.usage('watch-2')['meters'])
+        self.assertEqual(running_usage(graph, 'watch-1'), usage)
+        self.assertIsNone(running_usage(graph, 'watch-2')['meters'])
         self.assertEqual(len(graph.query('model-a', direction='in')['items']), 2)
         build(self.root)
         validate(self.root)
@@ -115,15 +116,15 @@ class EntityGraphTests(unittest.TestCase):
         with patch('neighborhood.verified', side_effect=AssertionError('eager object fetch')):
             indexed = Neighborhood(self.root)
             self.assertEqual(indexed.query('watch-1'), expected)
-        self.assertEqual(indexed.usage('watch-1'), usage)
+        self.assertEqual(running_usage(indexed, 'watch-1'), usage)
         packed = self.base / 'packed'
         convert(self.root, packed)
         paged = Neighborhood(packed)
         self.assertEqual(paged.query('watch-1'), expected)
-        self.assertEqual(paged.usage('watch-1'), usage)
+        self.assertEqual(running_usage(paged, 'watch-1'), usage)
         self.path('run-1').write_text('{}')
         with self.assertRaisesRegex(ValueError, 'mismatch'):
-            indexed.usage('watch-1')
+            running_usage(indexed, 'watch-1')
 
     def test_caller_edits_do_not_rewrite_the_snapshot(self):
         packed = self.base / 'packed'
@@ -141,15 +142,15 @@ class EntityGraphTests(unittest.TestCase):
                 self.assertEqual(again['target']['entity']['kind'], 'item')
                 self.assertEqual(again['items'][0]['id'], 'run-2')
                 self.assertEqual(again['next_cursor'], page['next_cursor'])
-                self.assertEqual(graph.usage('watch-1')['meters'], '10000')
+                self.assertEqual(running_usage(graph, 'watch-1')['meters'], '10000')
 
     def test_usage_rejects_invalid_quantities_even_without_publication_check(self):
         for change in [dict(unit='km'), dict(number='-1')]:
             with self.subTest(change=change):
                 self.change('run-1', lambda o: o['profiles'][PROPERTIES]['data']['values'].update(
                     {'brain:distance': {'unit': 'm', 'number': '6', **change}}))
-                with self.assertRaisesRegex(ValueError, 'invalid run distance'):
-                    Neighborhood(self.root).usage('watch-1')
+                with self.assertRaisesRegex(ValueError, 'invalid event distance'):
+                    running_usage(Neighborhood(self.root), 'watch-1')
 
     def test_group_before_page_and_filter(self):
         graph = Neighborhood(self.root)
@@ -191,7 +192,7 @@ class EntityGraphTests(unittest.TestCase):
         self.change('run-2', change_distance)
         compare(EXAMPLE, self.root)
         graph = Neighborhood(self.root)
-        self.assertEqual(graph.usage('watch-1')['meters'], '11000')
+        self.assertEqual(running_usage(graph, 'watch-1')['meters'], '11000')
         self.assertEqual(self.path('watch-1').read_bytes(), before)
         with self.assertRaisesRegex(ValueError, 'cursor'):
             graph.query('watch-1', cursor=old)
@@ -200,12 +201,12 @@ class EntityGraphTests(unittest.TestCase):
         self.change('run-1', lambda o: o['relations'][1].update(type='references'))
         self.change('run-2', lambda o: o['profiles'].pop(PROPERTIES))
         graph = Neighborhood(self.root)
-        self.assertEqual(graph.usage('watch-1'),
+        self.assertEqual(running_usage(graph, 'watch-1'),
                          dict(uses=1, runs=1, meters=None, measured_runs=0, unconfirmed=0))
         self.change('run-2', lambda o: o['provenance'].update(review='disputed'))
-        self.assertEqual(Neighborhood(self.root).usage('watch-1')['unconfirmed'], 1)
+        self.assertEqual(running_usage(Neighborhood(self.root), 'watch-1')['unconfirmed'], 1)
         self.change('run-2', lambda o: o.update(status='archived'))
-        self.assertEqual(Neighborhood(self.root).usage('watch-1')['unconfirmed'], 0)
+        self.assertEqual(running_usage(Neighborhood(self.root), 'watch-1')['unconfirmed'], 0)
 
     def test_redirect_dedup_and_instance_identity(self):
         self.change(None, lambda m: m['objects'].append('alias'))
@@ -213,7 +214,7 @@ class EntityGraphTests(unittest.TestCase):
         self.path('alias').write_text(json.dumps(dict(id='alias', type='redirect', target='watch-1', revision=1)))
         self.change('run-1', lambda o: o['relations'].append(dict(type='brain:instrument', target='alias')))
         validate(self.root)
-        self.assertEqual(Neighborhood(self.root).usage('alias')['uses'], 2)
+        self.assertEqual(running_usage(Neighborhood(self.root), 'alias')['uses'], 2)
         self.path('watch-1').write_text(json.dumps(dict(id='watch-1', type='redirect', target='model-a', revision=2)))
         self.path('alias').write_text(json.dumps(dict(id='alias', type='redirect', target='model-a', revision=2)))
         with self.assertRaisesRegex(ValueError, 'transfer'):

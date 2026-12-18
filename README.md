@@ -4,35 +4,13 @@ An open draft specification for maintaining, distilling, and presenting personal
 
 **Status:** 0.1.0-draft; experimental and subject to incompatible changes. English is authoritative. [日本語版](docs/ja/README.md).
 
-## Specification
+## Specification and guides
 
-- [Core](spec/core.md): identity, objects, provenance, relations.
-- [Maintenance](spec/maintenance.md): distillation, consolidation, pruning, transactions, review.
-- [Presentation](spec/presentation.md): discovery, collections, search, books, charts, maps.
-- [Migration](spec/migration.md): non-destructive adoption of existing repositories.
-- [Storage](spec/storage.md): portable file binding.
-- [Compaction](spec/compaction.md): retention, protected units and coverage.
-- [Conformance](spec/conformance.md): profiles and shared cases.
-- [Specification index](SPEC.md), [release policy](RELEASES.md), [implementations](implementations.md).
-
-- [Profiles](spec/profiles.md)
-- [Lifecycle](spec/lifecycle.md)
-- [Ingestion](spec/ingestion.md)
-- [Paged storage](spec/paging.md)
-- [Derivation and projection](spec/derivation.md)
-- [Extended views](spec/views.md)
-- [Entry points and projections](spec/projections.md)
-- [Index and synchronization](spec/index.md)
-- [Compatibility and unavailable data](spec/compatibility.md)
-- [Classification and taxonomy](spec/taxonomy.md)
-- [Entities, events and neighborhoods](spec/entity-graph.md)
-- [Subjects, configurations and personal history](spec/entity-context.md)
-- [Subject descriptions, web links and property evidence](spec/reference-details.md)
-- [Typed relations, evidence, traversal and cross-Brain references](spec/linked-graph.md)
-
-Compaction, composite pages, profiles, lifecycle, ingestion, derivation and extended views are normative draft contracts. The reference resolver implements object projections, metrics, calendar rollups, map points and route segments; it is not a renderer. The validator is not a semantic reviewer or authorization engine.
-
-For efficient reading, the writer builds optional [projection catalogs](spec/index.md#optional-projection-catalogs) and can [pack consecutive chapters](spec/presentation.md#packing-local-chapters) into verified UTF-8 files. The draft adds required byte ranges for local chapters. Pin the matching revision for readers and writers.
+- [Specification map](SPEC.md) covers shared data, storage, maintenance and queries.
+- [Extension registry](spec/extensions/README.md) lists publishing, products, transactions, creative works and running.
+- **Breaking draft change.** Pin reader and writer revisions and follow the [migration guide](guides/migration.md).
+- [Authoring](guides/authoring.md) and [reader examples](guides/readers.md) illustrate local choices.
+- [Release policy](RELEASES.md) and [implementation status](implementations.md).
 
 ## Try it
 
@@ -42,7 +20,8 @@ Use Python 3.10+ with the dependencies in requirements.txt. The interoperability
 python -m pip install -r requirements.txt
 python tools/validate.py examples/demo --changeset examples/changeset.json
 python tools/validate.py examples/entity-graph
-python tools/neighborhood.py examples/entity-graph watch-1 --usage
+python tools/neighborhood.py examples/entity-graph watch-1
+python tools/running.py examples/entity-graph watch-1
 python tools/validate.py examples/entity-context
 python tools/neighborhood.py examples/entity-context board --direction in --role brain:item --event-kind purchase --actor jo
 python tools/neighborhood.py examples/entity-context setup --role brain:component
@@ -60,7 +39,7 @@ python tools/paged.py unpack /tmp/brain-paged /tmp/brain-flat
 python conformance/paging_scale.py
 ```
 
-The [bookshelf fixture](examples/bookshelf) demonstrates source and lead tags, optional [object roots](spec/storage.md) and [local chapters](spec/presentation.md). The two storage features require explicit reader support. Tags and [index preview](spec/index.md) work with the existing layout.
+The [bookshelf fixture](examples/bookshelf) demonstrates source and lead tags, optional [object roots](spec/storage.md) and [local chapters](spec/extensions/publishing.md). Works require the publishing extension. The two storage features require explicit reader support. Tags and [index preview](spec/index.md) work with the existing layout.
 
 `schema/` contains JSON Schema 2020-12 definitions. `examples/demo/` is synthetic. `tools/validate.py` checks structure, references, local paths, books and datasets. Use `--before BASE` for conservative snapshot comparison; this is not a transaction executor or authorization check. It cannot establish factual correctness, semantic equivalence, consent, authorization, encryption, or verified erasure. Portable snapshot/index synchronization semantics are specified; network APIs, transport implementation, a full viewer and a distillation engine are out of scope.
 

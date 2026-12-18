@@ -13,6 +13,7 @@ from build_index import build, encoded, read_index
 from entity_graph import (ENTITY, FEATURE, PROPERTIES, PROPERTY_EVIDENCE, PROPERTY_PROFILE,
                           WEB_LINKS, WEB_PROFILE, profile, property_evidence, web_links)
 from neighborhood import Neighborhood
+from running import running_usage
 from paged import convert
 from validate import compare, load, validate
 
@@ -163,5 +164,5 @@ class ReferenceDetails(unittest.TestCase):
         path.write_bytes(encoded(obj))
         validate(root)
         build(root)
-        self.assertEqual(Neighborhood(root).usage('watch-1'),
+        self.assertEqual(running_usage(Neighborhood(root), 'watch-1'),
                          dict(uses=2, runs=2, measured_runs=1, meters='4000', unconfirmed=0))

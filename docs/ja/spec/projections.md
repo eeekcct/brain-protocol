@@ -24,7 +24,7 @@ collection.data.projectionsは任意の一意ID付き有界定義。宣言的な
 
 objectsはquery選択→sort→limit→groupと項目選択の順。projection.sortがquery.sortに優先、双方なしはID昇順。Presentationの文字/時刻・欠損末尾・同値ID規則。limitはgroup前の全体上限（指定時1〜10000）で完全性の意味ではない。select既定はtitle/type/status/revision、idは常に出力し選択欠損値はnull（classificationsのみ直接所属記録なしの場合[]）。selectはスキーマ列挙のみ、shelfはwork.data.shelfを表す。任意JSON path式なし。group_byはtype/status/shelf/category。groupはkey（文字列/null）と順序付き所属ID、key文字昇順・null末尾。items内でObjectを複製しない。category groupは複数所属を許容。出力はkind, source（collection ID/revision）, matched（limit前）, returned, items, stale_ids、任意groups。stale_idsは派生が古い出力Objectを示す。派生collection自体は最新であること。結果はcollection revisionだけでなく認可済みsnapshotに依存。部分範囲を明示し、権限外件数を漏らさない。
 
-metric/rollupは[Extended views](views.md)の演算・単位・指定タイムゾーンの暦・制限・欠損規則を厳密に再利用。独立出力kindはmetric/rollup、sourceは正本dataset ID/revision。1定義1集計。複数定義は同じdatasetバイトを再利用可。
+metric/rollupは[集計クエリ](query/aggregates.md)の演算・単位・指定タイムゾーンの暦・制限・欠損規則を厳密に再利用。独立出力kindはmetric/rollup、sourceは正本dataset ID/revision。1定義1集計。複数定義は同じdatasetバイトを再利用可。
 
 ## Viewと事前計算
 

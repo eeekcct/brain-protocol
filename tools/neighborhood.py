@@ -3,13 +3,11 @@ import argparse
 from collections import defaultdict
 from copy import deepcopy
 from datetime import date, timezone
-from decimal import Decimal, localcontext
 from pathlib import Path
 
 from build_index import digest, encoded, metadata, read_index
 from entity_graph import (CONTEXT, ENTITY, EVENT, PROPERTIES, SECTIONS, section as context_section,
-                          check_graph, confirmed_use, confirmed_evidence,
-                          applies, enabled, profile, property_evidence, require, web_links)
+                          applies, check_graph, enabled, profile, property_evidence, require, web_links)
 from exact import dumps, when
 from page_tree import verified
 from storage import check_layout, object_path
@@ -68,7 +66,7 @@ class Neighborhood:
             if obj['type'] == 'redirect':
                 self.resolve(ident)
                 continue
-            if self.context and 'index' not in self.manifest:
+            if 'index' not in self.manifest:
                 check_graph(obj, self.resolve, self.manifest)
             for edge in obj.get('relations', []):
                 other = self.resolve(edge['target'])['id']
@@ -222,42 +220,6 @@ class Neighborhood:
                 row['evidence'] = evidence[key]
         return deepcopy(result)
 
-    def usage(self, ident):
-        """Optional metric over the entire active neighborhood, never a single page."""
-        target = self.resolve(ident)
-        require(self.current(target), 'stale derived target')
-        count = runs = unconfirmed = 0
-        distances = []
-        for _, _, obj in self.neighbors(target['id'], 'in', {'brain:instrument'}, {'use', 'run'}):
-            record = self.canonical(obj['id'])
-            # Flat and indexed records already passed the object schema above.
-            # Paged headers have only been checked against their file digests.
-            if self.paged:
-                check('object', record)
-            check_graph(record, self.resolve, self.manifest)
-            evidence = record.get('provenance', {})
-            instrument = next(r for r in record['relations'] if r['type'] == 'brain:instrument'
-                              and self.resolve(r['target'])['id'] == target['id'])
-            if (not confirmed_use(instrument, profile(record, EVENT).get('at'))
-                    or evidence.get('review') != 'confirmed'
-                    or evidence.get('assertion') not in ('statement', 'observation')):
-                unconfirmed += 1
-                continue
-            count += 1
-            if profile(record, EVENT)['kind'] == 'run':
-                runs += 1
-                distance = profile(record, PROPERTIES).get('values', {}).get('brain:distance')
-                proof = property_evidence(record).get('brain:distance')
-                if distance is not None and confirmed_evidence(proof):
-                    distances.append(distance['number'])
-        total = None
-        if distances:
-            with localcontext() as ctx:
-                ctx.prec = 2 * max(map(len, distances)) + len(str(len(distances)))
-                total = format(sum(map(Decimal, distances)), 'f')
-        return dict(uses=count, runs=runs, measured_runs=len(distances), meters=total,
-                    unconfirmed=unconfirmed)
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -273,7 +235,6 @@ def main():
     parser.add_argument('--zone', default='UTC')
     parser.add_argument('--edge', nargs=2, metavar=('ROLE', 'TARGET'))
     parser.add_argument('--at', help='instant for --edge interval check')
-    parser.add_argument('--usage', action='store_true', help='compute full usage independently of filters')
     parser.add_argument('--details', action='store_true', help='include canonical subject details')
     args = parser.parse_args()
     graph = Neighborhood(args.root)
@@ -285,8 +246,6 @@ def main():
     result = graph.query(args.id, direction=args.direction, roles=args.role, event_kinds=args.event_kind,
                          limit=args.limit, cursor=args.cursor, zone=args.zone,
                          section=args.section, actor=args.actor)
-    if args.usage:
-        result['usage'] = graph.usage(args.id)
     if args.details:
         result['details'] = graph.details(args.id)
     print(dumps(result))

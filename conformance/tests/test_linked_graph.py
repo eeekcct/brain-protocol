@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from build_index import build
 from entity_graph import TYPED
 from neighborhood import Neighborhood
+from running import running_usage
 from validate import compare, load, validate
 
 
@@ -43,11 +44,12 @@ class LinkedGraph(unittest.TestCase):
             validate(self.root)
 
     def test_no_implicit_reinterpretation(self):
+        self.edit(None, lambda m: m['required_features'].remove('brain:creative-works-v1'))
         self.edit(None, lambda m: m['required_features'].remove(TYPED))
         validate(self.root)
         old = self.base / 'old'
         shutil.copytree(self.root, old)
-        self.edit(None, lambda m: m['required_features'].append(TYPED))
+        self.edit(None, lambda m: m['required_features'].extend([TYPED, 'brain:creative-works-v1']))
         with self.assertRaisesRegex(ValueError, 'opaque relation'):
             compare(old, self.root)
         self.edit(None, lambda m: m['required_features'].remove('brain:entity-graph-v1'))
@@ -55,6 +57,7 @@ class LinkedGraph(unittest.TestCase):
             validate(self.root)
 
     def test_opaque_edge_preserves_its_evidence(self):
+        self.edit(None, lambda m: m['required_features'].remove('brain:creative-works-v1'))
         self.edit(None, lambda m: m['required_features'].remove(TYPED))
         old = self.base / 'old'
         shutil.copytree(self.root, old)
@@ -129,6 +132,6 @@ class LinkedGraph(unittest.TestCase):
             edge['evidence'] = dict(provenance=dict(o['provenance'], review='disputed'))
         self.edit('run-1', dispute)
         build(self.root)
-        totals = Neighborhood(self.root).usage('watch-1')
+        totals = running_usage(Neighborhood(self.root), 'watch-1')
         self.assertEqual(totals['unconfirmed'], 1)
         self.assertEqual(totals['meters'], '4000')  # The second run remains confirmed.

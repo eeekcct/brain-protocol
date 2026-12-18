@@ -23,8 +23,6 @@ Declare `brain:property-evidence-v1` and `brain:entity-graph-v1` for `brain:prop
 
 Each entry requires [Core provenance](core.md), including assertion, review and one or more sources. Apply the same reference and revision checks as for object sources. Keep object-level provenance wherever required. Optional nonblank `label` describes the property and `condition` states its applicability, such as the band fitted during weighing. Show the condition and any dispute with the value. Preserve distinct stable variants with separate keys. Use separate claims for independently changing or contested accounts.
 
-For [usage metrics](entity-graph.md) with evidence on `brain:distance`, include the distance only for a confirmed observation or statement without a condition. Otherwise omit it from both the sum and measured count. This restriction leaves the event and instrument checks and eligible run count intact. Values without individual evidence retain the existing metric rules.
-
 ## Verification and maintenance
 
 Optional `verified_at` is an RFC 3339 instant with offset, no later than the owner's `updated_at`. On a link it records checking the destination for that purpose. On a property it records checking that value under the stated conditions against its sources. Neither implies confirmation, current validity or a check of the whole object. Omit unknown times. Never substitute import or formatting time.
@@ -34,10 +32,3 @@ Reassess evidence when a value, condition or source changes. A changed value or 
 ## Reading and testing
 
 Keep both profile payloads out of [index metadata](index.md). Retrieve the authorized canonical object for details. A missing canonical read is unavailable. Never infer an empty property list from an index. Do not inherit properties via graph traversal.
-
-The [synthetic example](../examples/reference-details/objects/clock/object.json) shows a watch with a conditional mass, a local handbook citation and an unsourced individual property. The reference graph reader returns primary file declarations, links and values paired with available evidence. It reads no remote pages.
-
-```sh
-python tools/validate.py examples/reference-details
-python tools/neighborhood.py examples/reference-details clock --details
-```

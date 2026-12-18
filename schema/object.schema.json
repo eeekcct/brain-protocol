@@ -403,6 +403,7 @@
         "profiles": {
           "type": "object",
           "propertyNames": {
+            "not": { "enum": ["brain:architecture", "brain:book", "brain:model-3d", "brain:comparison", "brain:learning-path"] },
             "type": "string",
             "pattern": "^[a-z][a-z0-9.-]*:[a-z][a-z0-9.-]*$(?![\\s\\S])"
           },
@@ -816,101 +817,6 @@
                   "required": [
                     "kind"
                   ],
-                  "additionalProperties": false
-                }
-              },
-              "required": [
-                "version",
-                "data"
-              ],
-              "additionalProperties": false
-            },
-            "brain:architecture": {
-              "type": "object",
-              "properties": {
-                "version": {
-                  "const": 1
-                },
-                "data": {
-                  "type": "object",
-                  "properties": {},
-                  "required": [],
-                  "additionalProperties": false
-                }
-              },
-              "required": [
-                "version",
-                "data"
-              ],
-              "additionalProperties": false
-            },
-            "brain:book": {
-              "type": "object",
-              "properties": {
-                "version": {
-                  "const": 1
-                },
-                "data": {
-                  "type": "object",
-                  "properties": {},
-                  "required": [],
-                  "additionalProperties": false
-                }
-              },
-              "required": [
-                "version",
-                "data"
-              ],
-              "additionalProperties": false
-            },
-            "brain:model-3d": {
-              "type": "object",
-              "properties": {
-                "version": {
-                  "const": 1
-                },
-                "data": {
-                  "type": "object",
-                  "properties": {},
-                  "required": [],
-                  "additionalProperties": false
-                }
-              },
-              "required": [
-                "version",
-                "data"
-              ],
-              "additionalProperties": false
-            },
-            "brain:comparison": {
-              "type": "object",
-              "properties": {
-                "version": {
-                  "const": 1
-                },
-                "data": {
-                  "type": "object",
-                  "properties": {},
-                  "required": [],
-                  "additionalProperties": false
-                }
-              },
-              "required": [
-                "version",
-                "data"
-              ],
-              "additionalProperties": false
-            },
-            "brain:learning-path": {
-              "type": "object",
-              "properties": {
-                "version": {
-                  "const": 1
-                },
-                "data": {
-                  "type": "object",
-                  "properties": {},
-                  "required": [],
                   "additionalProperties": false
                 }
               },

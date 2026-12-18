@@ -114,10 +114,6 @@
       "uniqueItems": true,
       "minItems": 0
     },
-    "review_budget": {
-      "type": "integer",
-      "minimum": 1
-    },
     "conditions": {
       "type": "object",
       "properties": {
@@ -137,8 +133,7 @@
   },
   "required": [
     "operations",
-    "protected_types",
-    "review_budget"
+    "protected_types"
   ],
   "additionalProperties": false
 }

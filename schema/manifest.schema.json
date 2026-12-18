@@ -40,8 +40,20 @@
     },
     "required_features": {
       "type": "array",
-      "if": { "contains": { "enum": ["brain:relation-types-v1", "brain:edge-evidence-v1", "brain:external-links-v1", "brain:property-evidence-v1", "brain:entity-context-v1"] } },
-      "then": { "contains": { "const": "brain:entity-graph-v1" } },
+      "allOf": [
+        {
+          "if": { "contains": { "enum": [
+            "brain:relation-types-v1", "brain:edge-evidence-v1", "brain:external-links-v1",
+            "brain:property-evidence-v1", "brain:entity-context-v1", "brain:products-v1",
+            "brain:transactions-v1", "brain:running-v1", "brain:creative-works-v1"
+          ] } },
+          "then": { "contains": { "const": "brain:entity-graph-v1" } }
+        },
+        {
+          "if": { "contains": { "const": "brain:creative-works-v1" } },
+          "then": { "contains": { "const": "brain:relation-types-v1" } }
+        }
+      ],
       "items": {
         "type": "string",
         "minLength": 1
