@@ -21,6 +21,20 @@ A collection's `data` has `query` and `views`. Query combines type, tags_all, st
 
 Views are ordered `{kind,label,...}` entries with optional stable `id`, unique within the collection. Table/chart/map specify a dataset ID; chart specifies x/y; map specifies latitude/longitude; the dataset must be included by the collection query. Timeline specifies date_field and optional history_of (subject ID); follow [Compaction](compaction.md) coverage rules. Unsupported views fall back to a list with a reason. Presentation hints do not prescribe layouts, colors, navigation or particular application identifiers.
 
+### Topic lists and directories (informative)
+
+A category answers “what is this about?”. A collection answers “what belongs on this list?”. A field guide, an instrument, and its purchase can all share the same category. Put the guide in the topic list, keep the instrument in a searchable directory, and link the purchase to the instrument. The guide can reference the instrument and a collection of observations. A reader can offer these links beside the guide without recursively expanding them into its parent list.
+
+For example, in a Brain using [taxonomy](taxonomy.md), intersect a category with an explicit selection:
+
+```json
+{"categories_all":["fieldwork"],"ids":["guide","survey-project"]}
+```
+
+For a growing list use a positive local tag predicate or an appropriate type predicate instead. Keep a separate query for directory members. A concept can be an article or an entity, so type alone may be insufficient. Keep named views, projections, and their catalogs consistent with the query. A reader-side global entity filter would break intentional directories.
+
+Use ordinary direct references for navigation. Preserve direction and qualifications when displaying [typed roles](linked-graph.md). A mention does not establish actual use or ownership. Before publishing, compare the old and new results by canonical ID, check paths from entry points to displaced records and keep original classifications, sources, and links. These are authoring examples using existing fields, with no reserved tag names or new feature flag.
+
 ## 3. Works and reading
 
 A work has an optional shelf and ordered editions. Each edition has id, title and ordered chapters. Edition IDs are unique per work and chapter IDs per edition. A chapter MUST have id, title and exactly one target. Both forms may occur in the same edition.
