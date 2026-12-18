@@ -35,13 +35,27 @@ def projection_result(catalog):
     return result
 
 
-def filter_catalog(catalog, query='', *, tags_all=(), types=()):
+def filter_catalog(catalog, query='', *, tags_all=(), types=(), entity_kinds=(), entries=None):
     """Example local search. Preserve original coverage and return a separate subset."""
     words = normalize('NFKC', query).lower().split()
     tags = set(tags_all)
     allowed = set(types)
+    kinds = set(entity_kinds)
+    if kinds:
+        from entity_graph import ENTITY, profile
+        if entries is None:
+            raise ValueError('entity kind filtering requires the verified index for this snapshot')
 
     def matches(row):
+        if kinds:
+            # Catalog rows omit profiles. Join only to the caller's verified
+            # index, never to tags or objects fetched from a later snapshot.
+            entry = entries.get(row['id'])
+            if (entry is None or entry['sha256'] != row['sha256'] or entry['size'] != row['size']
+                    or entry['metadata']['id'] != row['id'] or entry['metadata']['revision'] != row['revision']):
+                raise ValueError('catalog and entity index disagree')
+            if profile(entry['metadata'], ENTITY).get('kind') not in kinds:
+                return False
         labels = row.get('tags', [])
         fields = [row['title'], row['id'], row['type'], row.get('summary', ''),
                   *labels, *row.get('aliases', [])]
