@@ -121,6 +121,7 @@ def _read_catalog(root, manifest, d):
         raise ValueError('invalid catalog coverage')
     rows = {r['id']: r for r in catalog['items']}
     for row in rows.values():
+        check_domains(row, manifest)
         if ('classifications' in catalog['select']) != ('classifications' in row):
             raise ValueError('missing or extra classifications')
         categories = row.get('classifications', [])

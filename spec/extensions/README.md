@@ -13,3 +13,5 @@ Declare these exact IDs in the manifest’s `required_features` when using their
 Graph means `brain:entity-graph-v1`, context means `brain:entity-context-v1`. The graph, context and typed-role flags still determine whether their respective role spellings have defined semantics. Without the parent feature a local spelling stays opaque. With the parent enabled, using a listed role without its domain is invalid. Review collisions before activation. Never remove a declared domain during ordinary maintenance.
 
 An open entity kind alone requires no domain. [Views](views.md) are negotiated as optional reader capabilities without new manifest flags. Basic list fallback remains mandatory. The same validation applies to logical objects reconstructed from pages. An index only verifies fields that it carries.
+
+Before returning a preview, point read or catalog window, reject missing domain declarations detectable from the metadata read. A catalog row identifies a work by type even when the projection omits that field. This check requires no additional object fetches and cannot establish validity outside the retrieved scope.

@@ -10,12 +10,13 @@ from jsonschema import ValidationError
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
 
-from build_index import build, encoded, read_index
+from build_index import build, encoded, read_index, read_preview
 from domains import CREATIVE, PRODUCTS, PUBLISHING, RUNNING, TRANSACTIONS, required_domains
 from entity_graph import FEATURE, TYPED
 from inspect_migration import RETIRED, inspect
 from neighborhood import Neighborhood
-from paged import convert
+from paged import Snapshot, convert
+from projections import resolve_projection
 from running import running_usage
 from validate import check, compare, load, validate
 
@@ -46,6 +47,30 @@ class DomainTests(unittest.TestCase):
                     if folder == root:
                         with self.assertRaisesRegex(ValueError, domain):
                             read_index(folder, m)
+
+    def test_partial_reads_reject_visible_undeclared_domains(self):
+        root = shutil.copytree(ROOT/'examples/bookshelf', self.base/'flat')
+        packed = self.base/'packed'
+        convert(root, packed)
+        build(root)
+        for folder in (root, packed):
+            with self.subTest(binding=folder.name):
+                path = folder/'brain.json'
+                manifest = load(path)
+                manifest['required_features'].remove(PUBLISHING)
+                path.write_bytes(encoded(manifest))
+                self.assertEqual(inspect(folder)['add_features'], [PUBLISHING])
+                with self.assertRaisesRegex(ValueError, PUBLISHING):
+                    resolve_projection(folder, 'library', 'by-shelf')
+                if folder == root:
+                    with self.assertRaisesRegex(ValueError, PUBLISHING):
+                        read_preview(root, manifest)
+                else:
+                    snapshot = Snapshot(packed)
+                    with self.assertRaisesRegex(ValueError, PUBLISHING):
+                        snapshot.header('harbor')
+                    with self.assertRaisesRegex(ValueError, PUBLISHING):
+                        snapshot.projection('library', 'by-shelf', limit=1)
 
     def test_walk_without_running(self):
         root = self.base/'walk'

@@ -8,6 +8,7 @@ import tempfile
 from build_index import digest, encoded, metadata
 from catalogs import projection_result, render_catalogs
 from dataset_rows import _verified_part, dataset_rows, read_window
+from domains import check_domains
 from page_tree import Store, ref_count, verified
 from storage import PARTS, check_layout, object_path
 from validate import check, load, validate, within
@@ -84,6 +85,12 @@ class Snapshot:
         return m, members
 
     def header(self, ident, item=None):
+        obj, path = self.stored_header(ident, item)
+        check_domains(obj, self.base)
+        return obj, path
+
+    def stored_header(self, ident, item=None):
+        """Verify storage and identity before interpreting the draft's domain declarations."""
         if item is None:
             item = self.member(ident)
         if not item or 'retired' in item:
@@ -192,6 +199,7 @@ class Snapshot:
         catalog = dict(header, items=[], stale_ids=[])
         for _, entry in self.store.scan('rows', ref, window):
             row = entry['row']
+            check_domains(row, self.base)
             catalog['items'].append(row)
             if entry['stale']:
                 catalog['stale_ids'].append(row['id'])

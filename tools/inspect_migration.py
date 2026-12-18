@@ -28,7 +28,8 @@ def inspect(root):
     retired = Counter()
     for ident in manifest['objects']:
         if snapshot:
-            obj, _ = snapshot.header(ident, members[ident])
+            # An old publication can legitimately lack the new declarations.
+            obj, _ = snapshot.stored_header(ident, members[ident])
         else:
             obj = load(within(root, object_path(manifest, ident)))
         if obj['id'] != ident:

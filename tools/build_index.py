@@ -6,6 +6,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
+from domains import check_domains
 from storage import check_layout, object_path
 from catalogs import MAX_CATALOG_BYTES, check_descriptors, render_catalogs, verify_catalogs
 
@@ -74,6 +75,8 @@ def read_preview(root,m,limit=1):
     """Provisional titles and tags only. No link resolution or search claims."""
     if type(limit) is not int or limit<1:raise ValueError('invalid preview limit')
     entries=_read_shards(root,m,limit)
+    for entry in entries.values():
+        check_domains(entry['metadata'], m)
     items=[{k:o[k] for k in ('id','title','type','tags') if k in o}
            for row in entries.values() if (o:=row['metadata']).get('status')=='active']
     return {'partial':True,'items':items}
