@@ -19,7 +19,6 @@
     "asset",
     "dataset"
   ],
-  "review_budget": 20,
   "conditions": {
     "merge": "no_unique_information",
     "prune": "no_unique_information",

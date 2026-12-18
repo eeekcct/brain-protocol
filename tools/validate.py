@@ -5,6 +5,7 @@ from dataset_rows import dataset_rows, content_digest
 from change_plan import check_plan, check_outcome
 from functools import cache
 from pathlib import Path
+from domains import DOMAINS
 from storage import check_layout, check_chapters, directory, object_path
 from exact import dumps, number, when
 from jsonschema import Draft202012Validator, FormatChecker
@@ -296,6 +297,8 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
         fail('removing edge evidence requires reviewed migration')
     if graph_rules.TYPED in removed:
         fail('removing typed relations requires reviewed migration')
+    if removed & DOMAINS:
+        fail('removing domain features requires reviewed migration')
     if graph_rules.enabled(bm) and not graph_rules.enabled(am):
         fail('removing entity graph semantics requires reviewed migration')
     if graph_rules.enabled(bm):

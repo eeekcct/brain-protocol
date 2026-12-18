@@ -43,5 +43,8 @@
       "target": "activity",
       "projection": "monthly-distance"
     }
+  ],
+  "required_features": [
+    "brain:publishing-v1"
   ]
 }

@@ -1,8 +1,8 @@
 """Optional, snapshot-scoped materialization of a named objects projection."""
 from hashlib import sha256
 from pathlib import Path
-from unicodedata import normalize
 
+from domains import check_domains
 from projections import object_projection, DEFAULT_SELECT
 from storage import check_layout, object_path
 from view_resolver import dependency_check
@@ -32,31 +32,6 @@ def projection_result(catalog):
                   stale_ids=catalog['stale_ids'])
     if 'groups' in catalog:
         result['groups'] = [dict(key=g['key'], ids=g['ids']) for g in catalog['groups']]
-    return result
-
-
-def filter_catalog(catalog, query='', *, tags_all=(), types=()):
-    """Example local search. Preserve original coverage and return a separate subset."""
-    words = normalize('NFKC', query).lower().split()
-    tags = set(tags_all)
-    allowed = set(types)
-
-    def matches(row):
-        labels = row.get('tags', [])
-        fields = [row['title'], row['id'], row['type'], row.get('summary', ''),
-                  *labels, *row.get('aliases', [])]
-        text = normalize('NFKC', ' '.join(fields)).lower()
-        return ((not allowed or row['type'] in allowed) and tags.issubset(labels)
-                and all(word in text for word in words))
-
-    items = [row for row in catalog['items'] if matches(row)]
-    ids = {row['id'] for row in items}
-    result = dict(items=items, limited=catalog['limited'],
-                  stale_ids=[i for i in catalog['stale_ids'] if i in ids])
-    if 'groups' in catalog:
-        result['group_by'] = catalog['group_by']
-        result['groups'] = [dict(g, ids=members) for g in catalog['groups']
-                            if (members := [i for i in g['ids'] if i in ids])]
     return result
 
 
@@ -211,6 +186,7 @@ def read_object(root, manifest, catalog, ident, max_bytes=512*1024):
         raise ValueError('missing or stale object')
     obj = _read_exact(within(Path(root), object_path(manifest, ident)), item, max_bytes)
     check('object', obj)
+    check_domains(obj, manifest)
     # Resolved classifications can depend on redirects outside this catalog.
     if obj['type'] != item['type'] or row_fields(obj, catalog['select']) != {
             k: v for k, v in item.items() if k not in ('sha256', 'size', 'classifications')}:

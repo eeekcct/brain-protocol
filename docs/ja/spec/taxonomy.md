@@ -30,6 +30,6 @@ collection queryの任意categories_all、categories_any、categories_none。all
 
 ## 5. 保守
 
-分類は変化する解釈。原本record/asset、安定IDを保持し、未分類を許容、不確かな所属を確定事実と区別。通常知識/変更計画に根拠・理由を記録可。category ID参照・query・entry point・索引再生成を同一snapshotで照合して原子的公開。分類やcollection廃止を理由に知識を消さない。保守的比較器は既存category IDの削除・非category化を拒否し、categoryへのredirectは許容。既存category redirectはcategory redirectとして保持。明示レビュー済み移行/消去は別。曖昧ラベル・継承所属を含む統合の意味レビューは別途必要。自動分類アルゴリズムやMaintenanceを超える必須周期は規定しない。
+分類は変化する解釈。原本record/asset、安定IDを保持し、未分類を許容、不確かな所属を確定事実と区別。通常知識/変更計画に根拠・理由を記録可。category ID参照・query・entry point・索引再生成を同一snapshotで照合して原子的公開。分類やcollection廃止を理由に知識を消さない。保守的比較器は既存category IDの削除・非category化を拒否し、categoryへのredirectは許容。既存category redirectはcategory redirectとして保持。明示レビュー済み移行/消去は別。曖昧ラベル・継承所属を含む統合の意味レビューは別途必要。自動分類アルゴリズムや必須周期は規定しない。
 
 [Compatibility](compatibility.md)、[Profiles](profiles.md)、[Projections](projections.md)、[Index](index.md)参照。

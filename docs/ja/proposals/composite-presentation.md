@@ -1,6 +1,6 @@
 # 複合表示 — 提案
 
-**過去の提案：** 保持・複合ページの基本仕様は現在の[Presentation](../spec/presentation.md)を参照。追加ビューと集計の現行部分仕様は[Extended views](../spec/views.md)を参照。以下は歴史的提案であり現行契約ではない。
+**過去の提案：** 保持・複合ページの基本仕様は現在の[Presentation](../spec/presentation.md)を参照。追加ビューと集計の現行部分仕様は[Extended views](../spec/extensions/views.md)を参照。以下は歴史的提案であり現行契約ではない。
 
 
 検討段階。アプリ固有の画面レイアウトや実行コードではなく、共通の意味的定義からビューアが表示を構築する。

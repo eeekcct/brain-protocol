@@ -16,6 +16,9 @@
     "watch-2"
   ],
   "required_features": [
-    "brain:entity-graph-v1"
+    "brain:entity-graph-v1",
+    "brain:products-v1",
+    "brain:transactions-v1",
+    "brain:running-v1"
   ]
 }

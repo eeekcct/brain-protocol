@@ -21,11 +21,6 @@ Object型は情報の主な意味、Semantic Profileは追加の構造的意味�
 | measurement | dataset | 単位付き数値列 |
 | geo-spatial | dataset | WGS84、degree単位の数値緯度経度列 |
 | activity | record | 活動kind |
-| architecture | concept, project | 関係・本文で構造を表現 |
-| book | work | 版・章 |
-| model-3d | asset | 宣言済み媒体 |
-| comparison | dataset | 型付き行・比較可能な単位 |
-| learning-path | collection | depends_onによる前提。習得を意味しない |
 | taxonomy | concept, collection | タグ・別名・part_of。曖昧な用語を統合しない |
 
 注釈は指定revisionとpathに固定し、引用および指定された前後文脈で一意に解決する。過去版がない・内容変更・曖昧・権限不足の場合は未解決として表示し、推測で強調しない。外部サービスへ本文を暗黙に送信しない。Web Annotationを参考にした小さな引用セレクタの部分仕様で、他の形式は将来課題。

@@ -23,7 +23,7 @@ Required common fields: `id`, `type`, `title`, `revision`, `status`, `created_at
 | decision | Choice, rationale and constraints |
 | preference | Preference or policy |
 | project | Current state of an activity |
-| work | Work with ordered editions and chapters |
+| work | [Published work](extensions/publishing.md) with ordered editions and chapters |
 | dataset | Structured data |
 | asset | Image, audio, video, model or other media |
 | collection | Logical set and presentation definitions |
@@ -35,7 +35,7 @@ Use separate IDs when parts need their own references, provenance, sharing, revi
 
 ## 4. Content and relations
 
-`content` lists a role (`primary`, `attachment`, `cover`, or the feature-gated [chapter](presentation.md#3-works-and-reading)), relative path and `media_type`. Markdown is recommended for ordinary knowledge; text, CSV, images, PDF and other types can be declared. Binary content is stored separately. The protocol does not require remote fetching, executing HTML or scripts, traversal outside the bundle, or following symlinks. Readers treat input as untrusted and show metadata plus a reason for unsupported formats. Markdown may use normal relative links, but `relations` is authoritative for logical object links.
+`content` lists a role (`primary`, `attachment`, `cover`, or the feature-gated [chapter](extensions/publishing.md)), relative path and `media_type`. Markdown is recommended for ordinary knowledge; text, CSV, images, PDF and other types can be declared. Binary content is stored separately. The protocol does not require remote fetching, executing HTML or scripts, traversal outside the bundle, or following symlinks. Readers treat input as untrusted and show metadata plus a reason for unsupported formats. Markdown may use normal relative links, but `relations` is authoritative for logical object links.
 
 Relations are directed `{type,target}` pairs targeting same-brain IDs. Standard vocabulary: `related_to`, `part_of`, `derived_from`, `depends_on`, `supports`, `contradicts`, `supersedes`, `implements`, `references`. Readers derive reverse links; storing duplicate reverse edges is unnecessary. Preserve and display unknown relation types without inventing semantics. `part_of` MUST be acyclic. Redirects MUST resolve directly to a non-redirect live object; chains and cycles are prohibited. [Linked graph](linked-graph.md) allows optional evidence on each pair and defines a separate profile for cross-Brain references. If a source revision differs from the current revision, report unavailable historical content rather than silently substituting current content.
 

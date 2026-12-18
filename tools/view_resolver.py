@@ -14,8 +14,6 @@ ALLOWED = {
     'entity': {'record','concept'}, 'annotation': {'record'},
     'workflow': {'project','record','concept'}, 'time-series': {'dataset'},
     'measurement': {'dataset'}, 'geo-spatial': {'dataset'}, 'activity': {'record'},
-    'architecture': {'concept','project'}, 'book': {'work'}, 'model-3d': {'asset'},
-    'comparison': {'dataset'}, 'learning-path': {'collection'},
     'property-evidence': {'record','concept'} | SUBJECT_TYPES,
     'event': {'record'}, 'properties': {'record','concept'} | SUBJECT_TYPES,
     'taxonomy': {'concept','collection'},

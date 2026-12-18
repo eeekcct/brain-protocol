@@ -6,11 +6,11 @@
 |---|---|
 | Reader | version、ID解決、active一覧、基本検索、認可境界、本文または安全なメタデータへのフォールバック、未対応・部分・縮約の明示 |
 | Writer | ID、revision、未知の任意拡張、正本を保持。パス・参照検証、未知必須機能拒否、原子的公開 |
-| Maintainer | Writerに加え方針、照合、既存領域レビュー、ステージング、期待revision・保護検査、不明損失の保留、実際の結果の証拠 |
+| Maintainer | Writerに加え方針、照合、影響範囲の確認、ステージング、期待revision・保護検査、不明損失の保留、実際の結果の証拠 |
 
 graph/timeline/bookshelf/table/chart/map/gallery/pageは任意能力。対応を宣言し未対応時はフォールバック。pageは順序付きsectionリンク一覧でもよい。AIアルゴリズムやUIは規定しない。conformance/cases.jsonは合成fixtureに対する言語非依存変更と期待結果。Pythonは限定的な参照検証器。認可、意味保持、正確性、実際の原子性は別証拠が必要。
 
-[Extended views](views.md)とSemantic Profileは任意Reader能力で対応名・版を宣言。Writerは未知の外部Profileを保持。取込状態を使うMaintainerは原子的カーソル・再試行契約に従う。conformance/view-cases.jsonはmetric/UTCロールアップ期待値であり、描画や認可の証明ではない。
+[Extended views](extensions/views.md)とSemantic Profileは任意Reader能力で対応名・版を宣言。Writerは未知の外部Profileを保持。取込状態を使うMaintainerは原子的カーソル・再試行契約に従う。conformance/view-cases.jsonはmetric/UTCロールアップ期待値であり、描画や認可の証明ではない。
 
 名前付き射影・共通索引は任意能力。索引公開Writerは正本の完全な厳密転記を検証。Readerはhashと範囲を検査しfallback/部分を明示。通信再利用・認可は別証拠。参照テストはshard生成、古いentry、破損、差分再利用候補、射影・入口参照を検証し、実通信回数は証明しない。
 
@@ -34,7 +34,7 @@ graph/timeline/bookshelf/table/chart/map/gallery/pageは任意能力。対応を
 
 Pythonの試験で合成データから複数階層の木を生成する。独立したNode.jsの試験ではハッシュで所属IDを検索し、件数でカタログの指定行を取得してバイトの一致を確認する。言語をまたぐこの2操作が検証範囲であり、ReaderやWriter全体の適合を認証するものではない。任意の規模試験ではローカルの異なるファイルの合計サイズと所属管理で新規作成したページを計測する。通信遅延、端末性能、リポジトリ全体の増加量は対象外。
 
-`brain:entity-graph-v1` は検証、[直接のつながりの取得](entity-graph.md)、言及の解決、任意の集計の対応を個別に明示する。[架空例](../../../examples/entity-graph)を flat・索引付き・paged で試験する。
+[分野別拡張](extensions/README.md)、[グラフクエリ](query/graph.md)、言及解決、走行集計は個別に対応を宣言する。機能の依存を照合し、未宣言での使用を拒否し、通常・索引付き・ページ分割の結果を比較する。
 
 [グラフ拡張](linked-graph.md)は役割・根拠・探索・部分読み込み・Brain間参照の検証と解決の対応を個別に示す。架空例 linked-graph と linked-catalog で試験する。任意の `python conformance/graph_index_scale.py` は合成した索引のローカル試験で、実機やネットワーク上の性能は測定しない。
 

@@ -21,13 +21,8 @@ Declare `brain:entity-context-v1` with `brain:entity-graph-v1` for the rules bel
 | `brain:provider` | service, tool, software or project → organization or person | Provides the subject |
 | `brain:implemented-in` | service, tool, software or project → language or technology | Implementation language or technology |
 | `brain:located-in` | place or organization → place | Location of the subject |
-| `brain:seller` | purchase or sale → organization or person | At most one seller for the transaction |
-| `brain:configuration-of` | configuration record → subject or individual | System being described |
-| `brain:component` | configuration record → subject or individual | Part of that observed configuration |
 
-A configuration is a Core `record` with provenance, exactly one `brain:configuration-of`, one or more `brain:component` targets different from the system, and neither entity nor event profile. Either role invokes all these requirements. Use `temporal.observed_at` for a known observation instant. Preserve a different historical setup as a separate snapshot. Multiple snapshots do not establish simultaneous use, a complete inventory or continued ownership. A planned configuration belongs with a decision and candidates.
-
-A purchase can point directly to models, services or individual units via `brain:item`. Use `brain:actor` for the buyer on a purchase, `brain:seller` for a known merchant and `brain:place` for the venue. The merchant, marketplace, manufacturer and physical branch can differ. A seller applies to the entire event. Never extend one line's source to unrelated lines or combine purchases merely reported together. When the transaction boundary is unclear, retain the original report and record only supported facts. Use `brain:instrument` for actual use. Keep comparisons, orders, cancellation, delivery, use and ownership distinct. No implicit “me” or transfer follows from any new role.
+Apply the same self-link and duplicate checks to seller and configuration roles. These roles require the [products](extensions/products.md) or [transactions](extensions/transactions.md) extension as applicable.
 
 ## Counts
 
@@ -44,24 +39,8 @@ For example, two different records may contain these edges to the same product:
 
 The purchased quantity and installed quantity are independent. A change to either revises its source record. The [portable index](index.md) retains the count even when it replaces evidence with `qualified: true`. Treat that metadata as sensitive to the same extent as the source. Traversal and the optional adjacency index remain structural. Retrieve counts from the source or its verified metadata.
 
-## Contextual one-hop reads
-
-With context enabled, [one-hop reads](entity-graph.md) add `section` to the target and each row. Classify an event as `event`, an entity of kind `item` as `individual`, other entities and Core projects, works and assets as `subject`, a configuration record as `configuration`, and remaining neighbors as `other`. Rows include the neighbor's entity data when present. Include `quantities` only for explicitly counted roles, keyed by role in either direction. A directed edge lookup retains the original `quantity`. Show qualifications with counts. A structural match cannot establish a confirmed fact.
-
-Optional filters `section` and `actor` intersect with direction, role and event kind before pagination. Bind both to cursors. Resolve the actor to an active, current person or organization. Match only neighboring events with a direct `brain:actor` edge to that ID. Include `actor_qualified: true` when this edge has evidence. Inspect that evidence before interpreting the match. For personal purchase history of a product, also require an incoming `brain:item` and event kind `purchase`. A generic reference, a candidate, a seller or a model's individual does not satisfy this query. Never infer a personal connection from the existence of an entry in a private Brain. Optional usage metrics (`--usage`) remain independent of row filters and cover the full neighborhood.
+See [graph queries](query/graph.md) for contextual filters.
 
 ## Adoption and examples
 
 Without opt-in the role spellings remain opaque and the new quantity field is invalid. Review existing collisions, dual-purpose records and redirected duplicates before activation. The reference comparator rejects silent role reinterpretation and feature removal. Preserve original records, revisions, evidence and individual identities. A missing product reference, date, seller or quantity must remain unknown until supported. Do not infer purchases from an equipment list.
-
-The [synthetic example](../examples/entity-context) includes two buyers, a shop, a venue, products, software, a service, a project and a natural phenomenon. Its inventory and receipt differ intentionally.
-
-```sh
-python tools/validate.py examples/entity-context
-python tools/neighborhood.py examples/entity-context board --details --section subject
-python tools/neighborhood.py examples/entity-context board --direction in --role brain:item --event-kind purchase --actor jo
-python tools/neighborhood.py examples/entity-context board --section configuration
-python tools/neighborhood.py examples/entity-context setup --role brain:component
-python tools/neighborhood.py examples/entity-context service --actor jo --role brain:instrument
-python tools/neighborhood.py examples/entity-context port --section subject
-```

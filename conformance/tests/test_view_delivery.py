@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
 from build_index import build, digest, encoded, read_index
 from projections import resolve_projection
-from catalogs import filter_catalog, read_catalog, read_object
+from recipes.local_search import filter_catalog
+from catalogs import read_catalog, read_object
 from validate import load, validate
 from view_resolver import resolve_view
 

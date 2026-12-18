@@ -89,7 +89,7 @@ class Parts(unittest.TestCase):
         o['revision'] += 1
         p.write_bytes(encoded(o))
         m = load(dest/'brain.json')
-        m.update(required_features=['brain:dataset-parts-v1'])
+        m['required_features'].append('brain:dataset-parts-v1')
         (dest/'brain.json').write_bytes(encoded(m))
         self.assertEqual(compare(base, dest), 10)
         self.assertEqual(resolve_view(dest, 'activity', 'total')['value'], 7)
