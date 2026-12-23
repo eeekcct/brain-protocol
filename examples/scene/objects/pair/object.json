@@ -1,0 +1,44 @@
+{
+  "type": "asset",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "id": "pair",
+  "title": "Two finishes",
+  "relations": [
+    {
+      "type": "depends_on",
+      "target": "sample"
+    }
+  ],
+  "profiles": {
+    "brain:scene-3d": {
+      "version": 1,
+      "data": {
+        "instances": [
+          {
+            "id": "plain",
+            "object": "sample",
+            "revision": 1
+          },
+          {
+            "id": "raised",
+            "object": "sample",
+            "revision": 1,
+            "translation": [
+              1.2,
+              0,
+              0
+            ],
+            "variant": "glazed",
+            "pose": {
+              "animation": "lift",
+              "seconds": 0.5
+            }
+          }
+        ]
+      }
+    }
+  }
+}

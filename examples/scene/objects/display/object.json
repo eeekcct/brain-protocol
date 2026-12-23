@@ -1,0 +1,64 @@
+{
+  "type": "asset",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "id": "display",
+  "title": "Tile display",
+  "relations": [
+    {
+      "type": "depends_on",
+      "target": "pair"
+    }
+  ],
+  "profiles": {
+    "brain:scene-3d": {
+      "version": 1,
+      "data": {
+        "instances": [
+          {
+            "id": "top",
+            "object": "pair",
+            "revision": 1,
+            "translation": [
+              0,
+              1.2,
+              0
+            ]
+          },
+          {
+            "id": "bottom",
+            "object": "pair",
+            "revision": 1
+          }
+        ],
+        "camera": {
+          "translation": [
+            1.1,
+            1.1,
+            4
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "yfov": 0.75
+        },
+        "lights": [
+          {
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "lux": 500
+          }
+        ]
+      }
+    }
+  }
+}

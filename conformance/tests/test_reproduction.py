@@ -13,9 +13,10 @@ from jsonschema import ValidationError
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
 from build_index import build, encoded
+from inspect_migration import inspect
 from paged import convert
 from reproduction import RECIPE, RUN
-from scene import SCENE, select_part
+from scene import MODEL, SCENE, VARIANTS, select_part
 from validate import compare, load, validate, validator
 
 
@@ -29,6 +30,8 @@ class Reproduction(unittest.TestCase):
         self.plan = self.recipe/'objects/deduplicate/object.json'
         self.run = self.recipe/'objects/trial/object.json'
         self.asset = self.scene/'objects/sample/object.json'
+        self.pair = self.scene/'objects/pair/object.json'
+        self.display = self.scene/'objects/display/object.json'
         self.parts = self.asset.with_name('parts.json')
         self.glb = self.asset.with_name('tile.glb')
 
@@ -62,7 +65,7 @@ class Reproduction(unittest.TestCase):
         self.invalid(self.plan, lambda o: o['profiles'][RECIPE].update(version=2))
         self.invalid(self.run, lambda o: o.update(type='asset'))
         self.invalid(self.asset, lambda o: o.update(type='record'))
-        self.invalid(self.asset, lambda o: o['profiles'].update({'brain:model-3d': o['profiles'].pop(SCENE)}))
+        self.invalid(self.asset, lambda o: o['profiles'][MODEL].update(version=1))
         self.invalid(self.plan, lambda o: o['profiles'][RECIPE]['data'].update(command='untrusted'))
 
     def test_plan_dependencies_and_evidence(self):
@@ -160,12 +163,17 @@ class Reproduction(unittest.TestCase):
             validate(self.scene)
 
     def test_glb_bindings(self):
+        def mapping(gltf):
+            return gltf['meshes'][0]['primitives'][0]['extensions'][VARIANTS]['mappings'][0]
+
         source = self.glb.read_bytes()
         size = struct.unpack_from('<I', source, 12)[0]
         for change, message in [
             (lambda g: g['nodes'][2]['extras'].update(brainNodeId='a'), 'duplicate'),
             (lambda g: g['nodes'][0].update(children=[0]), 'repeated'),
             (lambda g: g['buffers'][0].update(uri='remote.bin'), 'URI'),
+            (lambda g: mapping(g).update(material=12), 'invalid mapped material'),
+            (lambda g: mapping(g).update(variants=[0, 0]), 'invalid variant mapping'),
             (lambda g: g.update(scene=3), 'default scene'),
             (lambda g: g['nodes'][0].update(children=[1]), 'unknown or already'),
         ]:
@@ -178,8 +186,65 @@ class Reproduction(unittest.TestCase):
                 data = struct.pack('<4sIII4s', b'glTF', 2, total, len(raw), b'JSON') + raw + source[20+size:]
                 self.glb.write_bytes(data)
                 asset, parts = load(self.asset), load(self.parts)
-                asset['profiles'][SCENE]['data']['sha256'] = parts['modelSha256'] = sha256(data).hexdigest()
+                asset['profiles'][MODEL]['data']['sha256'] = parts['modelSha256'] = sha256(data).hexdigest()
                 self.asset.write_bytes(encoded(asset))
                 self.parts.write_bytes(encoded(parts))
                 with self.assertRaisesRegex(ValueError, message):
                     validate(self.scene)
+
+    def test_model_versions_and_scene_identity(self):
+        self.assertEqual(inspect(self.scene)['retired_profiles'], {})
+        asset = load(self.asset)
+        asset['profiles'][MODEL]['version'] = 1
+        self.asset.write_bytes(encoded(asset))
+        self.assertEqual(inspect(self.scene)['retired_profiles'], {MODEL: 1})
+        with self.assertRaises(ValidationError):
+            validate(self.scene)
+
+    def test_material_bindings(self):
+        def model(o):
+            return o['profiles'][MODEL]['data']
+        self.invalid(self.asset, lambda o: model(o)['materials'][0].update(index=100), 'materials index')
+        self.invalid(self.asset, lambda o: model(o)['materials'][1].update(index=0), 'duplicate index')
+        self.invalid(self.asset, lambda o: model(o)['materials'][1].update(id='ivory'), 'duplicate id')
+        self.invalid(self.asset, lambda o: model(o)['variants'][0].update(index=1), 'unmapped variant')
+        self.invalid(self.asset, lambda o: model(o)['animations'][0].update(index=1), 'animations index')
+        self.invalid(self.asset, lambda o: o['relations'].pop(), 'missing relation')
+        self.invalid(self.asset, lambda o: o['profiles'].update(load(self.pair)['profiles']))
+
+    def test_instance_selectors_and_pin(self):
+        def second(o):
+            return o['profiles'][SCENE]['data']['instances'][1]
+        self.invalid(self.pair, lambda o: second(o).update(id='plain'), 'duplicate id')
+        self.invalid(self.pair, lambda o: second(o).update(variant='ivory'), 'unknown material variant')
+        self.invalid(self.pair, lambda o: second(o)['pose'].update(animation='x'), 'unknown animation')
+        self.invalid(self.pair, lambda o: second(o)['pose'].update(seconds=-1))
+        self.invalid(self.pair, lambda o: second(o).update(revision=2), 'future pinned')
+        self.invalid(self.pair, lambda o: o.pop('relations'), 'missing relation')
+        self.invalid(self.display, lambda o: second(o).update(variant='glazed'), 'nested scene')
+        # A revised palette cannot silently rebind a historical selection.
+        asset = load(self.asset)
+        asset['revision'] = 2
+        asset['profiles'][MODEL]['data'].pop('variants')
+        self.asset.write_bytes(encoded(asset))
+        validate(self.scene)
+        self.invalid(self.pair, lambda o: second(o).update(revision=2), 'unknown material variant')
+
+    def test_scene_graph(self):
+        def redirect(o, target):
+            o['relations'][0]['target'] = target
+            o['profiles'][SCENE]['data']['instances'] = [dict(id='one', object=target, revision=1)]
+        self.invalid(self.pair, lambda o: redirect(o, 'tile'), 'expected a model or scene')
+        self.invalid(self.pair, lambda o: redirect(o, 'pair'), 'scene composition cycle')
+        self.invalid(self.pair, lambda o: redirect(o, 'display'), 'scene composition cycle')
+
+    def test_spatial_parameters(self):
+        def scene(o):
+            return o['profiles'][SCENE]['data']
+        self.invalid(self.display, lambda o: scene(o)['camera'].update(yfov=4))
+        self.invalid(self.display, lambda o: scene(o)['lights'][0].update(lux=-1))
+        self.invalid(self.display, lambda o: scene(o)['lights'][0].update(color=[1, 0, 2]))
+        self.invalid(self.display, lambda o: scene(o)['camera'].update(rotation=[0, 0, 0, 0]), 'unit')
+        self.invalid(self.display, lambda o: scene(o)['instances'][0].update(rotation=[1, 1, 0, 0]), 'unit')
+        self.invalid(self.display, lambda o: scene(o)['instances'][0].update(scale=[1, 1, 0]))
+        self.invalid(self.display, lambda o: scene(o)['instances'][0].update(translation=[1, 1]))

@@ -1,6 +1,19 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "modelEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "index"],
+      "properties": {"id": {"$ref": "#/$defs/localId"}, "index": {"type": "integer", "minimum": 0}}
+    },
+    "position": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "rotation": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {"type": "number", "minimum": -1, "maximum": 1}
+    },
     "localId": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$(?![\\s\\S])"},
     "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"},
     "nonblank": {"type": "string", "pattern": "\\S"},
@@ -419,7 +432,7 @@
         "profiles": {
           "type": "object",
           "propertyNames": {
-            "not": { "enum": ["brain:architecture", "brain:book", "brain:model-3d", "brain:comparison", "brain:learning-path"] },
+            "not": { "enum": ["brain:architecture", "brain:book", "brain:comparison", "brain:learning-path"] },
             "type": "string",
             "pattern": "^[a-z][a-z0-9.-]*:[a-z][a-z0-9.-]*$(?![\\s\\S])"
           },
@@ -636,6 +649,41 @@
                 }
               }
             },
+            "brain:model-3d": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["version", "data"],
+              "properties": {
+                "version": {"const": 2},
+                "data": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["model", "sha256"],
+                  "properties": {
+                    "model": {"$ref": "#/$defs/nonblank"},
+                    "sha256": {"$ref": "#/$defs/digest"},
+                    "subject": {"$ref": "#/$defs/localId"},
+                    "parts": {"$ref": "#/$defs/nonblank"},
+                    "materials": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["id", "index"],
+                        "properties": {
+                          "id": {"$ref": "#/$defs/localId"},
+                          "index": {"type": "integer", "minimum": 0},
+                          "target": {"$ref": "#/$defs/localId"}
+                        }
+                      }
+                    },
+                    "variants": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/modelEntry"}},
+                    "animations": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/modelEntry"}}
+                  }
+                }
+              }
+            },
             "brain:scene-3d": {
               "type": "object",
               "additionalProperties": false,
@@ -645,12 +693,74 @@
                 "data": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["model", "sha256"],
+                  "required": ["instances"],
                   "properties": {
-                    "model": {"$ref": "#/$defs/nonblank"},
-                    "sha256": {"$ref": "#/$defs/digest"},
-                    "subject": {"$ref": "#/$defs/localId"},
-                    "parts": {"$ref": "#/$defs/nonblank"}
+                    "instances": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["id", "object", "revision"],
+                        "properties": {
+                          "id": {"$ref": "#/$defs/localId"},
+                          "object": {"$ref": "#/$defs/localId"},
+                          "revision": {"type": "integer", "minimum": 1},
+                          "label": {"$ref": "#/$defs/nonblank"},
+                          "translation": {"$ref": "#/$defs/position"},
+                          "rotation": {"$ref": "#/$defs/rotation"},
+                          "scale": {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {"type": "number", "exclusiveMinimum": 0}
+                          },
+                          "variant": {"$ref": "#/$defs/localId"},
+                          "pose": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["animation", "seconds"],
+                            "properties": {
+                              "animation": {"$ref": "#/$defs/localId"},
+                              "seconds": {"type": "number", "minimum": 0}
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "camera": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["translation", "rotation", "yfov"],
+                      "properties": {
+                        "translation": {"$ref": "#/$defs/position"},
+                        "rotation": {"$ref": "#/$defs/rotation"},
+                        "yfov": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "exclusiveMaximum": 3.141592653589793
+                        }
+                      }
+                    },
+                    "lights": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["rotation", "lux"],
+                        "properties": {
+                          "rotation": {"$ref": "#/$defs/rotation"},
+                          "lux": {"type": "number", "minimum": 0},
+                          "color": {
+                            "type": "array",
+                            "minItems": 3,
+                            "maxItems": 3,
+                            "items": {"type": "number", "minimum": 0, "maximum": 1}
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -1411,6 +1521,10 @@
         {
           "if": { "required": ["profiles"], "properties": { "profiles": { "required": ["brain:recipe-run"] } } },
           "then": { "properties": { "type": { "const": "record" } } }
+        },
+        {
+          "if": { "required": ["profiles"], "properties": { "profiles": { "required": ["brain:model-3d"] } } },
+          "then": { "properties": { "type": { "const": "asset" }, "profiles": { "not": { "required": ["brain:scene-3d"] } } } }
         },
         {
           "if": { "required": ["profiles"], "properties": { "profiles": { "required": ["brain:scene-3d"] } } },

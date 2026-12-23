@@ -22,16 +22,43 @@
     {
       "type": "references",
       "target": "tile"
+    },
+    {
+      "type": "references",
+      "target": "glaze"
     }
   ],
   "profiles": {
-    "brain:scene-3d": {
-      "version": 1,
+    "brain:model-3d": {
+      "version": 2,
       "data": {
         "subject": "tile",
         "model": "tile.glb",
         "parts": "parts.json",
-        "sha256": "6aa6273e865c954eef42e207de81b0085fa63922ee51f3e3b68bd8bd00a5be33"
+        "sha256": "25a1861b7f32464c24c7feb3fbaa02b48e173a8ccd92f9aece3cee73068b6eb4",
+        "materials": [
+          {
+            "id": "ivory",
+            "index": 0
+          },
+          {
+            "id": "blue",
+            "index": 1,
+            "target": "glaze"
+          }
+        ],
+        "variants": [
+          {
+            "id": "glazed",
+            "index": 0
+          }
+        ],
+        "animations": [
+          {
+            "id": "lift",
+            "index": 0
+          }
+        ]
       }
     }
   }

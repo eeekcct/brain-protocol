@@ -7,7 +7,7 @@ from functools import cache
 from pathlib import Path
 from domains import DOMAINS
 from reproduction import Bindings, RUN, check_reproduction
-from scene import check_scene
+from scene import check_scenes
 from storage import check_layout, check_chapters, directory, object_path
 from exact import dumps, number, when
 from jsonschema import Draft202012Validator, FormatChecker
@@ -158,7 +158,6 @@ def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
         check_profiles(o,cols,resolve,objects)
         graph_rules.check_graph(o, resolve, m)
         check_reproduction(o, bindings)
-        check_scene(o, bindings, decode, check, acyclic)
         graph_rules.check_mentions(o, lambda path: within(root, directory(m, i)+'/'+path).read_bytes(), resolve)
         if 'derivation' in o:
             sources=o['derivation']['sources'];unique([s['object'] for s in sources],'derivation source')
@@ -212,6 +211,7 @@ def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
                 else:
                     target=resolve(sec['collection'])
                     if target['type']!='collection' or not any(v.get('id')==sec['view'] for v in target['data']['views']):fail('invalid page view reference')
+    check_scenes(objects, bindings, decode, check, acyclic)
     acyclic(graph,'part_of')
     acyclic(derivation_graph,'derivation')
     if snapshot:

@@ -4,7 +4,10 @@
   "id": "scene",
   "title": "Synthetic scene",
   "objects": [
+    "display",
+    "pair",
     "sample",
-    "tile"
+    "tile",
+    "glaze"
   ]
 }

@@ -2,7 +2,7 @@
 
 Object type identifies the primary meaning; semantic profiles describe additional structured meaning, media types describe bytes, and views describe presentation. These dimensions MUST NOT be conflated. A record of a trip and its geographic dataset need not use the same object type. Profiles do not authorize collection, deletion or access.
 
-An optional object `profiles` maps namespaced IDs to {version, data}. IDs use the namespace:name grammar in the schema. The brain namespace is reserved. Known profile versions in this draft are 1; unsupported versions of known profiles require an explicit version upgrade to this draft. Unknown third-party profiles MUST be preserved by writers; readers MAY ignore them and use the core type and safe fallback. Multiple profiles can coexist; the base type still governs required fields. Unknown profile fields are not an execution mechanism.
+An optional object `profiles` maps namespaced IDs to {version, data}. IDs use the namespace:name grammar in the schema. The brain namespace is reserved. Known profiles use version 1 except `brain:model-3d` which uses version 2; unsupported versions of known profiles require an explicit version upgrade to this draft. Unknown third-party profiles MUST be preserved by writers; readers MAY ignore them and use the core type and safe fallback. Multiple profiles can coexist; the base type still governs required fields. Unknown profile fields are not an execution mechanism.
 
 | Profile (brain namespace) | Allowed type | Data and semantics |
 |---|---|---|
@@ -10,7 +10,8 @@ An optional object `profiles` maps namespaced IDs to {version, data}. IDs use th
 | procedure | concept, work | ordered steps with unique stable IDs, titles and instructions; optional requirements |
 | recipe | concept, work | [Reproduction plan](extensions/recipes.md) alongside procedure |
 | recipe-run | record | [One attempt and its observations](extensions/recipes.md) |
-| scene-3d | asset | [GLB and optional part links](extensions/scene-3d.md) |
+| model-3d (v2) | asset | [GLB, parts, materials and variants](extensions/scene-3d.md) |
+| scene-3d | asset | [Model and scene placements](extensions/scene-3d.md) |
 | entity | record, concept | kind (e.g. place or organization), not a claim of verified identity |
 | event | record | [Occurrence](entity-graph.md) with kind, optional on or at, and required object provenance |
 | properties | record, concept, plus project, work, asset with [entity context](entity-context.md) | typed values belonging to an entity, event or eligible Core subject |
