@@ -8,6 +8,7 @@
 
 - [仕様一覧](SPEC.md)で共通データ、保存、保守、クエリの契約を確認する。
 - [分野別拡張](spec/extensions/README.md)で作品・製品・取引・創作・走行の宣言を確認する。
+- [再現レシピと実行記録](spec/extensions/recipes.md)と[3Dモデルとシーン](spec/extensions/scene-3d.md)は独立した任意プロファイル。
 - **破壊的変更あり。** [移行ガイド](guides/migration.md)に従い、読み書き両方のコミットを固定する。
 - [記述・保守例](guides/authoring.md)と[閲覧実装例](guides/readers.md)は参考資料。
 
@@ -18,6 +19,8 @@ Python 3.10+ とrequirements.txtの依存ライブラリが必要。相互運用
 ```sh
 python -m pip install -r requirements.txt
 python tools/validate.py examples/demo --changeset examples/changeset.json
+python tools/validate.py examples/recipe
+python tools/validate.py examples/scene
 python tools/validate.py examples/entity-graph
 python tools/neighborhood.py examples/entity-graph watch-1
 python tools/running.py examples/entity-graph watch-1

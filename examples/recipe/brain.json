@@ -1,0 +1,12 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "recipe",
+  "title": "Synthetic recipe",
+  "objects": [
+    "draft",
+    "deduplicate",
+    "list",
+    "trial"
+  ]
+}

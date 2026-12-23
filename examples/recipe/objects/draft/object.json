@@ -1,0 +1,16 @@
+{
+  "id": "draft",
+  "type": "asset",
+  "title": "draft",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "content": [
+    {
+      "role": "primary",
+      "path": "draft.txt",
+      "media_type": "text/plain"
+    }
+  ]
+}

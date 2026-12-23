@@ -35,7 +35,11 @@ def inspect(root):
         if obj['id'] != ident:
             raise ValueError('object ID mismatch')
         needed.update(required_domains(obj, features))
-        retired.update(RETIRED.intersection(obj.get('profiles', {})))
+        profiles = obj.get('profiles', {})
+        markers = RETIRED.intersection(profiles)
+        if profiles.get('brain:model-3d', {}).get('version') == 2:
+            markers.discard('brain:model-3d')
+        retired.update(markers)
     policy = load(within(root, manifest['maintenance'])) if 'maintenance' in manifest else {}
     return dict(add_features=sorted(needed - features), retired_profiles=dict(sorted(retired.items())),
                 move_review_budget='review_budget' in policy)

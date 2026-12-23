@@ -8,6 +8,7 @@ An open draft specification for maintaining, distilling, and presenting personal
 
 - [Specification map](SPEC.md) covers shared data, storage, maintenance and queries.
 - [Extension registry](spec/extensions/README.md) lists publishing, products, transactions, creative works and running.
+- [Recipes and runs](spec/extensions/recipes.md) and [3D models and scenes](spec/extensions/scene-3d.md) are independent optional profiles.
 - **Breaking draft change.** Pin reader and writer revisions and follow the [migration guide](guides/migration.md).
 - [Authoring](guides/authoring.md) and [reader examples](guides/readers.md) illustrate local choices.
 - [Release policy](RELEASES.md) and [implementation status](implementations.md).
@@ -19,6 +20,8 @@ Use Python 3.10+ with the dependencies in requirements.txt. The interoperability
 ```sh
 python -m pip install -r requirements.txt
 python tools/validate.py examples/demo --changeset examples/changeset.json
+python tools/validate.py examples/recipe
+python tools/validate.py examples/scene
 python tools/validate.py examples/entity-graph
 python tools/neighborhood.py examples/entity-graph watch-1
 python tools/running.py examples/entity-graph watch-1

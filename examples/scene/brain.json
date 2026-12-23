@@ -1,0 +1,13 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "scene",
+  "title": "Synthetic scene",
+  "objects": [
+    "display",
+    "pair",
+    "sample",
+    "tile",
+    "glaze"
+  ]
+}

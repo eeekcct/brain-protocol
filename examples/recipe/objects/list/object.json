@@ -1,0 +1,16 @@
+{
+  "id": "list",
+  "type": "asset",
+  "title": "list",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "content": [
+    {
+      "role": "primary",
+      "path": "list.txt",
+      "media_type": "text/plain"
+    }
+  ]
+}

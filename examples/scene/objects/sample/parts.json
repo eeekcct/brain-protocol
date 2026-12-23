@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "modelSha256": "5bcbfa2833bcea6fbba1ef1b2425e9483f203052d4647bc7c67068b0c4c0258c",
+  "parts": [
+    {
+      "id": "square",
+      "label": "Square",
+      "links": [
+        {
+          "type": "references",
+          "target": "tile",
+          "revision": 1,
+          "quote": "share a diagonal"
+        }
+      ]
+    },
+    {
+      "id": "lower",
+      "label": "Lower half",
+      "parent": "square",
+      "nodes": [
+        "a"
+      ]
+    },
+    {
+      "id": "upper",
+      "label": "Upper half",
+      "parent": "square",
+      "nodes": [
+        "b"
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "surface",
+      "label": "Both halves",
+      "parts": [
+        "upper",
+        "lower"
+      ]
+    },
+    {
+      "id": "detail",
+      "label": "Lower half",
+      "parts": [
+        "lower"
+      ]
+    }
+  ]
+}
