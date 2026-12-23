@@ -1,0 +1,25 @@
+{
+  "id": "tile",
+  "type": "concept",
+  "title": "Square tile",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "provenance": {
+    "assertion": "statement",
+    "review": "unreviewed",
+    "sources": [
+      {
+        "locator": "Synthetic fixture"
+      }
+    ]
+  },
+  "content": [
+    {
+      "role": "primary",
+      "path": "body.md",
+      "media_type": "text/markdown"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "id": "trial",
+  "type": "record",
+  "title": "First trial",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "relations": [
+    {
+      "type": "references",
+      "target": "deduplicate"
+    },
+    {
+      "type": "references",
+      "target": "draft"
+    },
+    {
+      "type": "references",
+      "target": "list"
+    }
+  ],
+  "profiles": {
+    "brain:recipe-run": {
+      "version": 1,
+      "data": {
+        "recipe": {
+          "object": "deduplicate",
+          "revision": 1
+        },
+        "at": "2026-01-01T00:00:00Z",
+        "environment": [
+          "Plain text editor, UTF-8, LF"
+        ],
+        "inputs": [
+          {
+            "id": "lines",
+            "file": {
+              "object": "draft",
+              "revision": 1,
+              "path": "draft.txt",
+              "sha256": "6a64db4df82f4b1becc6bf97d33eed0c16a7414dcd6721c11a63368881e49cbc"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "id": "unique",
+            "file": {
+              "object": "list",
+              "revision": 1,
+              "path": "list.txt",
+              "sha256": "ba35cb18ef9b4ef02043216b3e144d26c459e056b0e1bcfbdb83814f8bc08064"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "step": "copy",
+            "status": "pass"
+          },
+          {
+            "step": "inspect",
+            "status": "pass"
+          }
+        ],
+        "results": [
+          {
+            "check": "count",
+            "status": "pass",
+            "value": 2,
+            "unit": "lines"
+          }
+        ]
+      }
+    }
+  }
+}

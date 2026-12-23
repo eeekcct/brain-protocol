@@ -1,0 +1,38 @@
+{
+  "id": "sample",
+  "type": "asset",
+  "title": "Two triangles",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "content": [
+    {
+      "role": "primary",
+      "path": "tile.glb",
+      "media_type": "model/gltf-binary"
+    },
+    {
+      "role": "attachment",
+      "path": "parts.json",
+      "media_type": "application/json"
+    }
+  ],
+  "relations": [
+    {
+      "type": "references",
+      "target": "tile"
+    }
+  ],
+  "profiles": {
+    "brain:scene-3d": {
+      "version": 1,
+      "data": {
+        "subject": "tile",
+        "model": "tile.glb",
+        "parts": "parts.json",
+        "sha256": "6aa6273e865c954eef42e207de81b0085fa63922ee51f3e3b68bd8bd00a5be33"
+      }
+    }
+  }
+}

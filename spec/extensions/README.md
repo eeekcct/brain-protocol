@@ -15,3 +15,5 @@ Graph means `brain:entity-graph-v1`, context means `brain:entity-context-v1`. Th
 An open entity kind alone requires no domain. [Views](views.md) are negotiated as optional reader capabilities without new manifest flags. Basic list fallback remains mandatory. The same validation applies to logical objects reconstructed from pages. An index only verifies fields that it carries.
 
 Before returning a preview, point read or catalog window, reject missing domain declarations detectable from the metadata read. A catalog row identifies a work by type even when the projection omits that field. This check requires no additional object fetches and cannot establish validity outside the retrieved scope.
+
+[Recipes and runs](recipes.md) and [3D scenes](scene-3d.md) are optional profiles with no additional manifest flags.

@@ -6,6 +6,8 @@ from change_plan import check_plan, check_outcome
 from functools import cache
 from pathlib import Path
 from domains import DOMAINS
+from reproduction import Bindings, RUN, check_reproduction
+from scene import check_scene
 from storage import check_layout, check_chapters, directory, object_path
 from exact import dumps, number, when
 from jsonschema import Draft202012Validator, FormatChecker
@@ -144,6 +146,7 @@ def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
         target=resolve(e['target'])
         for key,field in (('view','views'),('projection','projections')):
             if key in e and (target['type']!='collection' or not any(v.get('id')==e[key] for v in target['data'].get(field,[]))):fail('invalid entry point '+key)
+    bindings = Bindings(root, m, objects, resolve, within)
     graph={}; derivation_graph={}
     from view_resolver import check_view, check_profiles, check_zones
     for i,o in objects.items():
@@ -154,6 +157,8 @@ def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
         if 'verified_at' in lifecycle and 'review_due' in lifecycle and when(lifecycle['review_due'])<when(lifecycle['verified_at']):fail('review before verification')
         check_profiles(o,cols,resolve,objects)
         graph_rules.check_graph(o, resolve, m)
+        check_reproduction(o, bindings)
+        check_scene(o, bindings, decode, check, acyclic)
         graph_rules.check_mentions(o, lambda path: within(root, directory(m, i)+'/'+path).read_bytes(), resolve)
         if 'derivation' in o:
             sources=o['derivation']['sources'];unique([s['object'] for s in sources],'derivation source')
@@ -337,6 +342,8 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
     }
     for i,o in b.items():
         n=a.get(i);ret=o.get('retention');exact=(o['type'] in set(policy.get('protected_types',[]))|{'record','work','dataset','asset'} or i in chapters or (ret and ret['fidelity']=='exact'))
+        if RUN in o.get('profiles', {}) and o['profiles'][RUN] != (n or {}).get('profiles', {}).get(RUN):
+            fail('existing recipe run changed')
         # Third-party semantics are opaque to this reference comparator.
         preserve_opaque(o.get('extensions',{}),(n or {}).get('extensions',{}),'object extension')
         preserve_opaque(opaque_profiles(o),opaque_profiles(n or {}),'profile')

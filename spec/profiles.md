@@ -8,6 +8,9 @@ An optional object `profiles` maps namespaced IDs to {version, data}. IDs use th
 |---|---|---|
 | question | record, concept | state open/investigating/resolved; resolved requires resolution object; asking does not prove understanding |
 | procedure | concept, work | ordered steps with unique stable IDs, titles and instructions; optional requirements |
+| recipe | concept, work | [Reproduction plan](extensions/recipes.md) alongside procedure |
+| recipe-run | record | [One attempt and its observations](extensions/recipes.md) |
+| scene-3d | asset | [GLB and optional part links](extensions/scene-3d.md) |
 | entity | record, concept | kind (e.g. place or organization), not a claim of verified identity |
 | event | record | [Occurrence](entity-graph.md) with kind, optional on or at, and required object provenance |
 | properties | record, concept, plus project, work, asset with [entity context](entity-context.md) | typed values belonging to an entity, event or eligible Core subject |

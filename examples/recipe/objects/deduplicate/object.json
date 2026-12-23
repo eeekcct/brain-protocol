@@ -1,0 +1,102 @@
+{
+  "id": "deduplicate",
+  "type": "concept",
+  "title": "Remove duplicate lines",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "provenance": {
+    "assertion": "statement",
+    "review": "unreviewed",
+    "sources": [
+      {
+        "locator": "Synthetic fixture"
+      }
+    ]
+  },
+  "relations": [
+    {
+      "type": "depends_on",
+      "target": "draft"
+    }
+  ],
+  "profiles": {
+    "brain:procedure": {
+      "version": 1,
+      "data": {
+        "steps": [
+          {
+            "id": "copy",
+            "title": "Copy first occurrences",
+            "instructions": "Keep the first occurrence of each line in input order. Preserve line endings."
+          },
+          {
+            "id": "inspect",
+            "title": "Count lines",
+            "instructions": "Count the lines of the saved list."
+          }
+        ]
+      }
+    },
+    "brain:recipe": {
+      "version": 1,
+      "data": {
+        "goal": "Produce a list with no repeated lines.",
+        "environment": [
+          "UTF-8",
+          "LF"
+        ],
+        "inputs": [
+          {
+            "id": "lines",
+            "required": true,
+            "file": {
+              "object": "draft",
+              "revision": 1,
+              "path": "draft.txt",
+              "sha256": "6a64db4df82f4b1becc6bf97d33eed0c16a7414dcd6721c11a63368881e49cbc"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "id": "unique",
+            "description": "First occurrences",
+            "media_type": "text/plain"
+          }
+        ],
+        "steps": [
+          {
+            "step": "copy",
+            "inputs": [
+              "lines"
+            ],
+            "outputs": [
+              "unique"
+            ]
+          },
+          {
+            "step": "inspect",
+            "after": [
+              "copy"
+            ],
+            "checks": [
+              "count"
+            ]
+          }
+        ],
+        "checks": [
+          {
+            "id": "count",
+            "output": "unique",
+            "method": "line count",
+            "criterion": "Exactly two lines",
+            "unit": "lines",
+            "tolerance": 0
+          }
+        ]
+      }
+    }
+  }
+}
