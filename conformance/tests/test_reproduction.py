@@ -208,7 +208,7 @@ class Reproduction(unittest.TestCase):
         self.invalid(self.asset, lambda o: model(o)['materials'][1].update(index=0), 'duplicate index')
         self.invalid(self.asset, lambda o: model(o)['materials'][1].update(id='ivory'), 'duplicate id')
         self.invalid(self.asset, lambda o: model(o)['variants'][0].update(index=1), 'unmapped variant')
-        self.invalid(self.asset, lambda o: model(o)['animations'][0].update(index=1), 'animations index')
+        self.invalid(self.asset, lambda o: model(o)['animations'][0].update(index=99), 'animations index')
         self.invalid(self.asset, lambda o: o['relations'].pop(), 'missing relation')
         self.invalid(self.asset, lambda o: o['profiles'].update(load(self.pair)['profiles']))
 

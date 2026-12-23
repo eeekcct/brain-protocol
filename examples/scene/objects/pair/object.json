@@ -20,7 +20,15 @@
           {
             "id": "plain",
             "object": "sample",
-            "revision": 1
+            "revision": 1,
+            "controls": {
+              "height": 0.1,
+              "separation": 75
+            },
+            "visibility": {
+              "surface": true,
+              "detail": true
+            }
           },
           {
             "id": "raised",

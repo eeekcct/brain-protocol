@@ -24,7 +24,27 @@ Keep shading, textures, UVs, animation samples and defaults in the GLB. A model 
 
 A material binding MAY specify a `target` through an outgoing `references` edge, for example a shared finish specification or a decision about an estimated color. This link alone establishes neither chemical composition nor historical authenticity. A reader uses the embedded material even when supporting knowledge is unavailable. Independent source textures and editing files can be Core assets. No separate shader language or material object per surface is required.
 
-A named variant MUST be mapped by at least one primitive using the declared extension. Mapping material and variant indices MUST exist. A variant may occur at most once per primitive. Unmapped primitives retain their base materials. A variant changes an instance's appearance without modifying the shared model.
+Each exposed material MUST be used as a base or mapped material on a mesh reachable from the default scene. A named variant MUST be mapped by at least one primitive on such a mesh using the declared extension. Mapping material and variant indices MUST exist. A variant may occur at most once per primitive. Unmapped primitives retain their base materials. A variant changes an instance's appearance without modifying the shared model.
+
+## Retaining model editions
+
+A model edition is addressed by Brain, asset ID and exact object revision. Optional `previous` is an ordered array of `{revision, binding}`. Each binding is the complete model data at that revision, excluding `previous`. Revisions strictly increase below the current revision. Each retained binding must validate against the owner's declared files and outgoing edges. Keep historical references available. Use the selected binding's paths, never the first primary file, a newer array index or a redirected identity. An absent revision remains unavailable. This history covers model bindings and their files, not a backup of every object or linked document.
+
+On a revision increase, append the former binding to the earlier sequence without rewriting it. Keep the original paths, roles, primary order among existing files and exact bytes. Reuse unchanged files. For changed bytes, add a fresh primary GLB and/or a fresh part-map attachment. For a metadata-only revision, the same file paths can be referenced again. Publish files, bindings and relations atomically. The [comparison](../compaction.md) permits only these additions and checks the whole old sequence as a prefix, even across multiple updates. Protected selectors still apply. Keep independently changing editable sources in separate assets.
+
+## Stable IDs on export
+
+Keep the identity on the source instance across renames and reorderings. For example, store `brainNodeId` as a Blender object custom property, export custom properties, and inspect the GLB. When duplicating an object, assign a fresh ID even when it shares a mesh. Reconcile the new node set before updating the map digest. Reject missing or duplicate identities rather than guessing a match. Recheck the animation and material index mappings separately.
+
+A continuing assigned node MUST keep its direct part. If a split, merge or replacement changes that identity, assign fresh IDs to replacements. Each binding lists exactly the node and part IDs removed since its predecessor in `retired.nodes` and `retired.parts` respectively. Omit empty lists. Retirements describe one transition. Never reintroduce a retired node, part, group, material, variant, animation or control ID in the same asset. Review links and evidence for replacements. A validator cannot determine whether the author attached the right ID to a physical shape.
+
+## Independent controls and display groups
+
+Optional model `controls` define stable local IDs with a label, unit, inclusive `min` and `max`, `default`, a declared `animation` ID and a sampling interval in seconds. Require min < max, a default in range and 0 ≤ start < end. Bake each independently driven motion into an ordinary clip. Every channel must target a node in the default scene and a translation, rotation, scale or weights property. Each (node, property) may be driven only once across these controls. Reject conflicts. Do not execute source drivers.
+
+A model placement can supply a `controls` map from ID to in-range value. Sample each clip independently at `start + (value - min) / (max - min) × (end - start)` seconds, holding endpoint samples outside channel ranges. Missing values use defaults. A single explicit `pose` bypasses all controls and cannot coexist with a controls map. No playback is implied. In the tile example a height of 0.1 m samples the lift at 0.2 s while 75% separation samples the offset at 0.75 s.
+
+The part map may include `groups` with unique stable IDs, labels, a nonempty list of existing part IDs and optional `visible` (default true). Membership includes descendants, can overlap and never changes parentage or ownership. A placement's optional `visibility` map overrides individual group defaults with booleans. A node is hidden if any group containing it is disabled. Ungrouped geometry is unaffected. Unknown IDs are invalid. Nested scene placements cannot override model controls or visibility. Interactive overrides are local to the placement unless explicitly authored into a new scene revision.
 
 ## Scene composition
 
@@ -33,7 +53,7 @@ A named variant MUST be mapped by at least one primitive using the declared exte
 A placement is addressed by the root scene and the ordered path of instance IDs. Append a model-local part ID for a selection. Placements are independent of real-world individual identities. In the example, `top/raised` and `bottom/raised` share the same tile but have distinct paths.
 
 - Follow glTF's right-handed, Y-up coordinates. Use metres for `translation`, unit quaternions in XYZW order for `rotation` (absolute squared-norm error at most 0.00001), and strictly positive factors for `scale`. Defaults are [0,0,0], [0,0,0,1] and [1,1,1]. Compose parent × translation × rotation × scale acting on column vectors, outside the target's local transforms.
-- Only a model placement can specify one `variant` ID and/or a static `pose` with an `animation` ID and nonnegative `seconds`. Use that model's declared IDs. Sample from clip time zero, holding endpoint values outside each channel's key range. Without selectors use the base appearance and default pose. Never start playback automatically. Disclose unsupported selectors when falling back to defaults.
+- Only a model placement can specify one `variant` ID and/or a static `pose` with an `animation` ID and nonnegative `seconds`. Use that model's declared IDs. Sample from clip time zero, holding endpoint values outside each channel's key range. Without selectors use the base appearance and control defaults, or the default pose when there are no controls. Never start playback automatically. Disclose unsupported selectors when falling back to defaults.
 - Optional root presentation hints are a perspective `camera` with position (`translation`), `rotation` and vertical field of view `yfov` in radians between 0 and π, and directional `lights` with `rotation`, nonnegative illuminance `lux` and optional linear RGB `color` in [0,1] (default white). Cameras look and light travels along rotated local −Z, with local +Y up. Nested scene hints apply only when opened as roots. Omitted hints leave framing and lighting to the reader.
 
 ## Reader behavior

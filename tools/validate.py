@@ -7,6 +7,7 @@ from functools import cache
 from pathlib import Path
 from domains import DOMAINS
 from reproduction import Bindings, RUN, check_reproduction
+from model_history import appended_files
 from scene import check_scenes
 from storage import check_layout, check_chapters, directory, object_path
 from exact import dumps, number, when
@@ -376,9 +377,12 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
         for u in (ret or {}).get('protect',[]):
             if unit_value(before,bm,o,u)!=unit_value(after,am,n,u):fail('protected unit changed')
         if exact:
-            # New editions may add chapter files. Never edit an existing file or
-            # append unrelated attachments as a side effect of publishing a work.
+            # Permit only the content added by a verified edition or append.
+            # Existing files and other attachments remain exact.
             preserved = dict(new_files)
+            for path in appended_files(o, n):
+                if path not in old_files:
+                    del preserved[path]
             if o['type']=='work':
                 for path in new_files.keys()-old_files.keys():
                     if new_files[path][0]=='chapter':

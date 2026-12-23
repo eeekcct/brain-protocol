@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "modelSha256": "25a1861b7f32464c24c7feb3fbaa02b48e173a8ccd92f9aece3cee73068b6eb4",
+  "modelSha256": "5bcbfa2833bcea6fbba1ef1b2425e9483f203052d4647bc7c67068b0c4c0258c",
   "parts": [
     {
       "id": "square",
@@ -28,6 +28,23 @@
       "parent": "square",
       "nodes": [
         "b"
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "surface",
+      "label": "Both halves",
+      "parts": [
+        "upper",
+        "lower"
+      ]
+    },
+    {
+      "id": "detail",
+      "label": "Lower half",
+      "parts": [
+        "lower"
       ]
     }
   ]

@@ -35,7 +35,7 @@
         "subject": "tile",
         "model": "tile.glb",
         "parts": "parts.json",
-        "sha256": "25a1861b7f32464c24c7feb3fbaa02b48e173a8ccd92f9aece3cee73068b6eb4",
+        "sha256": "5bcbfa2833bcea6fbba1ef1b2425e9483f203052d4647bc7c67068b0c4c0258c",
         "materials": [
           {
             "id": "ivory",
@@ -57,6 +57,34 @@
           {
             "id": "lift",
             "index": 0
+          },
+          {
+            "id": "offset",
+            "index": 1
+          }
+        ],
+        "controls": [
+          {
+            "id": "height",
+            "label": "Tile height",
+            "animation": "lift",
+            "unit": "m",
+            "min": 0,
+            "max": 0.5,
+            "default": 0,
+            "start": 0,
+            "end": 1
+          },
+          {
+            "id": "separation",
+            "label": "Lower half offset",
+            "animation": "offset",
+            "unit": "%",
+            "min": 0,
+            "max": 100,
+            "default": 0,
+            "start": 0,
+            "end": 1
           }
         ]
       }
