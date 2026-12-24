@@ -9,6 +9,7 @@ from domains import DOMAINS
 from reproduction import Bindings, RUN, check_reproduction
 from model_history import appended_files
 from scene import check_scenes
+from blueprint import check_blueprint
 from storage import check_layout, check_chapters, directory, object_path
 from exact import dumps, number, when
 from jsonschema import Draft202012Validator, FormatChecker
@@ -148,6 +149,7 @@ def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
         for key,field in (('view','views'),('projection','projections')):
             if key in e and (target['type']!='collection' or not any(v.get('id')==e[key] for v in target['data'].get(field,[]))):fail('invalid entry point '+key)
     bindings = Bindings(root, m, objects, resolve, within)
+    blueprint_parts = {}
     graph={}; derivation_graph={}
     from view_resolver import check_view, check_profiles, check_zones
     for i,o in objects.items():
@@ -159,6 +161,7 @@ def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
         check_profiles(o,cols,resolve,objects)
         graph_rules.check_graph(o, resolve, m)
         check_reproduction(o, bindings)
+        check_blueprint(o, bindings, acyclic, blueprint_parts)
         graph_rules.check_mentions(o, lambda path: within(root, directory(m, i)+'/'+path).read_bytes(), resolve)
         if 'derivation' in o:
             sources=o['derivation']['sources'];unique([s['object'] for s in sources],'derivation source')
@@ -212,7 +215,7 @@ def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
                 else:
                     target=resolve(sec['collection'])
                     if target['type']!='collection' or not any(v.get('id')==sec['view'] for v in target['data']['views']):fail('invalid page view reference')
-    check_scenes(objects, bindings, decode, check, acyclic)
+    check_scenes(objects, bindings, decode, check, acyclic, blueprint_parts)
     acyclic(graph,'part_of')
     acyclic(derivation_graph,'derivation')
     if snapshot:

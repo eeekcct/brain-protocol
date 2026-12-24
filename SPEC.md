@@ -14,7 +14,7 @@ Start with [conformance](spec/conformance.md) and [compatibility](spec/compatibi
 | Maintenance | [Operations and policies](spec/maintenance.md) · [Ingestion](spec/ingestion.md) · [Compaction](spec/compaction.md) · [Migration](spec/migration.md) |
 | Query | [Discovery, collections and datasets](spec/presentation.md) · [Entry points and projections](spec/projections.md) · [Derivation](spec/derivation.md) · [Aggregates](spec/query/aggregates.md) · [Graph queries](spec/query/graph.md) |
 | Extensions | [Declaration rules and domain registry](spec/extensions/README.md) · [Optional views](spec/extensions/views.md) |
-| Profiles | [Recipes and runs](spec/extensions/recipes.md) · [3D models and scenes](spec/extensions/scene-3d.md) |
+| Profiles | [Blueprints](spec/extensions/blueprint.md) · [Recipes and runs](spec/extensions/recipes.md) · [3D models and scenes](spec/extensions/scene-3d.md) |
 
 The written specification defines semantics. [JSON Schema](schema) defines shape. A discrepancy is a defect. A required feature must be understood before semantic writes. An optional capability must meet its contract when claimed. Missing capability never establishes empty data.
 

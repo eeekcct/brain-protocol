@@ -10,6 +10,7 @@ from dataset_rows import dataset_rows, read_window
 from entity_graph import SUBJECT_TYPES
 
 ALLOWED = {
+    'blueprint': {'concept', 'project'},
     'recipe': {'concept', 'work'}, 'recipe-run': {'record'}, 'model-3d': {'asset'}, 'scene-3d': {'asset'},
     'question': {'record','concept'}, 'procedure': {'concept','work'},
     'entity': {'record','concept'}, 'annotation': {'record'},

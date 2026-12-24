@@ -14,7 +14,7 @@
 | Maintenance | [操作と方針](spec/maintenance.md)・[取り込み](spec/ingestion.md)・[圧縮](spec/compaction.md)・[移行](spec/migration.md) |
 | Query | [検索・コレクション・データセット](spec/presentation.md)・[入口と射影](spec/projections.md)・[派生](spec/derivation.md)・[集計](spec/query/aggregates.md)・[グラフクエリ](spec/query/graph.md) |
 | Extensions | [宣言規則と分野別拡張](spec/extensions/README.md)・[任意のビュー](spec/extensions/views.md) |
-| Profiles | [再現計画と実行記録](spec/extensions/recipes.md)・[3Dモデルとシーン](spec/extensions/scene-3d.md) |
+| Profiles | [設計図](spec/extensions/blueprint.md)・[再現計画と実行記録](spec/extensions/recipes.md)・[3Dモデルとシーン](spec/extensions/scene-3d.md) |
 
 意味は本文、形式は[JSON Schema](../../schema)で定める。食い違いは仕様の欠陥として扱う。必須機能を理解できない場合は意味を変更する書き込みを禁止する。対応を宣言した任意機能には該当する契約が適用される。未対応を空データと解釈しない。
 

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="156" viewBox="0 0 600 156">
+  <title>Delivery service topology</title>
+  <desc>The receiver queues messages for the worker. The worker returns failed messages to the queue.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#275978"/>
+    </marker>
+  </defs>
+  <rect width="600" height="156" fill="#fafafa"/>
+  <g fill="#e4eff5" stroke="#275978" stroke-width="2">
+    <rect x="16" y="38" width="132" height="54" rx="8"/>
+    <rect x="234" y="38" width="132" height="54" rx="8"/>
+    <rect x="452" y="38" width="132" height="54" rx="8"/>
+    <path d="M148 65H230" marker-end="url(#arrow)"/>
+    <path d="M366 65H448" marker-end="url(#arrow)"/>
+    <path d="M518 92V122H300V96" fill="none" marker-end="url(#arrow)"/>
+  </g>
+  <g font-family="sans-serif" fill="#16354b" text-anchor="middle" font-size="17">
+    <text x="82" y="71">Receiver</text><text x="300" y="71">Queue</text><text x="518" y="71">Worker</text>
+    <g font-size="14">
+      <text x="191" y="54">Enqueue</text><text x="409" y="54">Deliver</text><text x="409" y="143">Retry</text>
+    </g>
+  </g>
+</svg>

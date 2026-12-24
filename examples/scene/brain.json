@@ -9,5 +9,12 @@
     "sample",
     "tile",
     "glaze"
+  ],
+  "entry_points": [
+    {
+      "id": "design",
+      "label": "Tile design",
+      "target": "tile"
+    }
   ]
 }

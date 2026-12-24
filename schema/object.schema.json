@@ -1,6 +1,109 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "blueprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "data"],
+      "properties": {
+        "version": {"const": 1},
+        "data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["intent"],
+          "anyOf": [{"required": ["components"]}, {"required": ["specifications"]}],
+          "properties": {
+            "intent": {"$ref": "#/$defs/nonblank"},
+            "subject": {"$ref": "#/$defs/localId"},
+            "primary": {"$ref": "#/$defs/localId"},
+            "components": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["id", "label"],
+                "properties": {
+                  "id": {"$ref": "#/$defs/localId"},
+                  "label": {"$ref": "#/$defs/nonblank"},
+                  "description": {"$ref": "#/$defs/nonblank"},
+                  "parent": {"$ref": "#/$defs/localId"},
+                  "resources": {"$ref": "#/$defs/blueprintRefs"}
+                }
+              }
+            },
+            "connections": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["id", "from", "to", "label"],
+                "properties": {
+                  "id": {"$ref": "#/$defs/localId"},
+                  "from": {"$ref": "#/$defs/localId"},
+                  "to": {"$ref": "#/$defs/localId"},
+                  "label": {"$ref": "#/$defs/nonblank"},
+                  "description": {"$ref": "#/$defs/nonblank"}
+                }
+              }
+            },
+            "specifications": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["id", "label", "value", "basis"],
+                "properties": {
+                  "id": {"$ref": "#/$defs/localId"},
+                  "label": {"$ref": "#/$defs/nonblank"},
+                  "component": {"$ref": "#/$defs/localId"},
+                  "value": {"oneOf": [{"type": ["number", "boolean"]}, {"$ref": "#/$defs/nonblank"}]},
+                  "unit": {"$ref": "#/$defs/nonblank"},
+                  "basis": {"enum": ["requirement", "reported", "observed", "estimated", "adopted"]},
+                  "rationale": {"$ref": "#/$defs/nonblank"},
+                  "evidence": {"$ref": "#/$defs/blueprintRefs"}
+                },
+                "if": {"required": ["unit"]},
+                "then": {"properties": {"value": {"type": "number"}}}
+              }
+            },
+            "resources": {
+              "type": "array", "minItems": 1,
+              "items": {"$ref": "#/$defs/blueprintResource"}
+            }
+          }
+        }
+      }
+    },
+    "blueprintRefs": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {"$ref": "#/$defs/localId"}
+    },
+    "blueprintResource": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "label", "role", "object", "revision"],
+      "properties": {
+        "id": {"$ref": "#/$defs/localId"},
+        "label": {"$ref": "#/$defs/nonblank"},
+        "role": {"enum": ["drawing", "diagram", "model", "scene", "material", "recipe", "record", "decision", "source", "reference", "blueprint"]},
+        "object": {"$ref": "#/$defs/localId"},
+        "revision": {"type": "integer", "minimum": 1},
+        "path": {"$ref": "#/$defs/nonblank"},
+        "sha256": {"$ref": "#/$defs/digest"},
+        "parts": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["component", "part"],
+            "properties": {
+              "component": {"$ref": "#/$defs/localId"},
+              "part": {"$ref": "#/$defs/localId"}
+            }
+          }
+        }
+      },
+      "dependentRequired": {"path": ["sha256"], "sha256": ["path"]},
+      "dependentSchemas": {
+        "path": {"properties": {"role": {"enum": ["drawing", "diagram", "source", "reference"]}}},
+        "parts": {"properties": {"role": {"const": "model"}}}
+      }
+    },
     "modelBinding": {
       "type": "object",
       "required": ["model", "sha256"],
@@ -508,6 +611,7 @@
             "additionalProperties": false
           },
           "properties": {
+            "brain:blueprint": {"$ref": "#/$defs/blueprint"},
             "brain:recipe": {
               "type": "object",
               "additionalProperties": false,
@@ -1571,6 +1675,10 @@
       ],
       "additionalProperties": false,
       "allOf": [
+        {
+          "if": { "required": ["profiles"], "properties": { "profiles": { "required": ["brain:blueprint"] } } },
+          "then": { "properties": { "type": { "enum": ["concept", "project"] } } }
+        },
         {
           "if": { "required": ["profiles"], "properties": { "profiles": { "required": ["brain:recipe"] } } },
           "then": { "properties": { "type": { "enum": ["concept", "work"] }, "profiles": { "required": ["brain:procedure"] } } }
