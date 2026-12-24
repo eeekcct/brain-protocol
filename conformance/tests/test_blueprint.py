@@ -123,6 +123,28 @@ class BlueprintTests(unittest.TestCase):
         validate(root)
         self.reject(wrong_part, 'unknown blueprint model part', path=tile)
 
+    def test_retained_model_is_not_an_unavailable_revision(self):
+        root = shutil.copytree(ROOT/'examples/scene', self.base/'history')
+        tile = root/'objects/tile/object.json'
+        def retain(obj):
+            obj['revision'] = 3
+            data = obj['profiles'][MODEL]['data']
+            data['previous'] = [dict(revision=1, binding=data.copy())]
+        self.edit(root/'objects/sample/object.json', retain)
+
+        def select(data, role, revision):
+            data.pop('primary', None)
+            resource = data['resources'][0]
+            resource.pop('parts', None)
+            resource.update(role=role, revision=revision)
+
+        # No binding for revision 2. Never infer its role from revisions 1 or 3.
+        self.edit(tile, lambda o: select(o['profiles'][BLUEPRINT]['data'], 'scene', 2))
+        validate(root)
+        for role in ('scene', 'recipe', 'record', 'decision', 'blueprint'):
+            with self.subTest(role=role):
+                self.reject(lambda d: select(d, role, 1), 'retained model', path=tile)
+
     def test_recipe_and_record_are_separate_resources(self):
         root = shutil.copytree(ROOT/'examples/recipe', self.base/'plan')
         self.edit(root/'brain.json', lambda m: m['objects'].append('design'))

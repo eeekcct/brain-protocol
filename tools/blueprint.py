@@ -1,4 +1,5 @@
 """Check design structure and resource pins without loading or executing drawings."""
+from model_history import model_at
 from reproduction import RECIPE, keyed, require
 from scene import MODEL, SCENE
 
@@ -50,6 +51,13 @@ def check_blueprint(owner, bindings, acyclic, part_refs):
                 require(PROFILES[role] in target.get('profiles', {}), 'wrong blueprint resource profile')
             if role in ('record', 'decision'):
                 require(target['type'] == role, 'wrong blueprint resource type')
+        elif role in ('scene', 'recipe', 'blueprint', 'record', 'decision'):
+            # A retained binding establishes an asset with model-3d at this exact
+            # revision. A missing binding or redirect establishes no such fact.
+            named = bindings.objects[item['object']]
+            if MODEL in named.get('profiles', {}):
+                require(model_at(named, item['revision']) is None,
+                        'incompatible blueprint role for retained model')
         # Check local IDs even when the target revision is unavailable. The scene
         # validator checks model-side IDs once per exact current or retained edition.
         for pair in item.get('parts', []):
