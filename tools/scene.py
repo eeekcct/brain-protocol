@@ -150,7 +150,7 @@ def check_rotation(item):
         require(abs(norm_squared - 1) <= 1e-5, 'expected unit quaternion')
 
 
-def check_scenes(objects, bindings, decode, check, acyclic):
+def check_scenes(objects, bindings, decode, check, acyclic, blueprint_parts):
     # Validate model versions once per publication, independent of placement count.
     models, scenes = {}, {}
     for ident, owner in objects.items():
@@ -160,6 +160,8 @@ def check_scenes(objects, bindings, decode, check, acyclic):
             for revision, data in versions(owner):
                 keys = check_model(owner, data, bindings, decode, check, acyclic)
                 check_continuity(previous, keys, retired, data.get('retired', {}))
+                require(blueprint_parts.get((ident, revision), set()) <= keys['parts'],
+                        'unknown blueprint model part')
                 previous = keys
                 models[ident, revision] = {k: keys[k] for k in ('controls', 'groups', 'animations', 'variants')}
         if SCENE in profiles:

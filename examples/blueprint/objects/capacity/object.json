@@ -1,0 +1,19 @@
+{
+  "id": "capacity",
+  "type": "decision",
+  "title": "Reserve capacity for retries",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "provenance": {
+    "assertion": "statement",
+    "review": "unreviewed",
+    "sources": [
+      {
+        "locator": "Synthetic design exercise"
+      }
+    ]
+  },
+  "summary": "Allow 20 extra messages beyond the estimated burst of 80."
+}

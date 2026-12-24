@@ -21,5 +21,82 @@
       "path": "body.md",
       "media_type": "text/markdown"
     }
-  ]
+  ],
+  "relations": [
+    {
+      "type": "references",
+      "target": "sample"
+    },
+    {
+      "type": "references",
+      "target": "display"
+    },
+    {
+      "type": "references",
+      "target": "glaze"
+    }
+  ],
+  "profiles": {
+    "brain:blueprint": {
+      "version": 1,
+      "data": {
+        "intent": "Fit two triangular panels into a single square.",
+        "primary": "assembly",
+        "components": [
+          {
+            "id": "panel-a",
+            "label": "First panel",
+            "resources": [
+              "finish"
+            ]
+          },
+          {
+            "id": "panel-b",
+            "label": "Second panel"
+          }
+        ],
+        "connections": [
+          {
+            "id": "join",
+            "label": "Shared diagonal",
+            "from": "panel-a",
+            "to": "panel-b"
+          }
+        ],
+        "resources": [
+          {
+            "id": "assembly",
+            "label": "Single tile",
+            "role": "model",
+            "object": "sample",
+            "revision": 1,
+            "parts": [
+              {
+                "component": "panel-a",
+                "part": "lower"
+              },
+              {
+                "component": "panel-b",
+                "part": "upper"
+              }
+            ]
+          },
+          {
+            "id": "exhibit",
+            "label": "Four tiles",
+            "role": "scene",
+            "object": "display",
+            "revision": 1
+          },
+          {
+            "id": "finish",
+            "label": "Optional finish",
+            "role": "material",
+            "object": "glaze",
+            "revision": 1
+          }
+        ]
+      }
+    }
+  }
 }

@@ -8,6 +8,7 @@ Object型は情報の主な意味、Semantic Profileは追加の構造的意味�
 |---|---|---|
 | question | record, concept | open/investigating/resolved。解決時はresolution参照。質問は理解の証明でない |
 | procedure | concept, work | 一意の安定ID・題・説明を持つ順序付き工程、任意の前提条件 |
+| blueprint | concept, project | [設計図](extensions/blueprint.md)。目的、構成、接続、仕様、版を指定した資料 |
 | recipe | concept, work | [再現計画](extensions/recipes.md)。同じオブジェクトに procedure が必要 |
 | recipe-run | record | [一回の実行と検査結果](extensions/recipes.md) |
 | model-3d (v2) | asset | [GLB、部位、材質と外観](extensions/scene-3d.md) |

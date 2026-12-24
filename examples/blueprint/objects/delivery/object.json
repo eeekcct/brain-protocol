@@ -1,0 +1,129 @@
+{
+  "id": "delivery",
+  "type": "project",
+  "title": "Delivery service design",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "provenance": {
+    "assertion": "statement",
+    "review": "unreviewed",
+    "sources": [
+      {
+        "locator": "Synthetic design exercise"
+      }
+    ]
+  },
+  "summary": "A receiver and a worker share one bounded queue. Failed deliveries return to the queue.",
+  "relations": [
+    {
+      "type": "references",
+      "target": "channel"
+    },
+    {
+      "type": "references",
+      "target": "layout"
+    },
+    {
+      "type": "references",
+      "target": "capacity"
+    }
+  ],
+  "profiles": {
+    "brain:blueprint": {
+      "version": 1,
+      "data": {
+        "intent": "Buffer short bursts while keeping the queue bounded.",
+        "subject": "channel",
+        "primary": "topology",
+        "components": [
+          {
+            "id": "receiver",
+            "label": "Receiver"
+          },
+          {
+            "id": "delivery",
+            "label": "Delivery subsystem"
+          },
+          {
+            "id": "queue",
+            "label": "Queue",
+            "parent": "delivery",
+            "resources": [
+              "sizing"
+            ]
+          },
+          {
+            "id": "worker",
+            "label": "Worker",
+            "parent": "delivery"
+          }
+        ],
+        "connections": [
+          {
+            "id": "submit",
+            "label": "Enqueue",
+            "from": "receiver",
+            "to": "queue"
+          },
+          {
+            "id": "deliver",
+            "label": "Deliver",
+            "from": "queue",
+            "to": "worker"
+          },
+          {
+            "id": "retry",
+            "label": "Retry",
+            "from": "worker",
+            "to": "queue"
+          }
+        ],
+        "specifications": [
+          {
+            "id": "burst",
+            "label": "Burst size",
+            "component": "queue",
+            "value": 80,
+            "unit": "messages",
+            "basis": "estimated",
+            "evidence": [
+              "sizing"
+            ]
+          },
+          {
+            "id": "limit",
+            "label": "Queue capacity",
+            "component": "queue",
+            "value": 100,
+            "unit": "messages",
+            "basis": "adopted",
+            "rationale": "Reserve 20 slots for retries.",
+            "evidence": [
+              "sizing"
+            ]
+          }
+        ],
+        "resources": [
+          {
+            "id": "topology",
+            "label": "Message flow",
+            "role": "diagram",
+            "object": "layout",
+            "revision": 1,
+            "path": "flow.svg",
+            "sha256": "44c9f8e85d3e0eac953a74e54a93e954b86fd48b5148186e15ed792d0bbc8a35"
+          },
+          {
+            "id": "sizing",
+            "label": "Queue sizing",
+            "role": "decision",
+            "object": "capacity",
+            "revision": 1
+          }
+        ]
+      }
+    }
+  }
+}

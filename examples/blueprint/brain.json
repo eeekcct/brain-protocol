@@ -1,0 +1,19 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "blueprint",
+  "title": "Synthetic software design",
+  "objects": [
+    "delivery",
+    "channel",
+    "layout",
+    "capacity"
+  ],
+  "entry_points": [
+    {
+      "id": "design",
+      "label": "Delivery design",
+      "target": "delivery"
+    }
+  ]
+}

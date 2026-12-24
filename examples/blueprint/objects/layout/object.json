@@ -1,0 +1,16 @@
+{
+  "id": "layout",
+  "type": "asset",
+  "title": "Delivery topology",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "content": [
+    {
+      "role": "primary",
+      "path": "flow.svg",
+      "media_type": "image/svg+xml"
+    }
+  ]
+}
