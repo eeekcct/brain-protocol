@@ -1,0 +1,19 @@
+{
+  "protocol": "brain",
+  "version": "0.1.0-draft",
+  "id": "fabrication",
+  "title": "Synthetic bookend fabrication",
+  "objects": [
+    "design",
+    "sheets",
+    "plan",
+    "trial"
+  ],
+  "entry_points": [
+    {
+      "id": "design",
+      "label": "Bookend drawings and assembly",
+      "target": "design"
+    }
+  ]
+}

@@ -71,6 +71,83 @@
         }
       }
     },
+    "fabrication": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "data"],
+      "properties": {
+        "version": {"const": 1},
+        "data": {
+          "type": "object", "additionalProperties": false,
+          "required": ["scope", "datum", "parts", "plan"],
+          "properties": {
+            "scope": {"$ref": "#/$defs/nonblank"},
+            "datum": {
+              "type": "object", "additionalProperties": false,
+              "required": ["origin", "axes", "unit", "scale", "tolerances"],
+              "properties": {
+                "origin": {"$ref": "#/$defs/nonblank"},
+                "axes": {"$ref": "#/$defs/nonblank"},
+                "unit": {"$ref": "#/$defs/nonblank"},
+                "scale": {"$ref": "#/$defs/nonblank"},
+                "tolerances": {"$ref": "#/$defs/nonblank"}
+              }
+            },
+            "parts": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["component", "quantity", "drawings", "dimensions", "geometry", "material", "finish"],
+                "properties": {
+                  "component": {"$ref": "#/$defs/localId"},
+                  "quantity": {"type": "integer", "minimum": 1},
+                  "drawings": {"$ref": "#/$defs/blueprintRefs"},
+                  "dimensions": {"$ref": "#/$defs/blueprintRefs"},
+                  "geometry": {"$ref": "#/$defs/nonblank"},
+                  "material": {"$ref": "#/$defs/nonblank"},
+                  "finish": {"$ref": "#/$defs/nonblank"}
+                }
+              }
+            },
+            "joints": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["connection", "fit", "motion"],
+                "properties": {
+                  "connection": {"$ref": "#/$defs/localId"},
+                  "fit": {"$ref": "#/$defs/nonblank"},
+                  "motion": {"$ref": "#/$defs/nonblank"}
+                }
+              }
+            },
+            "documents": {"$ref": "#/$defs/blueprintRefs"},
+            "plan": {"$ref": "#/$defs/localId"}
+          }
+        }
+      }
+    },
+    "fabricationRun": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "data"],
+      "properties": {
+        "version": {"const": 1},
+        "data": {
+          "type": "object", "additionalProperties": false,
+          "required": ["design", "isolation"],
+          "properties": {
+            "design": {
+              "type": "object", "additionalProperties": false,
+              "required": ["object", "revision"],
+              "properties": {
+                "object": {"$ref": "#/$defs/localId"},
+                "revision": {"type": "integer", "minimum": 1}
+              }
+            },
+            "isolation": {"$ref": "#/$defs/nonblank"}
+          }
+        }
+      }
+    },
     "blueprintRefs": {
       "type": "array", "minItems": 1, "uniqueItems": true,
       "items": {"$ref": "#/$defs/localId"}
@@ -612,6 +689,8 @@
           },
           "properties": {
             "brain:blueprint": {"$ref": "#/$defs/blueprint"},
+            "brain:fabrication": {"$ref": "#/$defs/fabrication"},
+            "brain:fabrication-run": {"$ref": "#/$defs/fabricationRun"},
             "brain:recipe": {
               "type": "object",
               "additionalProperties": false,
@@ -1678,6 +1757,14 @@
         {
           "if": { "required": ["profiles"], "properties": { "profiles": { "required": ["brain:blueprint"] } } },
           "then": { "properties": { "type": { "enum": ["concept", "project"] } } }
+        },
+        {
+          "if": { "required": ["profiles"], "properties": { "profiles": { "required": ["brain:fabrication"] } } },
+          "then": { "properties": { "profiles": { "required": ["brain:blueprint"] } } }
+        },
+        {
+          "if": { "required": ["profiles"], "properties": { "profiles": { "required": ["brain:fabrication-run"] } } },
+          "then": { "properties": { "profiles": { "required": ["brain:recipe-run"] } } }
         },
         {
           "if": { "required": ["profiles"], "properties": { "profiles": { "required": ["brain:recipe"] } } },

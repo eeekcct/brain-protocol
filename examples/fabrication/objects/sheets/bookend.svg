@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 1188 840">
+  <title>Two-piece plywood bookend, sheet 01, revision 1</title>
+  <desc>Front, right and top views. A 140 by 90 base carries a 150 high upright flush left. Both pieces are 18 mm thick. Glue the full 18 by 90 contact area.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto-start-reverse">
+      <path d="M0 0L7 2.5L0 5Z" fill="#155e72"/>
+    </marker>
+    <style>
+      text { font-family: "DejaVu Sans", sans-serif; font-size: 16px; fill: #172f42 }
+      .head { font-size: 31px; font-weight: bold }
+      .label { font-size: 15px; font-weight: bold; letter-spacing: 1.5px }
+      .edge { stroke: #172f42; stroke-width: 2 }
+      .ext { stroke: #538799; stroke-width: 1; fill: none }
+      .dim { stroke: #155e72; stroke-width: 1.4; marker-start: url(#arrow); marker-end: url(#arrow) }
+      .num { fill: #155e72; font-weight: bold; text-anchor: middle }
+      .part { font-size: 15px; font-weight: bold; text-anchor: middle; fill: #604319 }
+    </style>
+  </defs>
+  <rect width="1188" height="840" fill="white"/>
+  <path d="M32 91H1156M32 611H1156M32 744H1156" class="edge"/>
+  <text x="40" y="64" class="head">Plywood bookend</text>
+  <text x="1150" y="60" class="label" text-anchor="end">ASSEMBLY    /    01    /    REV 1</text>
+
+  <g id="front">
+    <text x="240" y="126" text-anchor="middle" class="label">FRONT   ·   +X RIGHT, +Z UP</text>
+    <rect x="100" y="486" width="280" height="36" class="edge" fill="#f5e8ca"/>
+    <rect x="100" y="186" width="36" height="300" class="edge" fill="#e6ba73"/>
+    <text x="240" y="509" class="part">BASE</text>
+    <text class="part" transform="translate(123 336) rotate(-90)">UPRIGHT</text>
+    <path d="M136 460H162V486" class="ext"/>
+    <text x="194" y="470" class="num">90°</text>
+    <path d="M95 186H44M95 522H44M100 181V149M136 181V149M100 527V571M380 527V571M385 486H428M385 522H428" class="ext"/>
+    <path d="M52 186V522" class="dim"/>
+    <text transform="translate(43 354) rotate(-90)" class="num">168 REF</text>
+    <path d="M100 157H136" class="dim"/>
+    <text x="118" y="149" class="num">18</text>
+    <path d="M100 563H380" class="dim"/>
+    <text x="240" y="554" class="num">140</text>
+    <path d="M420 486V522" class="dim"/>
+    <text x="441" y="510" class="num">18</text>
+  </g>
+
+  <g id="right">
+    <text x="630" y="126" text-anchor="middle" class="label">RIGHT   ·   +Y RIGHT, +Z UP</text>
+    <rect x="540" y="486" width="180" height="36" class="edge" fill="#f5e8ca"/>
+    <rect x="540" y="186" width="180" height="300" class="edge" fill="#e6ba73"/>
+    <text x="630" y="341" class="part">UPRIGHT</text>
+    <text x="630" y="509" class="part">BASE</text>
+    <path d="M725 186H768M725 486H768M540 527V571M720 527V571" class="ext"/>
+    <path d="M760 186V486" class="dim"/>
+    <text transform="translate(751 336) rotate(-90)" class="num">150</text>
+    <path d="M540 563H720" class="dim"/>
+    <text x="630" y="554" class="num">90</text>
+  </g>
+
+  <g id="top">
+    <text x="980" y="126" text-anchor="middle" class="label">TOP   ·   +X RIGHT, +Y UP</text>
+    <rect x="840" y="264" width="280" height="180" class="edge" fill="#f5e8ca"/>
+    <rect x="840" y="264" width="36" height="180" class="edge" fill="#e6ba73"/>
+    <text class="part" transform="translate(863 354) rotate(-90)">UPRIGHT</text>
+    <text x="998" y="359" class="part">BASE</text>
+    <path d="M858 258V211H889" class="ext"/>
+    <text x="897" y="216">Full bond below</text>
+    <text x="897" y="238">18 × 90</text>
+    <path d="M840 449V483H866" class="ext"/>
+    <text x="874" y="488">Front left, X = Y = 0</text>
+  </g>
+
+  <text x="40" y="647" class="label">01   /   CUT</text>
+  <text x="40" y="680">One of each rectangular piece.</text>
+  <text x="40" y="708">Birch plywood, 180 grit, uncoated.</text>
+  <text x="434" y="647" class="label">02   /   BOND</text>
+  <text x="434" y="680">PVA wood glue on the whole joint.</text>
+  <text x="434" y="708">Flush left, front and back within 0.5.</text>
+  <text x="844" y="647" class="label">03   /   INSPECT</text>
+  <text x="844" y="680">Cut sizes ±0.5 each.</text>
+  <text x="844" y="708">Angle after cure 90° ±0.5°.</text>
+  <text x="40" y="779">Origin at bottom front left. Dimensions in mm. REF gives nominal overall height only.</text>
+  <text x="40" y="807">Use written dimensions for all cuts. See cut-list.csv for assembled axis order.</text>
+  <text x="1150" y="792" text-anchor="end" class="label">1:2 ON A4</text>
+</svg>

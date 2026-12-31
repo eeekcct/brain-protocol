@@ -1,0 +1,151 @@
+{
+  "id": "plan",
+  "type": "concept",
+  "title": "Cut, bond and inspect the bookend",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "provenance": {
+    "assertion": "statement",
+    "review": "unreviewed",
+    "sources": [
+      {
+        "locator": "Synthetic bookend example. All trial observations are hypothetical."
+      }
+    ]
+  },
+  "relations": [
+    {
+      "type": "depends_on",
+      "target": "sheets"
+    }
+  ],
+  "profiles": {
+    "brain:procedure": {
+      "version": 1,
+      "data": {
+        "steps": [
+          {
+            "id": "cut",
+            "title": "Prepare the panels",
+            "instructions": "Read the axes on the sheet. Cut one square-edged rectangular panel per row of the cut list. Sand to 180 grit, remove dust and leave uncoated. Measure all six finished sizes before bonding."
+          },
+          {
+            "id": "bond",
+            "title": "Join the panels",
+            "instructions": "Lay the base flat. Stand the upright on the left end with both 90 mm edges aligned in depth. Spread PVA wood glue across the full contact area. Clamp against a square with the left, front and back edges flush. Remove excess glue and allow a full cure per the adhesive instructions."
+          },
+          {
+            "id": "inspect",
+            "title": "Inspect the joint",
+            "instructions": "Release the clamps. Measure the three flush offsets and the inside angle at the front and rear. Inspect the joint for gaps and check for movement by hand."
+          }
+        ]
+      }
+    },
+    "brain:recipe": {
+      "version": 1,
+      "data": {
+        "goal": "Make one bookend from the drawing and cut list.",
+        "environment": [
+          "18 mm birch plywood, PVA wood glue, 180 grit abrasive, panel saw and clamps.",
+          "Flat bench, square, calipers and angle gauge."
+        ],
+        "inputs": [
+          {
+            "id": "sheet",
+            "file": {
+              "object": "sheets",
+              "revision": 1,
+              "path": "bookend.svg",
+              "sha256": "85fe50f20ae381b02a58ddaebfe815cf4b0a2144d9333f2ddf7cf32941359ad1"
+            },
+            "required": true
+          },
+          {
+            "id": "cuts",
+            "file": {
+              "object": "sheets",
+              "revision": 1,
+              "path": "cut-list.csv",
+              "sha256": "ecef765d8116ea3419937bc28b4c63f77f4c6cd065f2e9c24d64771d929a22b2"
+            },
+            "required": true
+          }
+        ],
+        "outputs": [
+          {
+            "id": "bookend",
+            "description": "One assembled, uncoated plywood bookend."
+          }
+        ],
+        "steps": [
+          {
+            "step": "cut",
+            "inputs": [
+              "sheet",
+              "cuts"
+            ]
+          },
+          {
+            "step": "bond",
+            "after": [
+              "cut"
+            ],
+            "inputs": [
+              "sheet"
+            ],
+            "outputs": [
+              "bookend"
+            ]
+          },
+          {
+            "step": "inspect",
+            "after": [
+              "bond"
+            ],
+            "checks": [
+              "sizes",
+              "offset",
+              "angle",
+              "joint"
+            ]
+          }
+        ],
+        "checks": [
+          {
+            "id": "sizes",
+            "output": "bookend",
+            "method": "Compare pre-bond caliper readings with the six cut-list values.",
+            "criterion": "Maximum absolute difference from the cut list is at most 0.5 mm.",
+            "unit": "mm",
+            "tolerance": 0.5
+          },
+          {
+            "id": "offset",
+            "output": "bookend",
+            "method": "Measure the left, front and back steps with calipers.",
+            "criterion": "Maximum absolute offset from flush is at most 0.5 mm.",
+            "unit": "mm",
+            "tolerance": 0.5
+          },
+          {
+            "id": "angle",
+            "output": "bookend",
+            "method": "Check both ends of the bond with an angle gauge.",
+            "criterion": "Maximum absolute deviation from 90° is at most 0.5°.",
+            "unit": "deg",
+            "tolerance": 0.5
+          },
+          {
+            "id": "joint",
+            "output": "bookend",
+            "method": "Inspect the cured joint by sight and hand.",
+            "criterion": "No visible gap or movement between the two uncoated panels."
+          }
+        ]
+      }
+    }
+  }
+}
