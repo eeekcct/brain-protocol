@@ -11,6 +11,7 @@ from entity_graph import SUBJECT_TYPES
 
 ALLOWED = {
     'blueprint': {'concept', 'project'},
+    'fabrication': {'concept', 'project'}, 'fabrication-run': {'record'},
     'recipe': {'concept', 'work'}, 'recipe-run': {'record'}, 'model-3d': {'asset'}, 'scene-3d': {'asset'},
     'question': {'record','concept'}, 'procedure': {'concept','work'},
     'entity': {'record','concept'}, 'annotation': {'record'},

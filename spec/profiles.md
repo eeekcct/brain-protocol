@@ -9,6 +9,8 @@ An optional object `profiles` maps namespaced IDs to {version, data}. IDs use th
 | question | record, concept | state open/investigating/resolved; resolved requires resolution object; asking does not prove understanding |
 | procedure | concept, work | ordered steps with unique stable IDs, titles and instructions; optional requirements |
 | blueprint | concept, project | [Design intent, components, connections, specifications and pinned resources](extensions/blueprint.md) |
+| fabrication | concept, project | [Production documents and assembly plan](extensions/fabrication.md) alongside blueprint |
+| fabrication-run | record | [Independent reconstruction attempt](extensions/fabrication.md) alongside recipe-run |
 | recipe | concept, work | [Reproduction plan](extensions/recipes.md) alongside procedure |
 | recipe-run | record | [One attempt and its observations](extensions/recipes.md) |
 | model-3d (v2) | asset | [GLB, parts, materials and variants](extensions/scene-3d.md) |

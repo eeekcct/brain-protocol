@@ -2,6 +2,8 @@
 
 These optional v1 [profiles](../profiles.md) use Core objects and relations. No new manifest flag, renderer, programming language or file format is required. A procedure alone remains valid. A reader without recipe support can present the ordinary steps and content. Instructions, checks, logs and attachments are inert data. Readers MUST NOT execute them or fetch dependencies implicitly.
 
+For a build using only specified documents, [fabrication](fabrication.md) restricts the plan inputs and binds an independent attempt to the exact design revision.
+
 ## Plan
 
 A `brain:recipe` on a concept or work MUST accompany `brain:procedure` on that object. Publishing rules for works still apply. Put human instructions in the procedure once. The recipe describes what counts as reproducing a result. It can cover a manual process, a configuration, a data transformation or an artwork.

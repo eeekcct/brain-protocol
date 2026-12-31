@@ -1,0 +1,3 @@
+component,quantity,x_mm,y_mm,z_mm,material,finish
+base,1,140,90,18,birch plywood,180 grit uncoated
+upright,1,18,90,150,birch plywood,180 grit uncoated

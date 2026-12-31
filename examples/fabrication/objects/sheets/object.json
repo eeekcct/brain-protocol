@@ -1,0 +1,21 @@
+{
+  "id": "sheets",
+  "type": "asset",
+  "title": "Bookend drawing and cut list",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "content": [
+    {
+      "role": "primary",
+      "path": "bookend.svg",
+      "media_type": "image/svg+xml"
+    },
+    {
+      "role": "attachment",
+      "path": "cut-list.csv",
+      "media_type": "text/csv"
+    }
+  ]
+}

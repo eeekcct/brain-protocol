@@ -2,6 +2,8 @@
 
 A blueprint is the entry point for a design. It describes the intended structure or specifications of a system, object or process. A network topology, a circuit and a software service can all use the same contract. A [recipe](recipes.md) describes how to produce a result. A record describes what happened. Keep these roles distinct even when they concern the same subject.
 
+For designs built from drawings, [fabrication](fabrication.md) adds part dimensions, materials, joints, an assembly plan and checks. Ordinary blueprints remain valid on their own.
+
 ## Identity and discovery
 
 `brain:blueprint` v1 is an optional [profile](../profiles.md) on a concept or project. Core provenance applies. It adds no required feature, media type or directory. No entity, recipe, drawing or 3D resource is required. A subject may have several designs. Revise a continuing design under its existing ID and give independently maintained alternatives separate IDs.

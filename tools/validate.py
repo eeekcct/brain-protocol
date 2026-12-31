@@ -10,6 +10,7 @@ from reproduction import Bindings, RUN, check_reproduction
 from model_history import appended_files
 from scene import check_scenes
 from blueprint import check_blueprint
+from fabrication import TRIAL, check_fabrication
 from storage import check_layout, check_chapters, directory, object_path
 from exact import dumps, number, when
 from jsonschema import Draft202012Validator, FormatChecker
@@ -84,7 +85,10 @@ def acyclic(edges, label):
             elif child not in done:
                 active.add(child);stack.append((child,iter(edges[child])))
 
-def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
+def validate(root, *, verify_index=True, verify_zones=True, page_paths=None, fabrication_report=None):
+    # A report describes one valid snapshot. Never leave earlier passes on failure.
+    if fabrication_report is not None:
+        fabrication_report.clear()
     root=Path(root).resolve(); m=load(within(root,'brain.json'))
     snapshot = None
     if isinstance(m, dict) and 'pages' in m:
@@ -216,6 +220,7 @@ def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
                     target=resolve(sec['collection'])
                     if target['type']!='collection' or not any(v.get('id')==sec['view'] for v in target['data']['views']):fail('invalid page view reference')
     check_scenes(objects, bindings, decode, check, acyclic, blueprint_parts)
+    fabrication = check_fabrication(objects, bindings)
     acyclic(graph,'part_of')
     acyclic(derivation_graph,'derivation')
     if snapshot:
@@ -225,6 +230,8 @@ def validate(root, *, verify_index=True, verify_zones=True, page_paths=None):
     if 'index' in m and verify_index:
         from build_index import verify
         verify(root,m,objects)
+    if fabrication_report is not None:
+        fabrication_report.update(fabrication)
     return len(objects)
 
 STANDARD_RELATIONS={'related_to','part_of','derived_from','depends_on','supports','contradicts','supersedes','implements','references'}
@@ -346,8 +353,12 @@ def compare(before,after,*,plan=None,base_id=None,review_required=None):
     }
     for i,o in b.items():
         n=a.get(i);ret=o.get('retention');exact=(o['type'] in set(policy.get('protected_types',[]))|{'record','work','dataset','asset'} or i in chapters or (ret and ret['fidelity']=='exact'))
-        if RUN in o.get('profiles', {}) and o['profiles'][RUN] != (n or {}).get('profiles', {}).get(RUN):
-            fail('existing recipe run changed')
+        if RUN in o.get('profiles', {}):
+            profiles = (n or {}).get('profiles', {})
+            if o['profiles'][RUN] != profiles.get(RUN):
+                fail('existing recipe run changed')
+            if o['profiles'].get(TRIAL) != profiles.get(TRIAL):
+                fail('existing fabrication run binding changed')
         # Third-party semantics are opaque to this reference comparator.
         preserve_opaque(o.get('extensions',{}),(n or {}).get('extensions',{}),'object extension')
         preserve_opaque(opaque_profiles(o),opaque_profiles(n or {}),'profile')
@@ -435,9 +446,12 @@ def main():
             review = []
             n = compare(a.before, a.root, plan=plan, base_id=a.base_id, review_required=review)
         else:
-            n = validate(a.root)
+            fabrication = {}
+            n = validate(a.root, fabrication_report=fabrication)
             if plan is not None:
                 check_plan(plan)
+            for key, result in fabrication.items():
+                print(f'Fabrication {key}: {result}')
         print(f'PASS: {n} objects; structure and supported semantic checks')
         if plan is not None:
             if not a.before:

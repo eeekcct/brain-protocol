@@ -1,0 +1,195 @@
+{
+  "id": "design",
+  "type": "project",
+  "title": "Plywood bookend",
+  "revision": 1,
+  "status": "active",
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z",
+  "provenance": {
+    "assertion": "statement",
+    "review": "unreviewed",
+    "sources": [
+      {
+        "locator": "Synthetic bookend example. All trial observations are hypothetical."
+      }
+    ]
+  },
+  "summary": "Use the dimensioned sheet and cut list to make a fixed right-angle bookend.",
+  "relations": [
+    {
+      "type": "references",
+      "target": "sheets"
+    },
+    {
+      "type": "references",
+      "target": "plan"
+    }
+  ],
+  "profiles": {
+    "brain:blueprint": {
+      "version": 1,
+      "data": {
+        "intent": "Make one L-shaped bookend from two rectangular pieces, with the base extending under the books.",
+        "primary": "sheet",
+        "components": [
+          {
+            "id": "base",
+            "label": "Base",
+            "resources": [
+              "sheet",
+              "cuts"
+            ]
+          },
+          {
+            "id": "upright",
+            "label": "Upright",
+            "resources": [
+              "sheet",
+              "cuts"
+            ]
+          }
+        ],
+        "connections": [
+          {
+            "id": "bond",
+            "label": "Glue the upright to the top of the base",
+            "to": "base",
+            "from": "upright"
+          }
+        ],
+        "specifications": [
+          {
+            "id": "length",
+            "label": "Base along X",
+            "component": "base",
+            "value": 140,
+            "unit": "mm",
+            "basis": "adopted",
+            "evidence": [
+              "sheet",
+              "cuts"
+            ]
+          },
+          {
+            "id": "height",
+            "label": "Upright along Z",
+            "component": "upright",
+            "value": 150,
+            "unit": "mm",
+            "basis": "adopted",
+            "evidence": [
+              "sheet",
+              "cuts"
+            ]
+          },
+          {
+            "id": "depth",
+            "label": "Both pieces along Y",
+            "value": 90,
+            "unit": "mm",
+            "basis": "adopted",
+            "evidence": [
+              "sheet",
+              "cuts"
+            ]
+          },
+          {
+            "id": "stock",
+            "label": "Panel thickness",
+            "value": 18,
+            "unit": "mm",
+            "basis": "adopted",
+            "evidence": [
+              "sheet",
+              "cuts"
+            ]
+          }
+        ],
+        "resources": [
+          {
+            "id": "sheet",
+            "label": "Three views and joint detail",
+            "role": "drawing",
+            "object": "sheets",
+            "revision": 1,
+            "path": "bookend.svg",
+            "sha256": "85fe50f20ae381b02a58ddaebfe815cf4b0a2144d9333f2ddf7cf32941359ad1"
+          },
+          {
+            "id": "cuts",
+            "label": "Cut sizes in assembly coordinates",
+            "role": "reference",
+            "object": "sheets",
+            "revision": 1,
+            "path": "cut-list.csv",
+            "sha256": "ecef765d8116ea3419937bc28b4c63f77f4c6cd065f2e9c24d64771d929a22b2"
+          },
+          {
+            "id": "assembly",
+            "label": "Make and inspect the bookend",
+            "role": "recipe",
+            "object": "plan",
+            "revision": 1
+          }
+        ]
+      }
+    },
+    "brain:fabrication": {
+      "version": 1,
+      "data": {
+        "scope": "Reproduce the two finished panels, bond, alignment and angle. Load capacity is outside this example.",
+        "datum": {
+          "origin": "Bottom front left corner of the base.",
+          "axes": "+X right, +Y toward the back, +Z up.",
+          "unit": "mm",
+          "scale": "1:2 on A4. Written dimensions give finished sizes.",
+          "tolerances": "Each cut size ±0.5 mm. Flush offsets at most 0.5 mm. Joint angle 90° ±0.5° after curing."
+        },
+        "parts": [
+          {
+            "component": "base",
+            "quantity": 1,
+            "drawings": [
+              "sheet"
+            ],
+            "dimensions": [
+              "length",
+              "depth",
+              "stock"
+            ],
+            "geometry": "Rectangular prism at the origin. The front view shows its constant XZ section through the full depth.",
+            "material": "Birch plywood",
+            "finish": "Sand to 180 grit. Leave uncoated."
+          },
+          {
+            "component": "upright",
+            "quantity": 1,
+            "drawings": [
+              "sheet"
+            ],
+            "dimensions": [
+              "stock",
+              "depth",
+              "height"
+            ],
+            "geometry": "Rectangular prism above the left end of the base. The right view shows its constant YZ section through the stock thickness.",
+            "material": "Birch plywood",
+            "finish": "Sand to 180 grit. Leave uncoated."
+          }
+        ],
+        "joints": [
+          {
+            "connection": "bond",
+            "fit": "Bond the entire 18 × 90 mm bottom face with PVA wood glue. Align left, front and back edges flush.",
+            "motion": "Fixed at 90°."
+          }
+        ],
+        "documents": [
+          "cuts"
+        ],
+        "plan": "assembly"
+      }
+    }
+  }
+}
