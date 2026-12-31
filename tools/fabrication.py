@@ -31,6 +31,22 @@ def check_document(pin, bindings, *, drawing=False):
     return True
 
 
+def check_plan_files(target, bindings):
+    """Check the exact recipe even if its companion design is no longer available."""
+    plan = target['profiles'][RECIPE]['data']
+    inputs = plan['inputs']
+    require(inputs and all(i['required'] and 'file' in i for i in inputs),
+            'fabrication inputs must be required files')
+    pins = {file_key(i['file']) for i in inputs}
+    require(len(inputs) == len(pins), 'fabrication input coverage mismatch')
+    dependencies = {key for role, key in bindings.edges(target) if role == 'depends_on'}
+    require(dependencies == {bindings.resolve(i['file']['object'])['id'] for i in inputs},
+            'unexpected fabrication plan dependency')
+    require({c['output'] for c in plan['checks']} == {o['id'] for o in plan['outputs']},
+            'unchecked fabrication output')
+    return pins
+
+
 def check_design(profiles, bindings):
     design = profiles[BLUEPRINT]['data']
     data = profiles[FABRICATION]['data']
@@ -76,16 +92,7 @@ def check_design(profiles, bindings):
     plan_pin = {k: resource[k] for k in ('object', 'revision')}
     target = bindings.current(plan_pin)
     if target:
-        plan = target['profiles'][RECIPE]['data']
-        require(all(i['required'] and 'file' in i for i in plan['inputs']),
-                'fabrication inputs must be required files')
-        require(len(plan['inputs']) == len(pins) and {file_key(i['file']) for i in plan['inputs']} == pins,
-                'fabrication input coverage mismatch')
-        dependencies = {key for role, key in bindings.edges(target) if role == 'depends_on'}
-        require(dependencies == {bindings.resolve(i['file']['object'])['id'] for i in plan['inputs']},
-                'unexpected fabrication plan dependency')
-        require({c['output'] for c in plan['checks']} == {o['id'] for o in plan['outputs']},
-                'unchecked fabrication output')
+        require(check_plan_files(target, bindings) == pins, 'fabrication input coverage mismatch')
     return plan_pin, pins, available and target is not None
 
 
@@ -111,12 +118,18 @@ def check_trial(owner, designs, bindings):
         if statuses == {'pass'}:
             require(used == pins, 'incomplete fabrication inputs')
     else:
-        named = bindings.objects[pin['object']]
-        if MODEL in named.get('profiles', {}):
-            require(model_at(named, pin['revision']) is None, 'retained model cannot be a design')
-        pins = used
-        # With no historical design, still check each available input on its own.
-        for item in run['inputs']:
+        # Neither a design nor its recipe may be a known earlier model edition.
+        for ref in (pin, run['recipe']):
+            named = bindings.objects[ref['object']]
+            if MODEL in named.get('profiles', {}):
+                require(model_at(named, ref['revision']) is None, 'incompatible retained model')
+        target = bindings.current(run['recipe'])
+        if target:
+            pins = check_plan_files(target, bindings)
+            inputs = target['profiles'][RECIPE]['data']['inputs']
+        else:
+            pins, inputs = used, run['inputs']
+        for item in inputs:
             check_document(item['file'], bindings)
     require(pins.isdisjoint(file_key(o) for o in outputs), 'fabrication document reused as output')
     if not available or any(not bindings.current(o) for o in outputs):

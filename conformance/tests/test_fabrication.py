@@ -160,6 +160,37 @@ class FabricationTests(unittest.TestCase):
         self.path('sheets').write_bytes(encoded(dict(id='sheets', type='redirect', revision=2, target='trial')))
         self.assertEqual(self.report()['trial'], 'unverified')
 
+    def test_report_only_describes_the_snapshot_being_validated(self):
+        report = self.report()
+        self.assertEqual(report['trial'], 'reported pass')
+        validate(ROOT/'examples/blueprint', fabrication_report=report)
+        self.assertEqual(report, {})
+        validate(self.root, fabrication_report=report)
+        self.assertEqual(report['trial'], 'reported pass')
+        self.edit('design', lambda d: d['parts'].pop(), FABRICATION)
+        with self.assertRaisesRegex(ValueError, 'part coverage'):
+            validate(self.root, fabrication_report=report)
+        self.assertEqual(report, {})
+
+    def test_unavailable_design_still_checks_its_exact_recipe(self):
+        self.edit('design', lambda o: o.update(revision=2))
+        self.edit('design', lambda o: o['profiles'].pop(FABRICATION))
+        self.assertEqual(self.report(), {'trial': 'unverified'})
+
+        def extra(plan):
+            plan['inputs'].append(dict(id='generator', required=False, description='Generator'))
+            plan['steps'][0]['inputs'].append('generator')
+
+        self.reject('plan', extra, 'required files', RECIPE)
+        self.reject('plan', lambda o: o['relations'].append(dict(type='depends_on', target='trial')),
+                    'unexpected fabrication plan dependency')
+        # A later ordinary recipe is not evidence about either missing revision.
+        self.edit('plan', lambda o: o.update(revision=2))
+        self.edit('plan', extra, RECIPE)
+        self.assertEqual(self.report(), {'trial': 'unverified'})
+        self.reject('sheets', lambda o: o['content'][0].update(media_type='model/gltf-binary'),
+                    'document media')
+
     def test_cannot_rebind_an_existing_run(self):
         self.edit('design', lambda o: o.update(revision=2))
         self.edit('trial', lambda o: o.update(revision=2))

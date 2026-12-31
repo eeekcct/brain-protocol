@@ -86,6 +86,9 @@ def acyclic(edges, label):
                 active.add(child);stack.append((child,iter(edges[child])))
 
 def validate(root, *, verify_index=True, verify_zones=True, page_paths=None, fabrication_report=None):
+    # A report describes one valid snapshot. Never leave earlier passes on failure.
+    if fabrication_report is not None:
+        fabrication_report.clear()
     root=Path(root).resolve(); m=load(within(root,'brain.json'))
     snapshot = None
     if isinstance(m, dict) and 'pages' in m:
